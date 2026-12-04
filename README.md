@@ -488,6 +488,23 @@ npx @modelcontextprotocol/inspector@0.17.2 --cli http://localhost:5078/mcp --tra
 
 ![MCP Inspector çıktısı](docs/ekran-goruntuleri/17-mcp-inspector-cli.png)
 
+**MCP Inspector arayüzü (tarayıcıda):**
+```bash
+npx -y @modelcontextprotocol/inspector@latest
+```
+Açılan sayfada **Add Servers → Add manually**: Server ID `pati-veteriner-klinigi`, Transport `streamable-http`,
+URL `http://localhost:5078/mcp`. Sunucunun **Settings → Custom Headers** bölümüne `Authorization` = `Bearer vk_...`
+yazılır, sunucu anahtarı açılır (Connected), **Tools** sekmesinden araç seçilip **Execute Tool** ile çağrılır.
+Aşağıdaki görüntüler `ayse@ornek.com` hesabının anahtarıyla alındı; anahtar görüntülerde yer almıyor ve sonra iptal edildi.
+(Inspector'ın eski 0.17 sürümünün arayüz proxy'si Node.js 25'te bağlantı sırasında çöküyor; arayüz için güncel sürüm kullanıldı.)
+
+| `asi_takvimi` (hayvanAdi = Boncuk) | `randevu_olustur` (Pamuk, Genel Muayene, Elif Kaya) |
+|---|---|
+| ![](docs/ekran-goruntuleri/21-mcp-inspector-asi-takvimi.png) | ![](docs/ekran-goruntuleri/22-mcp-inspector-randevu-olustur.png) |
+
+`randevu_olustur` ile oluşan randevu sitede de görünür (Randevularım, "Bekliyor"); çünkü araç, form ve REST API ile
+aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
+
 ---
 
 ## 8. Güvenlik ve Yetkilendirme
