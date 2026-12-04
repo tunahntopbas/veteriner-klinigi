@@ -219,6 +219,26 @@ ciro yalnız tamamlanan), ters tarih aralığı (400). MCP: 6 araç listelendi, 
 
 ## 4. Sunum Soru-Cevapları
 
+**Sunum akışı (yaklaşık 10 dakika).** Sunumdan önce: Docker Desktop açık, `docker start veteriner-postgres`, `dotnet run`.
+Yazı tipleri ve kütüphaneler projede olduğu için internet gerekmez (yalnızca MCP Inspector için `npx` ilk seferde indirir).
+1. `/` giriş sahnesi → "Kliniğe gir". Üye olarak gir (ayse@ornek.com): ana sayfa özeti, sıradaki randevu, aşılar.
+2. Hayvanlarım → Pamuk → aşı takvimi (REST API'den). Randevu al: hayvan, hizmet, gün, boş saat (API'den) → kaydet → "Bekliyor".
+   Aynı saati tekrar almayı dene → çakışma mesajı (iş kuralı servis katmanında).
+3. Adres çubuğunda başkasının randevu id'si → 404 (IDOR koruması).
+4. Hekim olarak gir (elif.kaya@patiklinik.com): bugünün programı → randevuyu onayla. Saati gelmemiş randevuyu tamamlamayı dene → hata.
+5. Admin olarak gir: panel sayıları, tüm randevular (filtre + sayfalama), hizmet ve hekim raporu (iki API ucu), hekim müsaitliği.
+6. `/scalar`: REST API'yi tarayıcıdan dene (401/403 örneği: girişsiz rapor ucu).
+7. Profil → MCP anahtarı üret → MCP Inspector ile `asi_takvimi` ve `randevu_olustur` çağrısı; oluşan randevu sitede görünür.
+8. Kodda göster: `RandevuServisi.OlusturAsync` (MVC, API ve MCP aynı metodu çağırır), `ErisilebilirRandevular` (yetki filtresi),
+   `RaporServisi` (LINQ GroupBy), `// ÖDEV x.y` yorumları.
+
+**SABİS'e yüklenecek .txt (3 satır):**
+```
+G221210024
+Veli Tunahan Topbaş
+https://github.com/tunahntopbas/veteriner-klinigi
+```
+
 **S: Admin ve kullanıcılar için ayrı SQL tablosu var mı?**
 Hayır. Tek kullanıcı tablosu `AspNetUsers` (sınıfı `Models/Kullanici.cs`, `IdentityUser`'dan türer). Roller `AspNetRoles`,
 kim hangi rolde `AspNetUserRoles` ara tablosunda. Admin, hekim ve üye aynı tabloda; fark yalnızca rol. Hekime özel bilgiler
@@ -451,7 +471,7 @@ Commit tarihleri değiştirilmez.
 | 7 | Mobil uyum, form hata mesajlarının görünümü | Tüm sayfalar 390px'te tarandı — **yapıldı (25.11)** |
 | 8 | MCP istemcisinden (Claude Desktop veya Inspector arayüzü) kendi ekran görüntüm | README §7 |
 | 9 | Derste yeni işlenen konular projeye uygun yerde gösterilir | Hangi konu hangi dosyada, bu dosyaya yazılır |
-| 10 | Son ekran görüntüleri, README kontrolü, sunum provası | `docs/ekran-goruntuleri/`, §4 soru-cevaplar — ekran görüntüleri ve README **yapıldı (25.11)**; prova kaldı |
+| 10 | Son ekran görüntüleri, README kontrolü, sunum provası | `docs/ekran-goruntuleri/`, §4 soru-cevaplar — ekran görüntüleri ve README **yapıldı (25.11, 04.12)**; sunum akışı §4'ün başında; depo temiz bir klasöre klonlanıp boş veritabanıyla denendi (migration ve örnek veriler kendiliğinden geldi) **(04.12)** |
 
 İhtiyaç olursa ek işler: randevu listelerine sayfalama (**yapıldı, 04.12**), hizmet raporuna hekime göre kırılım (**yapıldı, 04.12**),
 üyenin randevu detayında muayene notunu görmesi (zaten vardı: `_RandevuBilgileri` notu gösteriyor).
