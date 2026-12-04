@@ -554,6 +554,23 @@ dotnet run
 ```
 Tarayıcıda **http://localhost:5078** · REST API arayüzü **http://localhost:5078/scalar** · MCP ucu **http://localhost:5078/mcp**
 
+### Uç durum testleri
+
+`tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
+öğle arası, geçmiş tarih, başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
+raporlar ve sayfalama. Ek Python paketi gerekmez.
+
+```bash
+# 1. terminal
+cd VeterinerKlinigi && dotnet run
+```
+```bash
+# 2. terminal (depo kök klasöründe)
+python3 tests/uc_durum_testleri.py
+```
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 49/49 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
+
 ---
 
 ## 10. Demo Hesapları
@@ -576,6 +593,7 @@ veteriner-klinigi/
 ├── docker-compose.yml          PostgreSQL konteyneri
 ├── .env.example                örnek ortam değişkenleri (.env git'e girmez)
 ├── .vscode/mcp.json            VS Code MCP istemci ayarı
+├── tests/uc_durum_testleri.py  uç durum testleri (çalışan uygulamaya karşı)
 ├── docs/
 │   ├── GELISTIRME_NOTLARI.md   ödev maddesi → dosya kontrol listesi, sunum soru-cevap
 │   ├── veritabani-olusturma.sql

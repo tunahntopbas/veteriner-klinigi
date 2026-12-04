@@ -1,0 +1,172 @@
+"""
+Uç durum (regresyon) testleri — Pati Veteriner Kliniği
+
+Çalışan uygulamaya gerçek HTTP istekleri gönderir: REST API çağrıları ve MVC formlarının POST'ları
+(antiforgery token'ı sayfadan alınır, giriş çerezi saklanır). Randevu kurallarını, onay akışını,
+yetki kontrollerini (IDOR, 401/403), raporları ve sayfalamayı dener.
+
+Nasıl çalıştırılır (README §9'daki kurulum yapılmış olmalı):
+    1) Uygulamayı başlatın:          cd VeterinerKlinigi && dotnet run
+    2) Başka bir terminalde:          python3 tests/uc_durum_testleri.py
+
+Gerekenler: Python 3.9+ (ek paket yok), Docker'da çalışan PostgreSQL (konteyner adı veteriner-postgres),
+örnek verilerle oluşmuş veritabanı (demo hesapları README §10).
+
+Testler kendi randevularını ~5 hafta sonraki bir Pazartesiye oluşturur ve sonunda siler; mevcut veriye dokunmaz.
+"Saati gelmemiş randevu tamamlanamaz" kuralını aşmak için bir test randevusu kısa süreliğine geçmişe taşınır
+(docker exec ile psql), tamamlanır ve geri alınır.
+
+Ortam değişkenleri (isteğe bağlı): VK_ADRES (varsayılan http://localhost:5078), VK_DB_KONTEYNER (veteriner-postgres)
+Çıkış kodu: hepsi geçerse 0, değilse 1.
+"""
+import os
+import subprocess
+import json, re, sys, http.cookiejar, urllib.request, urllib.parse, urllib.error, html
+from datetime import date, timedelta
+
+B = os.environ.get("VK_ADRES", "http://localhost:5078")
+KONTEYNER = os.environ.get("VK_DB_KONTEYNER", "veteriner-postgres")
+
+# Test günü: bugünden en az 35 gün sonraki Pazartesi (demo randevularıyla ve geçmişle çakışmasın).
+_pzt = date.today() + timedelta(days=35)
+_pzt += timedelta(days=(7 - _pzt.weekday()) % 7)
+GUN = _pzt.isoformat()                                   # Pazartesi
+PAZAR = (_pzt - timedelta(days=1)).isoformat()
+CUMARTESI = (_pzt - timedelta(days=2)).isoformat()
+DUN = (date.today() - timedelta(days=1)).isoformat()
+sonuclar = []
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+
+class Oturum:
+    def __init__(self, e, s):
+        self.jar = http.cookiejar.CookieJar()
+        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
+        self.e = e
+        t = self.token("/Hesap/Giris")
+        kod, _, _ = self.istek("POST", "/Hesap/Giris", form={"Eposta": e, "Sifre": s, "__RequestVerificationToken": t})
+        assert kod == 302, f"giris {e} {kod}"
+
+    def istek(self, m, yol, form=None, js=None):
+        veri, bas = None, {}
+        if form is not None: veri = urllib.parse.urlencode(form).encode()
+        if js is not None: veri = json.dumps(js).encode(); bas["Content-Type"] = "application/json"
+        r = urllib.request.Request(B + yol, data=veri, method=m, headers=bas)
+        try:
+            with self.op.open(r) as c: return c.status, c.read().decode(), c.headers
+        except urllib.error.HTTPError as h: return h.code, h.read().decode(errors="ignore"), h.headers
+
+    def token(self, yol="/"):
+        _, g, _ = self.istek("GET", yol)
+        return re.search(r'name="__RequestVerificationToken" type="hidden" value="([^"]+)"', g).group(1)
+
+    def post(self, yol, alanlar=None, token_sayfa="/Profil"):
+        f = dict(alanlar or {}); f["__RequestVerificationToken"] = self.token(token_sayfa)
+        kod, g, h = self.istek("POST", yol, form=f)
+        hedef = (h.get("Location") or "").replace(B, "") or None
+        mesaj = ""
+        if kod == 302 and hedef:
+            _, g2, _ = self.istek("GET", hedef)
+            m = re.search(r'class="alert alert-(success|danger)[^"]*"[^>]*>\s*(.*?)\s*<(?:button|/div)', g2, re.S)
+            mesaj = (m.group(1) + ": " + html.unescape(re.sub("<[^>]+>", "", m.group(2))).strip()) if m else ""
+        elif kod == 200:
+            m = re.search(r'validation-summary-errors[^>]*>.*?<li>(.*?)</li>', g, re.S)
+            mesaj = "form-hatasi: " + html.unescape(m.group(1)) if m else ""
+        return kod, mesaj
+
+def kontrol(ad, kosul, ayrinti=""):
+    sonuclar.append((ad, kosul))
+    print(("GEÇTİ " if kosul else "KALDI ") + ad + ("  | " + ayrinti if ayrinti else ""))
+
+def randevu(o, hayvan, hizmet, vet, zaman):
+    k, g, h = o.istek("POST", "/api/randevular", js={"evcilHayvanId": hayvan, "hizmetId": hizmet, "veterinerId": vet, "baslangic": zaman})
+    return k, (json.loads(g) if g.startswith("{") else g)
+
+ayse = Oturum("ayse@ornek.com", "Uye12345!")
+mehmet = Oturum("mehmet@ornek.com", "Uye12345!")
+elif_ = Oturum("elif.kaya@patiklinik.com", "Veteriner1!")
+can = Oturum("can.demir@patiklinik.com", "Veteriner1!")
+admin = Oturum("g221210024@sakarya.edu.tr", "sau")
+
+# ---------- A) Randevu oluşturma kuralları (REST, aynı servis MVC/MCP'de de) ----------
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T10:00:00"); kontrol("A1 uygun saat -> 201", k == 201, str(x)[:90]); X = x.get("id")
+kontrol("A1b durum Bekliyor, süre/ücret kopyalandı", x.get("durum") == "Bekliyor" and x.get("sureDakika") == 30 and float(x.get("ucret")) == 600.0 and x.get("bitis") == f"{GUN}T10:30:00")
+k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:15:00"); kontrol("A2 çakışma (farklı hayvan, aynı hekim) -> 400", k == 400, str(x)[:120])
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T10:30:00"); kontrol("A3 uç uca (10:30) -> 201", k == 201, str(x)[:60]); Y = x.get("id") if k == 201 else None
+k, x = randevu(ayse, 1, 4, 1, f"{GUN}T09:00:00"); kontrol("A4 uzun hizmet (120 dk) mevcutlarla çakışır -> 400", k == 400, str(x)[:120])
+k, x = randevu(ayse, 1, 1, 1, f"{PAZAR}T10:00:00"); kontrol("A5 Pazar kapalı -> 400", k == 400, str(x)[:80])
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T12:00:00"); kontrol("A6 hekim öğle arası 12:00 -> 400", k == 400, str(x)[:100])
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T11:45:00"); kontrol("A7 bitişi müsaitlik dışına taşan 11:45 -> 400", k == 400, str(x)[:100])
+k, x = randevu(ayse, 1, 1, 1, f"{DUN}T10:00:00"); kontrol("A8 geçmiş tarih -> 400", k == 400, str(x)[:80])
+k, x = randevu(ayse, 1, 7, 1, f"{GUN}T13:00:00"); kontrol("A9 hekimin vermediği hizmet (Tıraş) -> 400", k == 400, str(x)[:100])
+k, x = randevu(ayse, 3, 1, 1, f"{GUN}T13:00:00"); kontrol("A10 başkasının hayvanı -> 404", k == 404, str(x)[:80])
+k, x = randevu(ayse, 1, 1, 1, f"{CUMARTESI}T10:00:00"); kontrol("A11 klinik açık ama Elif Cumartesi müsait değil -> 400", k == 400, str(x)[:100])
+k, x = randevu(ayse, 1, 1, 3, f"{GUN}T17:45:00"); kontrol("A12 Zeynep 17:45 + 30dk klinik kapanışını (18:00) aşar -> 400", k == 400, str(x)[:100])
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T10:07:00"); kontrol("A13 bilgi: 10:07 gibi düzensiz saat", True, f"{k} {str(x)[:80]}")
+k, _ = randevu(ayse, 1, 999, 1, f"{GUN}T13:00:00"); kontrol("A14 olmayan hizmet -> 400/404", k in (400, 404), str(k))
+
+# Uygun saatler API'si oluşturulan randevuları dolu göstermeli
+k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
+elif_saat = next((h["bosSaatler"] for h in json.loads(g) if h["veterinerId"] == 1), [])
+kontrol("A15 uygun_saatler 09:45/10:00/10:15/10:30 dolu, 09:30 ve 11:00 boş", all(s not in elif_saat for s in ["09:45", "10:00", "10:15", "10:30", "10:45"]) and "09:30" in elif_saat and "11:00" in elif_saat, ",".join(elif_saat[:8]))
+
+# ---------- B) Onay mekanizması / durum makinesi ----------
+k, m = elif_.post(f"/Hekim/Randevu/Onayla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B1 hekim kendi randevusunu onaylar", "success" in m, m)
+k, m = elif_.post(f"/Hekim/Randevu/Onayla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B2 onaylıyı tekrar onaylama reddedilir", "danger" in m, m)
+k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{Y}", token_sayfa="/Hekim/Randevu"); kontrol("B3 Bekliyor -> Tamamlandi reddedilir", "danger" in m, m)
+k, m = can.post(f"/Hekim/Randevu/Onayla/{Y}", token_sayfa="/Hekim/Randevu"); kontrol("B4 başka hekim onaylayamaz -> 404", k == 404, str(k))
+k, m = mehmet.post(f"/Randevu/Iptal/{Y}", token_sayfa="/Profil"); kontrol("B5 başka üye iptal edemez -> 404", k == 404, str(k))
+k, m = ayse.post(f"/Hekim/Randevu/Onayla/{Y}", token_sayfa="/Profil"); kontrol("B6 üye hekim panelinden onaylayamaz", k in (302, 403) and "ErisimEngellendi" not in m, f"{k} {m}")
+k, g, _ = ayse.istek("GET", "/Hekim/Randevu"); kontrol("B6b üye /Hekim -> erişim engeli", k == 302, str(k))
+k, m = elif_.post(f"/Hekim/Randevu/MuayeneNotu/{Y}", {"RandevuId": Y, "Notlar": "deneme"}, token_sayfa="/Hekim/Randevu"); kontrol("B7 tamamlanmamışa muayene notu yazılamaz", k != 302 or "danger" in m or k == 404, f"{k} {m}")
+k, m = elif_.post("/Hekim/Randevu/Reddet", {"Id": Y, "Neden": "Hekim izinli"}, token_sayfa="/Hekim/Randevu"); kontrol("B8 hekim reddeder", "success" in m, m)
+k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:30:00"); kontrol("B9 reddedilen saat yeniden boşalır -> 201", k == 201, str(x)[:60]); Z = x.get("id") if k == 201 else None
+k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10a saati gelmemiş onaylı randevu tamamlanamaz", "danger" in m, m)
+# Zamanın geçtiğini taklit et: X'i 400 gün geriye taşı, tamamla, not yaz, sonra geri al.
+def sql(q): subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-qc", q], check=True, capture_output=True)
+sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" - interval '400 days', "BitisZamani" = "BitisZamani" - interval '400 days' where "Id" = {X}""")
+k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10 saati geçmiş onaylı -> tamamlandı", "success" in m, m)
+k, m = elif_.post(f"/Hekim/Randevu/MuayeneNotu/{X}", {"RandevuId": X, "Teshis": "Sağlıklı", "Tedavi": "-", "Notlar": "Genel kontrol normal."}, token_sayfa="/Hekim/Randevu"); kontrol("B11 tamamlanana muayene notu yazılır", k == 302 and "danger" not in m, f"{k} {m}")
+sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" + interval '400 days', "BitisZamani" = "BitisZamani" + interval '400 days' where "Id" = {X}""")
+k, m = can.post(f"/Hekim/Randevu/MuayeneNotu/{X}", {"RandevuId": X, "Notlar": "x"}, token_sayfa="/Hekim/Randevu"); kontrol("B12 başka hekim not yazamaz -> 404", k == 404, str(k))
+k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:00:00"); kontrol("B13 tamamlanan randevunun saati dolu kalır -> 400", k == 400, str(x)[:80])
+
+# ---------- C) Üye düzenleme / iptal ----------
+k, m = ayse.post(f"/Randevu/Duzenle/{Z}", {"Id": Z, "EvcilHayvanId": 2, "HizmetId": 1, "Tarih": GUN, "VeterinerId": 1, "Saat": "10:30", "SahipNotu": "aynı saat"}, token_sayfa="/Profil")
+kontrol("C1 kendi saatine düzenleme kendisiyle çakışmaz", k == 302 and "danger" not in m, f"{k} {m}")
+k, m = ayse.post(f"/Randevu/Duzenle/{Z}", {"Id": Z, "EvcilHayvanId": 2, "HizmetId": 1, "Tarih": GUN, "VeterinerId": 1, "Saat": "10:15"}, token_sayfa="/Profil")
+kontrol("C2 düzenlemede çakışma uyarısı", k == 200 and "form-hatasi" in m, f"{k} {m}")
+k, m = ayse.post(f"/Randevu/Duzenle/{X}", {"Id": X, "EvcilHayvanId": 1, "HizmetId": 1, "Tarih": GUN, "VeterinerId": 1, "Saat": "13:00"}, token_sayfa="/Profil")
+kontrol("C3 tamamlanmış randevu düzenlenemez", not (k == 302 and "success" in m), f"{k} {m}")
+k, m = ayse.post(f"/Randevu/Iptal/{X}", token_sayfa="/Profil"); kontrol("C4 tamamlanmış randevu iptal edilemez", "danger" in m, m)
+k, m = ayse.post(f"/Randevu/Iptal/{Z}", token_sayfa="/Profil"); kontrol("C5 bekleyen randevu iptal edilir", "success" in m, m)
+
+# ---------- D) Admin ----------
+k, m = admin.post("/Admin/Hizmet/Sil/1", token_sayfa="/Admin/Hizmet"); kontrol("D1 randevusu olan hizmet silinemez (500 değil, mesaj)", k == 302 and "danger" in m, f"{k} {m}")
+k, m = admin.post("/Admin/Veteriner/Sil/1", token_sayfa="/Admin/Veteriner"); kontrol("D2 randevusu olan hekim silinemez (500 değil, mesaj)", k == 302 and "danger" in m, f"{k} {m}")
+k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D3 iptal edilmiş randevu onaylanamaz", "danger" in m, m)
+k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
+r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
+kontrol("D4 rapor: test günü Genel Muayene 1 tamamlanan, ciro 600 (red/iptal sayılmaz)", gm.get("tamamlananSayisi") == 1 and float(gm.get("ciro", 0)) == 600.0, str(gm))
+k, g, _ = admin.istek("GET", f"/api/raporlar/hekim-ozeti?baslangic={GUN}&bitis={GUN}")
+r = json.loads(g); ek = next((s for s in r if s["veterinerId"] == 1), {})
+kontrol("D4b hekim raporu: Elif Kaya 1 tamamlanan, ciro 600, süre dolu", ek.get("tamamlananSayisi") == 1 and float(ek.get("ciro", 0)) == 600.0 and ek.get("toplamDakika", 0) >= 30, str(ek))
+k, g, _ = ayse.istek("GET", f"/api/raporlar/hekim-ozeti?baslangic={GUN}&bitis={GUN}"); kontrol("D4c üye hekim raporunu göremez -> 403", k == 403, str(k))
+anonim = urllib.request.build_opener(NoRedirect)
+try: anonim.open(B + f"/api/raporlar/hekim-ozeti?baslangic={GUN}&bitis={GUN}"); k = 200
+except urllib.error.HTTPError as h: k = h.code
+kontrol("D4d girişsiz hekim raporu -> 401", k == 401, str(k))
+k, g, _ = admin.istek("GET", "/api/raporlar/hizmet-ozeti?baslangic=2026-12-31&bitis=2026-12-01"); kontrol("D5 ters tarih aralığı -> 400", k == 400, str(k))
+for yol, beklenen in [("/Admin/Randevu?sayfa=999", "sayfa"), ("/Admin/Randevu?sayfa=-3", "randevu"), ("/Admin/Randevu?durum=Bekliyor&sayfa=2", "randevu")]:
+    k, g, _ = admin.istek("GET", yol); kontrol(f"E sayfalama {yol} -> 200", k == 200 and beklenen in g, str(k))
+k, g, _ = ayse.istek("GET", "/Randevu?sayfa=abc"); kontrol("E sayfalama bozuk ?sayfa=abc -> 200 (ilk sayfa)", k == 200, str(k))
+k, m = admin.post(f"/Admin/Randevu/Sil/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D6 admin randevuyu kalıcı siler", k == 302 and "danger" not in m, f"{k} {m}")
+
+# temizlik: test randevularını sil (X tamamlandı, Y reddedildi)
+for rid in (X, Y):
+    if rid: admin.post(f"/Admin/Randevu/Sil/{rid}", token_sayfa="/Admin/Randevu")
+
+gecen = sum(1 for _, k in sonuclar if k)
+print(f"\nTOPLAM: {gecen}/{len(sonuclar)} geçti")
+sys.exit(0 if gecen == len(sonuclar) else 1)
