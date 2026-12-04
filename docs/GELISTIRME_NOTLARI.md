@@ -444,4 +444,4 @@ Commit tarihleri değiştirilmez.
 İhtiyaç olursa ek işler: randevu listelerine sayfalama (**yapıldı, 04.12**), hizmet raporuna hekime göre kırılım (`GroupBy(r => r.Veteriner)`),
 üyenin randevu detayında muayene notunu görmesi (zaten vardı: `_RandevuBilgileri` notu gösteriyor).
 
-**Commit günleri (04.12 itibarıyla):** 4 farklı gün. 10 gün şartı için 16.12'ye kadar en az 6 farklı günde daha commit gerekiyor.
+**Commit günleri (04.12 dahil):** 5 farklı gün. 10 gün şartı için 16.12'ye kadar en az 5 farklı günde daha commit gerekiyor.
