@@ -11,7 +11,7 @@
     <div class="col-lg-4">
         <div class="card kart-golge">
             <div class="card-body d-grid gap-2">
-                @if (Model.Durum == RandevuDurumu.Bekliyor)
+                @if (Model.Durum == RandevuDurumu.Bekliyor && Model.BaslangicZamani > DateTime.Now)
                 {
                     <p class="small text-muted mb-1">Randevunuz klinik onayı bekliyor. Onaylanana kadar değiştirebilirsiniz.</p>
                     <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Değiştir</a>

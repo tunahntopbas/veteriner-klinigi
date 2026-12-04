@@ -107,6 +107,11 @@ public class RandevuController : Controller
             TempData["Hata"] = "Sadece onay bekleyen randevular değiştirilebilir.";
             return RedirectToAction(nameof(Detay), new { id });
         }
+        if (r.BaslangicZamani <= DateTime.Now)
+        {
+            TempData["Hata"] = "Saati geçmiş randevu değiştirilemez.";
+            return RedirectToAction(nameof(Detay), new { id });
+        }
 
         ViewData["Title"] = $"Randevu #{id} — Değiştir";
         var vm = new RandevuFormVM

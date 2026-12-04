@@ -140,7 +140,13 @@ kontrol("C2 düzenlemede çakışma uyarısı", k == 200 and "form-hatasi" in m,
 k, m = ayse.post(f"/Randevu/Duzenle/{X}", {"Id": X, "EvcilHayvanId": 1, "HizmetId": 1, "Tarih": GUN, "VeterinerId": 1, "Saat": "13:00"}, token_sayfa="/Profil")
 kontrol("C3 tamamlanmış randevu düzenlenemez", not (k == 302 and "success" in m), f"{k} {m}")
 k, m = ayse.post(f"/Randevu/Iptal/{X}", token_sayfa="/Profil"); kontrol("C4 tamamlanmış randevu iptal edilemez", "danger" in m, m)
+sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" - interval '400 days', "BitisZamani" = "BitisZamani" - interval '400 days' where "Id" = {Z}""")
+k, _, h = ayse.istek("GET", f"/Randevu/Duzenle/{Z}"); kontrol("C4b saati geçmiş bekleyen randevu düzenlenemez -> detaya döner", k == 302 and f"/Randevu/Detay/{Z}" in (h.get("Location") or ""), str(k))
+sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" + interval '400 days', "BitisZamani" = "BitisZamani" + interval '400 days' where "Id" = {Z}""")
 k, m = ayse.post(f"/Randevu/Iptal/{Z}", token_sayfa="/Profil"); kontrol("C5 bekleyen randevu iptal edilir", "success" in m, m)
+# Formda "Id" alanı varken 404 dönen POST: hata sayfası durum kodunu formdaki Id'den almamalı
+k, m = mehmet.post("/EvcilHayvan/Duzenle/1", {"Id": 1, "Ad": "Ele geçti", "Tur": "Kedi", "DogumTarihi": "2020-01-01"}, token_sayfa="/Profil")
+kontrol("C6 başkasının hayvanını düzenleme POST -> geçerli 404", k == 404, str(k))
 
 # ---------- D) Admin ----------
 k, m = admin.post("/Admin/Hizmet/Sil/1", token_sayfa="/Admin/Hizmet"); kontrol("D1 randevusu olan hizmet silinemez (500 değil, mesaj)", k == 302 and "danger" in m, f"{k} {m}")

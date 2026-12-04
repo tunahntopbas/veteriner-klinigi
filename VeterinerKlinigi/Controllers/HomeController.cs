@@ -138,8 +138,11 @@ public class HomeController : Controller
 
     // GET /Home/Durum/404 — Program.cs'teki UseStatusCodePagesWithReExecute buraya yönlendirir.
     // DİKKAT: Durum kodu korunur (404 hâlâ 404); sadece gövdeye anlaşılır bir sayfa yazılır.
-    public IActionResult Durum(int id)
+    // [FromRoute]: POST isteği 404 dönerse sayfa aynı form gövdesiyle yeniden çalışır;
+    // formdaki "Id" alanı rotadaki koddan önce bağlanıp durum kodunu bozmasın.
+    public IActionResult Durum([FromRoute] int id)
     {
+        if (id < 400 || id > 599) id = 404;
         ViewData["Title"] = id == 404 ? "Bulunamadı" : "Hata";
         Response.StatusCode = id;
         return View(id);
