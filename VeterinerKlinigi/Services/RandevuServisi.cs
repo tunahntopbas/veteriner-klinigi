@@ -19,6 +19,7 @@ namespace VeterinerKlinigi.Services;
 public interface IRandevuServisi
 {
     Task<List<Randevu>> ListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum = null);
+    Task<SayfaliListe<Randevu>> SayfaliListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum, int sayfa, int sayfaBoyutu = 10);
     Task<Randevu?> GetirAsync(int id, KullaniciBilgisi kb);
     Task<IslemSonucu<Randevu>> OlusturAsync(RandevuTalebi talep, KullaniciBilgisi kb);
     Task<IslemSonucu> GuncelleAsync(int id, RandevuTalebi talep, KullaniciBilgisi kb);
@@ -53,12 +54,20 @@ public class RandevuServisi : IRandevuServisi
             .Include(r => r.MuayeneNotu);
 
     public async Task<List<Randevu>> ListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum = null) =>
-        await DetayliSorgu()
+        await ListeSorgusu(kb, durum).ToListAsync();
+
+    // Admin ve üye randevu listeleri sayfalı (sayfa başına 10). REST API ve MCP tüm listeyi
+    // ListeleAsync ile almaya devam eder; ikisi de aynı sorguyu (ListeSorgusu) kullanır.
+    public async Task<SayfaliListe<Randevu>> SayfaliListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum, int sayfa, int sayfaBoyutu = 10) =>
+        await SayfaliListe<Randevu>.OlusturAsync(ListeSorgusu(kb, durum), sayfa, sayfaBoyutu);
+
+    private IQueryable<Randevu> ListeSorgusu(KullaniciBilgisi kb, RandevuDurumu? durum) =>
+        DetayliSorgu()
             .ErisilebilirRandevular(kb)                       // ← yetki filtresi (IDOR koruması)
             .Where(r => durum == null || r.Durum == durum)
             .OrderByDescending(r => r.BaslangicZamani)
-            .AsNoTracking()
-            .ToListAsync();
+            .ThenByDescending(r => r.Id)                      // aynı saatte iki randevu varsa sayfalar arası sıra sabit kalsın
+            .AsNoTracking();
 
     public async Task<Randevu?> GetirAsync(int id, KullaniciBilgisi kb) =>
         await DetayliSorgu().ErisilebilirRandevular(kb).FirstOrDefaultAsync(r => r.Id == id);

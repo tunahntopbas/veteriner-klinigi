@@ -1,12 +1,13 @@
-@* Üyenin randevuları (servis sorgusu yalnızca kendi hayvanlarının randevularını döner). *@
-@model List<Randevu>
+@* Üyenin randevuları (servis sorgusu yalnızca kendi hayvanlarının randevularını döner). Sayfa başına 10 randevu. *@
+@model SayfaliListe<Randevu>
 
 <div class="sayfa-basi">
     <div>
         <h1>Randevularım</h1>
-        <p class="sayfa-alt">@Model.Count randevu</p>
+        <p class="sayfa-alt">@Model.ToplamKayit randevu@(Model.ToplamSayfa > 1 ? $", sayfa {Model.Sayfa}/{Model.ToplamSayfa}" : "")</p>
     </div>
     <a asp-action="Olustur" class="btn btn-primary">Randevu al</a>
 </div>
 
-<partial name="_RandevuTablosu" model="Model" />
+<partial name="_RandevuTablosu" model="Model.Ogeler" />
+<partial name="_Sayfalama" model="(Model.Sayfa, Model.ToplamSayfa, (RandevuDurumu?)null)" />

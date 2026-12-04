@@ -25,12 +25,12 @@ public class RandevuController : Controller
         _randevular = randevular;
     }
 
-    // GET /Admin/Randevu?durum=Bekliyor
-    public async Task<IActionResult> Index(RandevuDurumu? durum)
+    // GET /Admin/Randevu?durum=Bekliyor&sayfa=2
+    public async Task<IActionResult> Index(RandevuDurumu? durum, int sayfa = 1)
     {
         ViewData["Title"] = "Tüm Randevular";
         ViewData["Durum"] = durum;
-        return View(await _randevular.ListeleAsync(User.Bilgi(), durum));
+        return View(await _randevular.SayfaliListeleAsync(User.Bilgi(), durum, sayfa));
     }
 
     // GET /Admin/Randevu/Detay/5

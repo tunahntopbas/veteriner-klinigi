@@ -1,0 +1,42 @@
+@*
+    PARTIAL VIEW — sayfa geçişi (Önceki · 1 2 3 · Sonraki). Admin ve üye randevu listelerinde.
+    Model: (şu anki sayfa, toplam sayfa, seçili durum). Bağlantılar aynı listeye gider, durum filtresi korunur.
+    Tek sayfa varsa hiçbir şey çizilmez. Çok sayfa varsa ilk, son ve şu ankinin iki yanı gösterilir, araya "…" girer.
+*@
+@model (int Sayfa, int ToplamSayfa, RandevuDurumu? Durum)
+@if (Model.ToplamSayfa > 1)
+{
+    var gosterilecek = Enumerable.Range(1, Model.ToplamSayfa)
+        .Where(s => s == 1 || s == Model.ToplamSayfa || Math.Abs(s - Model.Sayfa) <= 1)
+        .ToList();
+    <nav class="sayfalama" aria-label="Sayfalar">
+        @if (Model.Sayfa > 1)
+        {
+            <a asp-action="Index" asp-route-durum="@Model.Durum" asp-route-sayfa="@(Model.Sayfa - 1)" rel="prev">Önceki</a>
+        }
+        else
+        {
+            <span class="pasif" aria-hidden="true">Önceki</span>
+        }
+
+        @for (var i = 0; i < gosterilecek.Count; i++)
+        {
+            var s = gosterilecek[i];
+            if (i > 0 && s - gosterilecek[i - 1] > 1)
+            {
+                <span class="bosluk" aria-hidden="true">…</span>
+            }
+            <a asp-action="Index" asp-route-durum="@Model.Durum" asp-route-sayfa="@(s == 1 ? null : s)"
+               aria-current="@(s == Model.Sayfa ? "page" : null)" aria-label="Sayfa @s">@s</a>
+        }
+
+        @if (Model.Sayfa < Model.ToplamSayfa)
+        {
+            <a asp-action="Index" asp-route-durum="@Model.Durum" asp-route-sayfa="@(Model.Sayfa + 1)" rel="next">Sonraki</a>
+        }
+        else
+        {
+            <span class="pasif" aria-hidden="true">Sonraki</span>
+        }
+    </nav>
+}

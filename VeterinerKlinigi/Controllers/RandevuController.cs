@@ -32,11 +32,11 @@ public class RandevuController : Controller
         _hizmetler = hizmetler;
     }
 
-    // GET /Randevu
-    public async Task<IActionResult> Index()
+    // GET /Randevu?sayfa=2
+    public async Task<IActionResult> Index(int sayfa = 1)
     {
         ViewData["Title"] = "Randevularım";
-        return View(await _randevular.ListeleAsync(User.Bilgi()));
+        return View(await _randevular.SayfaliListeleAsync(User.Bilgi(), null, sayfa));
     }
 
     // GET /Randevu/Detay/5

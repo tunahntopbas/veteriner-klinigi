@@ -1,5 +1,5 @@
-@* ÖDEV 4.3 / 4.4 — Tüm randevular, duruma göre filtre (?durum=Bekliyor). *@
-@model List<Randevu>
+@* ÖDEV 4.3 / 4.4 — Tüm randevular, duruma göre filtre (?durum=Bekliyor) ve sayfalama (?sayfa=2, sayfa başına 10). *@
+@model SayfaliListe<Randevu>
 @{
     var secili = ViewData["Durum"] as RandevuDurumu?;
 }
@@ -7,10 +7,11 @@
 <div class="sayfa-basi">
     <div>
         <h1>Tüm randevular</h1>
-        <p class="sayfa-alt">@Model.Count randevu@(secili is null ? "" : ", " + RandevuServisi.DurumAdi(secili.Value).ToLower(new System.Globalization.CultureInfo("tr-TR")))</p>
+        <p class="sayfa-alt">@Model.ToplamKayit randevu@(secili is null ? "" : ", " + RandevuServisi.DurumAdi(secili.Value).ToLower(new System.Globalization.CultureInfo("tr-TR")))@(Model.ToplamSayfa > 1 ? $", sayfa {Model.Sayfa}/{Model.ToplamSayfa}" : "")</p>
     </div>
 </div>
 
 <partial name="_DurumFiltresi" model="(secili, (string?)null, false)" />
 
-<partial name="_RandevuTablosu" model="Model" />
+<partial name="_RandevuTablosu" model="Model.Ogeler" />
+<partial name="_Sayfalama" model="(Model.Sayfa, Model.ToplamSayfa, secili)" />

@@ -791,6 +791,16 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 .filtre-cipleri { display: flex; flex-wrap: wrap; gap: var(--b2); margin-bottom: var(--b6); }
 .filtre-cipleri a { font-size: .88rem; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--cizgi-guclu); color: var(--soluk); text-decoration: none; transition: color .2s ease, border-color .2s ease, background-color .2s ease; }
 .filtre-cipleri a:hover { color: var(--metin); border-color: rgba(14, 28, 42, 0.21); }
+
+/* Sayfalama (randevu listeleri): filtre çipleriyle aynı dil; seçili sayfa dolu, uçtakiler yazıyla */
+.sayfalama { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--b1); margin: var(--b6) 0 var(--b2); }
+.sayfalama a, .sayfalama span { min-width: 2.4rem; height: 2.4rem; display: inline-flex; align-items: center; justify-content: center; padding: 0 .8rem;
+                                 border-radius: 999px; font-size: .9rem; font-variant-numeric: tabular-nums; text-decoration: none; color: var(--soluk); }
+.sayfalama a { border: 1px solid transparent; transition: color .2s ease, border-color .2s ease, background-color .2s ease; }
+.sayfalama a:hover { color: var(--metin); border-color: var(--cizgi-guclu); background: var(--yuzey); }
+.sayfalama a[aria-current="page"] { background: var(--metin); color: #fff; font-weight: 600; }
+.sayfalama .pasif { color: var(--soluk-2); opacity: .55; }
+.sayfalama .bosluk { min-width: 1.2rem; padding: 0; }
 .filtre-cipleri a[aria-current="page"] { background: var(--metin); border-color: var(--metin); color: #fff; font-weight: 600; }
 
 /* Hekim paneli: gün gezintisi */
