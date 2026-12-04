@@ -554,6 +554,20 @@ dotnet run
 ```
 Tarayıcıda **http://localhost:5078** · REST API arayüzü **http://localhost:5078/scalar** · MCP ucu **http://localhost:5078/mcp**
 
+### Sunum sabahı: örnek veriyi bugüne taşıma
+
+Örnek randevular veritabanının ilk oluşturulduğu güne göre eklenir; haftalar sonra ana sayfa ve paneller boş görünür.
+**Sunum sabahı** uygulamayı bir kez şu bayrakla başlatın:
+```bash
+cd VeterinerKlinigi
+dotnet run -- --demo-yenile
+```
+Örnek randevular, aşılar ve muayene notları **bugüne göre** yeniden yazılır: bugün 4 randevu (onaylı ve bekleyen),
+bu aydan tamamlanmış randevular ve muayene notları (ciro ve rapor dolu), ileriki günlerde randevular,
+Boncuk'ta 1 gecikmiş aşı. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları **kalır**;
+**tüm randevular** silinip yeniden oluşturulur. Konsolda `demo-yenile: ... yeniden yazıldı` satırı görünür,
+uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
+
 ### Uç durum testleri
 
 `tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,

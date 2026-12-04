@@ -148,6 +148,11 @@ var app = builder.Build();
 // ---------------------------------------------------------------
 await VeriTohumlayici.TohumlaAsync(app.Services);
 
+// Sunum sabahı: "dotnet run -- --demo-yenile" → örnek randevu, aşı ve muayene notları bugüne göre yeniden yazılır
+// (kullanıcılar kalır). Bayrak yoksa hiçbir şey yapılmaz. Ayrıntı: Data/DemoVerisi.cs
+if (args.Contains(DemoVerisi.Bayrak))
+    await DemoVerisi.YenileAsync(app.Services);
+
 // ---------------------------------------------------------------
 // 2) MIDDLEWARE HATTI — SIRA ÖNEMLİ.
 // ---------------------------------------------------------------
