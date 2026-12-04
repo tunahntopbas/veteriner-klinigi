@@ -52,7 +52,7 @@ Durum: ✅ tamam · 🔁 kullanıcının süreç içinde yapacağı iş
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
 | 5.1 | REST API ile veritabanı iletişimi | ✅ | `Controllers/Api/*.cs` (5 controller). Okuma + yazma (`POST /api/randevular`). Site içi tüketim: `Views/Home/Index.cshtml` (ana sayfadaki canlı boş saatler), `Views/Home/Hekimler.cshtml:22`, `Views/Randevu/Form.cshtml:80`, `Views/EvcilHayvan/Detay.cshtml:110`, `Areas/Admin/Views/Rapor/Index.cshtml:54` |
-| 5.2 | API'de LINQ ile filtreleme — **4 örneğin dördü de var** | ✅ | Tüm hekimler + uzmanlık filtresi `VeterinerlerApiController.cs:42` · Tarih+hizmet için uygun hekimler `VeterinerlerApiController.cs:75` → `MusaitlikServisi.cs:141` · Aşı geçmişi/yaklaşan `EvcilHayvanlarApiController` → `AsiServisi.cs:54` · Hizmete göre sayı + ciro (GroupBy) `RaporlarApiController` → `Services/RaporServisi.cs` |
+| 5.2 | API'de LINQ ile filtreleme — **4 örneğin dördü de var** (+ hekime göre rapor, `RaporServisi.HekimOzetiAsync`) | ✅ | Tüm hekimler + uzmanlık filtresi `VeterinerlerApiController.cs:42` · Tarih+hizmet için uygun hekimler `VeterinerlerApiController.cs:75` → `MusaitlikServisi.cs:141` · Aşı geçmişi/yaklaşan `EvcilHayvanlarApiController` → `AsiServisi.cs:54` · Hizmete göre sayı + ciro (GroupBy) `RaporlarApiController` → `Services/RaporServisi.cs` |
 | 5.3 | Entity yerine DTO; doğru durum kodları | ✅ | `Dtos/ApiDtolari.cs:6`, `Dtos/DtoDonusturucu.cs` · 200/201 `RandevularApiController.cs:76` (`CreatedAtAction`) · 400 `:71` · 404 `:52` · 401/403 `Program.cs:80` · Belgeleme `/scalar` (`Program.cs:179-180`) |
 
 ### 6. MCP
@@ -141,6 +141,7 @@ AI asistanı ──JSON-RPC─▶ MCP (/mcp) ────────┘     (i�
 | 14 | **Kod incelemesi düzeltmeleri:** (1) saati gelmemiş randevu "Tamamlandı" yapılamaz (yoksa yarınki randevuya bugünden muayene notu yazılıp ciroya girerdi); (2) saati geçmiş bekleyen randevu onaylanamaz, yalnızca reddedilir; (3) aynı hayvan için de kilit (`pg_advisory_xact_lock(1, hayvanId)`); (4) API'de başkasının hayvanıyla randevu → 404. 47 maddelik uç durum testi geçti | `Services/RandevuServisi.cs` (`DurumDegistirAsync`, `KilitleriAlAsync`), `Controllers/Api/RandevularApiController.cs` | `3c73a71`, `579ffa1` |
 | 15 | Hekim paneli ve muayene notu ekran görüntüleri yeni kurala uygun veriyle yeniden alındı (tamamlanan randevu artık geçmiş tarihli) | `docs/ekran-goruntuleri/09-*.png`, `10-*.png` | `aa587cd` |
 | 16 | 19.11: kalan takvim ve arayüz planı çıkarıldı (§5) | `docs/GELISTIRME_NOTLARI.md` | `c9ee040` |
+| 28 | 04.12: **Hizmet raporuna hekime göre kırılım.** Yeni uç `GET /api/raporlar/hekim-ozeti` (Admin): her hekim için randevu, tamamlanan, toplam süre ve ciro. Hizmet raporuyla aynı filtre tek metotta (`SayilanRandevular`), tarih kontrolü iki uçta ortak (`TarihHatasi`). Rapor sayfası iki ucu `$.when` ile paralel çağırıp grafiğin altına "Hekimlere göre" tablosunu çizer (telefonda satırlar alt alta). Uç durum testleri güncellendi: "saati gelmemiş randevu tamamlanamaz" kuralı için test randevusu geçici olarak geçmişe taşınıp tamamlanıyor; hekim raporu, 401/403 ve sayfalama testleri eklendi — **49/49 geçti**. Yeni ekran görüntüsü `20-admin-hekim-raporu.png`; 14 ve 15 yenilendi | `Services/RaporServisi.cs`, `Controllers/Api/RaporlarApiController.cs`, `Dtos/ApiDtolari.cs`, `Dtos/DtoDonusturucu.cs`, `Areas/Admin/Views/Rapor/Index.cshtml`, `README.md`, `docs/ekran-goruntuleri/` | (bu günün son commit'i) |
 | 27 | 04.12: **Randevu listelerine sayfalama.** Admin "Tüm randevular" ve üye "Randevularım" sayfa başına 10 kayıt gösterir (`?sayfa=2`). Veritabanından yalnızca o sayfa çekilir (`Skip/Take`, SQL'de OFFSET/LIMIT); önce `COUNT` ile toplam bulunur. Durum filtresi sayfalar arasında korunur. `?sayfa=999` son sayfayı, `?sayfa=-3` ilk sayfayı açar. Sıralama tarihe ek olarak Id'ye göre de yapılır, aynı saatteki iki randevu sayfa değiştirince yer değiştirmez. REST API ve MCP tüm listeyi döndürmeye devam eder (ikisi de aynı sorguyu kullanır). Hekim paneli zaten güne göre filtreli olduğu için sayfalanmadı. Sayfa boyutu geçici olarak 2 yapılıp 1/5…5/5 sayfalar, filtre + sayfa birlikte ve 390px telefon görünümü denendi | `Services/SayfaliListe.cs` (yeni), `Services/RandevuServisi.cs`, `Controllers/RandevuController.cs`, `Areas/Admin/Controllers/RandevuController.cs`, `Views/Randevu/Index.cshtml`, `Areas/Admin/Views/Randevu/Index.cshtml`, `Views/Shared/_Sayfalama.cshtml` (yeni), `wwwroot/css/site.css` | `bb52746` |
 | 26 | 25.11: **Yazı tipi Plus Jakarta Sans oldu** (kullanıcı isteği: Instrument Serif + Hanken Grotesk beğenilmedi; dört seçenek gösterildi, kullanıcı Plus Jakarta Sans istedi). Başlık, rakam ve gövde artık tek aile; fark kalınlıkla veriliyor (başlık 700, selam ve büyük rakamlar 800, gövde 400). Serif için ayarlanmış büyük punto ve harf aralıkları yeni yazıya göre küçültüldü. İki küçük düzeltme: (1) harf harf animasyonu bitince başlık düz metne döner, yoksa harfler ayrı kutuda kaldığı için kerning çalışmıyor ve "günler ," gibi boşluk açılıyordu; (2) sayaç rakamlarında her kutu hedef rakamın kendi genişliğinde, animasyon bitince düz metne dönüyor ("1 8 saat" gibi aralık kalmıyor). Eski yazı tipi dosyaları silindi | `wwwroot/fonts/plus-jakarta-sans-*.woff2`, `wwwroot/css/yazi-tipleri.css`, `wwwroot/css/site.css`, `wwwroot/css/giris-sahnesi.css`, `wwwroot/js/site.js`, `Views/Shared/_Layout.cshtml`, `Views/Shared/_GirisLayout.cshtml`, `README.md`, `docs/ekran-goruntuleri/` | `8cd80d3` |
 | 25 | 25.11: **Yazı tipleri projeye alındı.** Instrument Serif ve Hanken Grotesk artık Google'dan değil `wwwroot/fonts` içinden yükleniyor; sunumda internet olmasa da sayfalar aynı görünür. Her yazı tipi için "latin" ve Türkçe harfleri içeren "latin-ext" parçası var, tarayıcı gerekmeyen parçayı indirmez. İki ana dosya önceden yükleniyor (preload), ilk açılışta yazı tipi atlaması olmuyor | `wwwroot/fonts/*.woff2`, `wwwroot/css/yazi-tipleri.css`, `Views/Shared/_Layout.cshtml`, `Views/Shared/_GirisLayout.cshtml`, `README.md` | `d04d596` |
@@ -228,7 +229,7 @@ Neden? Giriş, parola, kilitleme tek yerde olur; bir kişiye ikinci rol vermek t
 - *Nerede yazıldı:* `Controllers/Api/` — `[ApiController]` + `[Route("api/...")]`. Entity değil DTO döner (`Dtos/ApiDtolari.cs`).
 - *Nerede tüketiliyor (site içinde):* jQuery `$.getJSON` ile 4 sayfa: Hekimlerimiz (`/api/veterinerler`), Randevu formu
   (`/api/veterinerler/uygun` → boş saat düğmeleri), Hayvan detayı (`/api/evcil-hayvanlar/{id}/asilar` → yaklaşan aşılar),
-  Admin raporu (`/api/raporlar/hizmet-ozeti`).
+  Admin raporu (`/api/raporlar/hizmet-ozeti` ve `/api/raporlar/hekim-ozeti`).
 - *Dışarıdan:* `/scalar` sayfasından denenebilir; Postman/curl ile de çağrılabilir.
 - *Kimlik:* aynı giriş çerezi. Giriş yoksa 401, rol yetmiyorsa 403 (`Program.cs:81-96`, yönlendirme yerine durum kodu).
 
@@ -411,6 +412,17 @@ Depoda değil. Docker için `.env` (gitignore'da), uygulama için `dotnet user-s
 Uygulama açısından fark yok; aynı PostgreSQL. Docker kurulumu tek komutla (`docker compose up -d`) yapar, bilgisayara kalıcı servis
 kurmaz, silmesi kolay ve hocanın bilgisayarında da aynı sürümle çalışır. Veriler `veteriner-veri` volume'ünde kalıcıdır.
 
+**S: Sayfalama nasıl çalışıyor, neden tüm listeyi çekip bölmüyorsun?**
+`Services/SayfaliListe.cs`. Önce `CountAsync()` ile toplam sayı, sonra `Skip((sayfa-1)*10).Take(10)` ile yalnızca o sayfa
+veritabanından okunur; EF Core bunu SQL'de `OFFSET 10 LIMIT 10` yapar. Tüm listeyi çekip bellekte bölseydik binlerce randevuda
+her sayfa açılışında hepsi okunurdu. Sıralama tarih + Id'ye göre; sıra sabit olmazsa aynı kayıt iki sayfada görünebilirdi.
+Yanlış sayfa numarası (`?sayfa=999`, `-3`, `abc`) hata vermez, en yakın geçerli sayfa açılır.
+
+**S: Hekime göre rapor ne gösteriyor?**
+`RaporServisi.HekimOzetiAsync` → `GET /api/raporlar/hekim-ozeti`. Hizmet raporuyla aynı filtre (`SayilanRandevular`: tarih
+aralığı, red/iptal hariç), farkı `GroupBy(r => new { r.VeterinerId, r.Veteriner.AdSoyad })`. Her hekim için randevu, tamamlanan,
+toplam süre (`Sum(SureDakika)`) ve ciro. Rapor sayfası iki ucu `$.when` ile aynı anda çağırır, ikisi de dönünce çizer.
+
 ---
 
 ## 5. Kalan Takvim ve Arayüz Planı
@@ -441,7 +453,7 @@ Commit tarihleri değiştirilmez.
 | 9 | Derste yeni işlenen konular projeye uygun yerde gösterilir | Hangi konu hangi dosyada, bu dosyaya yazılır |
 | 10 | Son ekran görüntüleri, README kontrolü, sunum provası | `docs/ekran-goruntuleri/`, §4 soru-cevaplar — ekran görüntüleri ve README **yapıldı (25.11)**; prova kaldı |
 
-İhtiyaç olursa ek işler: randevu listelerine sayfalama (**yapıldı, 04.12**), hizmet raporuna hekime göre kırılım (`GroupBy(r => r.Veteriner)`),
+İhtiyaç olursa ek işler: randevu listelerine sayfalama (**yapıldı, 04.12**), hizmet raporuna hekime göre kırılım (**yapıldı, 04.12**),
 üyenin randevu detayında muayene notunu görmesi (zaten vardı: `_RandevuBilgileri` notu gösteriyor).
 
 **Commit günleri (04.12 dahil):** 5 farklı gün. 10 gün şartı için 16.12'ye kadar en az 5 farklı günde daha commit gerekiyor.

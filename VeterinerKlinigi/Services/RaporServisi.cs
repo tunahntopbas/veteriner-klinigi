@@ -7,14 +7,18 @@ namespace VeterinerKlinigi.Services;
 /// <summary>
 /// Raporlar.
 /// ÖDEV 5.2 — "Hizmet türüne göre randevu sayısı ve ciro raporu" (LINQ GroupBy).
-/// Kullanan: GET /api/raporlar/hizmet-ozeti (Admin) → Admin panelindeki rapor sayfası jQuery ile çağırır.
+/// Ek (04.12): aynı rapor hekime göre de kırılır (GROUP BY VeterinerId).
+/// Kullanan: GET /api/raporlar/hizmet-ozeti ve /api/raporlar/hekim-ozeti (Admin)
+///           → Admin panelindeki rapor sayfası jQuery ile ikisini birlikte çağırır.
 /// </summary>
 public interface IRaporServisi
 {
     Task<List<HizmetOzeti>> HizmetOzetiAsync(DateOnly baslangic, DateOnly bitis);
+    Task<List<HekimRaporSatiri>> HekimOzetiAsync(DateOnly baslangic, DateOnly bitis);
 }
 
 public record HizmetOzeti(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro);
+public record HekimRaporSatiri(int VeterinerId, string HekimAdi, int RandevuSayisi, int TamamlananSayisi, int ToplamDakika, decimal Ciro);
 
 public class RaporServisi : IRaporServisi
 {
@@ -25,18 +29,23 @@ public class RaporServisi : IRaporServisi
         _db = db;
     }
 
-    public async Task<List<HizmetOzeti>> HizmetOzetiAsync(DateOnly baslangic, DateOnly bitis)
+    // İki raporun ortak filtresi: tarih aralığı (bitiş günü DAHİL), reddedilen ve iptal edilenler hariç.
+    private IQueryable<Randevu> SayilanRandevular(DateOnly baslangic, DateOnly bitis)
     {
         var bas = baslangic.ToDateTime(TimeOnly.MinValue);
-        var bit = bitis.ToDateTime(TimeOnly.MinValue).AddDays(1); // bitiş günü DAHİL
+        var bit = bitis.ToDateTime(TimeOnly.MinValue).AddDays(1);
+        return _db.Randevular
+            .Where(r => r.BaslangicZamani >= bas && r.BaslangicZamani < bit
+                        && r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.IptalEdildi);
+    }
 
+    public async Task<List<HizmetOzeti>> HizmetOzetiAsync(DateOnly baslangic, DateOnly bitis)
+    {
         // LINQ → SQL: WHERE + GROUP BY + COUNT + SUM tek sorguda, veritabanında çalışır.
         //   SELECT "HizmetId", h."Ad", COUNT(*), COUNT(*) FILTER (...), SUM(...) ... GROUP BY ...
         // Reddedilen ve iptal edilen randevular sayılmaz.
         // Ciro = sadece TAMAMLANAN randevuların (randevu anındaki) ücretleri.
-        var gruplar = await _db.Randevular
-            .Where(r => r.BaslangicZamani >= bas && r.BaslangicZamani < bit
-                        && r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.IptalEdildi)
+        var gruplar = await SayilanRandevular(baslangic, bitis)
             .GroupBy(r => new { r.HizmetId, r.Hizmet!.Ad })
             .Select(g => new
             {
@@ -53,6 +62,32 @@ public class RaporServisi : IRaporServisi
         return gruplar
             .Select(g => new HizmetOzeti(g.HizmetId, g.Ad, g.Toplam, g.Tamamlanan, g.Ciro))
             .OrderByDescending(o => o.Ciro).ThenByDescending(o => o.RandevuSayisi)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Hekime göre kırılım: her hekimin randevu sayısı, tamamlanan sayısı, toplam muayene süresi ve cirosu.
+    /// Kurallar hizmet raporuyla aynı (aynı filtre). Toplam dakika = randevulara ayrılan süre;
+    /// hekimin o aralıkta ne kadar dolu olduğunu gösterir. Hiç randevusu olmayan hekim listede çıkmaz.
+    /// </summary>
+    public async Task<List<HekimRaporSatiri>> HekimOzetiAsync(DateOnly baslangic, DateOnly bitis)
+    {
+        var gruplar = await SayilanRandevular(baslangic, bitis)
+            .GroupBy(r => new { r.VeterinerId, r.Veteriner!.AdSoyad })
+            .Select(g => new
+            {
+                g.Key.VeterinerId,
+                g.Key.AdSoyad,
+                Toplam = g.Count(),
+                Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+                Dakika = g.Sum(r => r.SureDakika),
+                Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m)
+            })
+            .ToListAsync();
+
+        return gruplar
+            .Select(g => new HekimRaporSatiri(g.VeterinerId, g.AdSoyad, g.Toplam, g.Tamamlanan, g.Dakika, g.Ciro))
+            .OrderByDescending(o => o.RandevuSayisi).ThenByDescending(o => o.Ciro)
             .ToList();
     }
 }

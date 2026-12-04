@@ -8,6 +8,10 @@
     GRAFİK (25.11, plan maddesi 6): aynı JSON'dan, kütüphanesiz yatay çubuklar. Her hizmet için iki çubuk:
     randevu sayısı (adaçayı) ve ciro (safran). Çubuk genişliği = değer / en büyük değer (CSS --oran, 0–1).
     Ek istek yok: tablo ve grafik aynı cevaptan çizilir.
+
+    HEKİME GÖRE KIRILIM (04.12): ikinci uç GET /api/raporlar/hekim-ozeti aynı anda çağrılır ($.when ile
+    iki istek paralel gider, ikisi de bitince sayfa çizilir). Aynı kurallar: reddedilen/iptal sayılmaz,
+    ciro yalnızca tamamlananlardan. "Süre" = randevulara ayrılan toplam dakika (hekimin doluluğu).
 *@
 @{
     var bugun = DateTime.Today;
@@ -52,9 +56,18 @@
     <tbody id="raporSatirlari"><tr><td colspan="4" class="text-muted">Tarih aralığı seçip "Raporu getir"e basın.</td></tr></tbody>
     <tfoot id="raporToplam" class="fw-bold"></tfoot>
 </table>
+<h2 class="h4 mt-5 mb-3">Hekimlere göre</h2>
+<table class="table panel p-0 yigin-tablo randevu-tablosu">
+    <thead>
+        <tr><th>Hekim</th><th class="text-end">Randevu</th><th class="text-end">Tamamlanan</th><th class="text-end">Süre</th><th class="text-end">Ciro (TL)</th></tr>
+    </thead>
+    <tbody id="hekimSatirlari"><tr><td colspan="5" class="text-muted">Rapor yükleniyor…</td></tr></tbody>
+</table>
+
 <p class="small text-muted">
     Reddedilen ve iptal edilen randevular sayılmaz. Ciro yalnızca <strong>tamamlanan</strong> randevuların
-    (randevu anındaki) ücretlerinin toplamıdır. Kaynak: <code>GET /api/raporlar/hizmet-ozeti</code>
+    (randevu anındaki) ücretlerinin toplamıdır. Süre, randevulara ayrılan toplam zamandır.
+    Kaynak: <code>GET /api/raporlar/hizmet-ozeti</code> ve <code>GET /api/raporlar/hekim-ozeti</code>
 </p>
 
 @section Scripts {
@@ -83,16 +96,33 @@
             });
         }
 
+        // 135 dk → "2 sa 15 dk"
+        function sure(dk) { var s = Math.floor(dk / 60), d = dk % 60; return (s ? s + ' sa ' : '') + (d || !s ? d + ' dk' : ''); }
+
+        // Hekim tablosu (telefonda satırlar kart gibi alt alta: yigin-tablo + data-etiket)
+        function hekimTablosu(satirlar) {
+            var govde = $('#hekimSatirlari').empty();
+            if (satirlar.length === 0) { govde.append('<tr><td colspan="5" class="text-muted">Bu aralıkta randevu yok.</td></tr>'); return; }
+            $.each(satirlar, function (_, h) {
+                govde.append('<tr><td class="yigin-baslik">' + guvenli(h.hekimAdi) + '</td>' +
+                    '<td class="text-end" data-etiket="Randevu">' + h.randevuSayisi + '</td>' +
+                    '<td class="text-end" data-etiket="Tamamlanan">' + h.tamamlananSayisi + '</td>' +
+                    '<td class="text-end" data-etiket="Süre">' + sure(h.toplamDakika) + '</td>' +
+                    '<td class="text-end" data-etiket="Ciro">' + tl(h.ciro) + '</td></tr>');
+            });
+        }
+
         $('#raporFormu').on('submit', function (e) {
             e.preventDefault();                       // formun sayfayı yenilemesini engelle
             $('#raporHata').addClass('d-none');
 
             // REST API çağrısı (AJAX). $.getJSON = GET + JSON cevabı otomatik nesneye çevirir.
-            $.getJSON('/api/raporlar/hizmet-ozeti', {
-                baslangic: $('#baslangic').val(),
-                bitis: $('#bitis').val()
-            })
-            .done(function (satirlar) {               // 200 OK
+            // İki rapor aynı anda istenir; $.when ikisi de dönünce .done'ı bir kez çalıştırır.
+            var aralik = { baslangic: $('#baslangic').val(), bitis: $('#bitis').val() };
+            $.when($.getJSON('/api/raporlar/hizmet-ozeti', aralik), $.getJSON('/api/raporlar/hekim-ozeti', aralik))
+            .done(function (hizmetCevabi, hekimCevabi) {   // 200 OK (her cevap [veri, durum, xhr] dizisi)
+                var satirlar = hizmetCevabi[0];
+                hekimTablosu(hekimCevabi[0]);
                 var govde = $('#raporSatirlari').empty();
                 var toplamSayi = 0, toplamTamam = 0, toplamCiro = 0;
                 if (satirlar.length === 0) {

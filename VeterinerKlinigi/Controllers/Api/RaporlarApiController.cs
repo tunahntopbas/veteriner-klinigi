@@ -37,14 +37,38 @@ public class RaporlarApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<List<HizmetRaporDto>>> HizmetOzeti([FromQuery] DateOnly baslangic, [FromQuery] DateOnly bitis)
     {
-        if (baslangic == default || bitis == default)
-            return BadRequest(new HataDto("baslangic ve bitis tarihleri zorunludur (yyyy-MM-dd)."));
-        if (baslangic > bitis)
-            return BadRequest(new HataDto("Başlangıç tarihi bitiş tarihinden sonra olamaz."));
-        if (bitis.DayNumber - baslangic.DayNumber > 366)
-            return BadRequest(new HataDto("En fazla 1 yıllık aralık sorgulanabilir."));
+        if (TarihHatasi(baslangic, bitis) is { } hata)
+            return BadRequest(hata);
 
         var ozet = await _raporlar.HizmetOzetiAsync(baslangic, bitis);
         return Ok(ozet.Select(o => o.ToDto()).ToList());
+    }
+
+    // GET /api/raporlar/hekim-ozeti?baslangic=2026-11-01&bitis=2026-11-30
+    /// <summary>Tarih aralığında hekim bazında randevu sayısı, tamamlanan sayısı, toplam süre (dk) ve ciro.</summary>
+    [HttpGet("hekim-ozeti")]
+    [ProducesResponseType<List<HekimRaporDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<HataDto>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<List<HekimRaporDto>>> HekimOzeti([FromQuery] DateOnly baslangic, [FromQuery] DateOnly bitis)
+    {
+        if (TarihHatasi(baslangic, bitis) is { } hata)
+            return BadRequest(hata);
+
+        var ozet = await _raporlar.HekimOzetiAsync(baslangic, bitis);
+        return Ok(ozet.Select(o => o.ToDto()).ToList());
+    }
+
+    // İki raporun ortak tarih kontrolü. Hata yoksa null döner.
+    private static HataDto? TarihHatasi(DateOnly baslangic, DateOnly bitis)
+    {
+        if (baslangic == default || bitis == default)
+            return new HataDto("baslangic ve bitis tarihleri zorunludur (yyyy-MM-dd).");
+        if (baslangic > bitis)
+            return new HataDto("Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+        if (bitis.DayNumber - baslangic.DayNumber > 366)
+            return new HataDto("En fazla 1 yıllık aralık sorgulanabilir.");
+        return null;
     }
 }

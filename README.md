@@ -37,7 +37,8 @@ Tek bir klinik ("Pati Veteriner Kliniği") için tasarlanmıştır.
 - **Hizmetler** süre (dakika) ve ücretleriyle tanımlanır (genel muayene, aşı, kısırlaştırma, diş temizliği...).
 - **Veteriner hekimler** giriş hesaplarıyla birlikte oluşturulur; her hekimin **uzmanlık alanları**, **verebildiği hizmetler**
   ve **müsaitlik aralıkları** (örn. Pazartesi 09:00–12:00) belirlenir.
-- Tüm randevular listelenir, onaylanır / reddedilir; hizmet bazında **randevu sayısı ve ciro raporu** alınır.
+- Tüm randevular (sayfa başına 10, durum filtresiyle) listelenir, onaylanır / reddedilir; hizmet bazında **randevu sayısı ve ciro raporu**,
+  ayrıca hekime göre kırılım (randevu, tamamlanan, toplam süre, ciro) alınır.
 
 **Hayvan sahibi tarafı (Üye)**
 - Üye olur, birden fazla **evcil hayvan** kaydeder (tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf).
@@ -262,8 +263,10 @@ erDiagram
 | ![](docs/ekran-goruntuleri/11-admin-paneli.png) | ![](docs/ekran-goruntuleri/12-admin-hekim-musaitlik.png) |
 | **Hizmet yönetimi** | **Hizmet raporu** (REST API'den, grafikli) |
 | ![](docs/ekran-goruntuleri/13-admin-hizmetler.png) | ![](docs/ekran-goruntuleri/14-admin-rapor-api.png) |
-| **Tüm randevular** (onay / red) | **REST API arayüzü** (Scalar, `/scalar`) |
+| **Tüm randevular** (onay / red, sayfalı) | **REST API arayüzü** (Scalar, `/scalar`) |
 | ![](docs/ekran-goruntuleri/15-admin-randevular.png) | ![](docs/ekran-goruntuleri/16-scalar-rest-api.png) |
+| **Rapor: hekimlere göre** (ikinci API ucu) | |
+| ![](docs/ekran-goruntuleri/20-admin-hekim-raporu.png) | |
 
 ---
 
@@ -290,6 +293,7 @@ giriş sayfasına yönlendirme (302) **yapılmaz**, doğrudan `401` döner; rol 
 | GET | `/api/randevular/{id}` | Giriş | Tek randevu | 200, 401, 404 |
 | POST | `/api/randevular` | Giriş | **Yeni randevu oluşturma (veritabanına yazma)** | 201, 400, 401, 404 |
 | GET | `/api/raporlar/hizmet-ozeti?baslangic=...&bitis=...` | Admin | **Hizmet türüne göre randevu sayısı ve ciro** (LINQ GroupBy) | 200, 400, 401, 403 |
+| GET | `/api/raporlar/hekim-ozeti?baslangic=...&bitis=...` | Admin | Aynı rapor hekime göre: randevu, tamamlanan, toplam süre (dk), ciro | 200, 400, 401, 403 |
 
 ### 6.2 REST API'nin site içinde tüketildiği yerler
 
@@ -300,7 +304,7 @@ API yalnızca dışarıya açık değil, sitenin kendisi de jQuery `$.getJSON` /
 | Hekimlerimiz (uzmanlık filtresiyle) | `GET /api/veterinerler?uzmanlik=` | `Views/Home/Hekimler.cshtml` |
 | Randevu al / düzenle (tarih + hizmet seçilince boş saat düğmeleri) | `GET /api/veterinerler/uygun` | `Views/Randevu/Form.cshtml` |
 | Evcil hayvan detayı → "Yaklaşan aşılar" kutusu | `GET /api/evcil-hayvanlar/{id}/asilar` | `Views/EvcilHayvan/Detay.cshtml` |
-| Admin → Hizmet raporu (tarih aralığı seçilip tablo doldurulur) | `GET /api/raporlar/hizmet-ozeti` | `Areas/Admin/Views/Rapor/Index.cshtml` |
+| Admin → Hizmet raporu (tarih aralığı seçilip grafik ve iki tablo doldurulur; iki istek `$.when` ile paralel) | `GET /api/raporlar/hizmet-ozeti`, `GET /api/raporlar/hekim-ozeti` | `Areas/Admin/Views/Rapor/Index.cshtml` |
 
 ### 6.3 Örnek istek ve cevaplar
 
