@@ -90,11 +90,11 @@ public class OzetServisi : IOzetServisi
             .AsNoTracking()
             .ToListAsync();
 
-        // Tüm hayvanların önümüzdeki 60 gündeki dozları → tek çizelge
+        // Tüm hayvanların önümüzdeki 60 gündeki dozları + gecikmiş dozlar → tek çizelge (gecikmiş en üstte, KalanGun eksi)
         var sinir = bugun.AddDays(60);
         var asilar = hayvanlar
-            .SelectMany(h => h.AsiKayitlari
-                .Where(a => a.SonrakiDozTarihi >= bugun && a.SonrakiDozTarihi <= sinir)
+            .SelectMany(h => AsiServisi.BekleyenDozlar(h.AsiKayitlari)
+                .Where(a => a.SonrakiDozTarihi <= sinir)
                 .Select(a => new YaklasanAsi(h.Id, h.Ad, a.AsiAdi, a.SonrakiDozTarihi!.Value,
                                              a.SonrakiDozTarihi!.Value.DayNumber - bugun.DayNumber)))
             .OrderBy(a => a.Tarih)
@@ -102,8 +102,7 @@ public class OzetServisi : IOzetServisi
 
         var hayvanOzetleri = hayvanlar.Select(h =>
         {
-            var siradaki = h.AsiKayitlari
-                .Where(a => a.SonrakiDozTarihi >= bugun)
+            var siradaki = AsiServisi.BekleyenDozlar(h.AsiKayitlari)
                 .Select(a => (int?)(a.SonrakiDozTarihi!.Value.DayNumber - bugun.DayNumber))
                 .Min();
             return new HayvanOzeti(h.Id, h.Ad, h.Tur, h.FotografDosyaAdi is not null, siradaki);

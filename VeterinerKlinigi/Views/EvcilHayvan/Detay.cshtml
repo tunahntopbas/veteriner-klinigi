@@ -2,7 +2,7 @@
     Evcil hayvan detayı.
     - Üst kısım: fotoğraf, ad, tür ve ölçüler — controller'dan (Model)
     - ÖDEV 3.3 / 5.2 — "Aşı takvimi" zaman çizelgesi: jQuery → GET /api/evcil-hayvanlar/{id}/asilar (REST API tüketimi).
-      API iki liste döner: gecmis (yapılan dozlar) ve yaklasan (sonraki doz tarihi bugün veya sonrası).
+      API iki liste döner: gecmis (yapılan dozlar) ve yaklasan (henüz yapılmamış sonraki dozlar; tarihi geçmişse gecikmiş, kalanGun eksi).
       İkisi tek bir tarih sırasına dizilir, araya "Bugün" çizgisi konur.
     - Aşı kayıtları tablosu (düzenle / sil bağlantılarıyla): Model.AsiKayitlari
     - Randevu geçmişi: Model.Randevular
@@ -153,16 +153,18 @@
                     return;
                 }
 
-                var bugunEklendi = false;
+                var bugunEklendi = false, planliVar = false;
                 $.each(olaylar, function (_, o) {
-                    // İlk planlı dozdan hemen önce "Bugün" çizgisi
-                    if (o.planli && !bugunEklendi) {
+                    // "Bugün" çizgisi: bugünden ileri tarihli ilk olaydan hemen önce
+                    // (gecikmiş doz bugünden önce kalır; çizginin üstünde kırmızı görünür)
+                    if (!bugunEklendi && o.planli && o.kalan >= 0) {
                         liste.append('<li class="cizelge-bugun"><span>Bugün</span></li>');
                         bugunEklendi = true;
                     }
-                    var sinif = o.planli ? (o.kalan <= 30 ? 'planli yakin' : 'planli') : 'yapildi';
+                    if (o.planli) planliVar = true;
+                    var sinif = o.planli ? (o.kalan < 0 ? 'planli gecikti' : o.kalan <= 30 ? 'planli yakin' : 'planli') : 'yapildi';
                     var sag = o.planli
-                        ? (o.kalan === 0 ? 'bugün' : o.kalan + ' gün sonra')
+                        ? (o.kalan < 0 ? (-o.kalan) + ' gün gecikti' : o.kalan === 0 ? 'bugün' : o.kalan + ' gün sonra')
                         : 'yapıldı';
                     liste.append(
                         '<li class="cizelge-olay ' + sinif + '">' +
@@ -173,7 +175,7 @@
                 });
                 if (!bugunEklendi) {
                     liste.append('<li class="cizelge-bugun"><span>Bugün</span></li>');
-                    liste.append('<li class="cizelge-bilgi">Planlı aşı yok.</li>');
+                    if (!planliVar) liste.append('<li class="cizelge-bilgi">Planlı aşı yok.</li>');
                 }
             })
             .fail(function (xhr) {

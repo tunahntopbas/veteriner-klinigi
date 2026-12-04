@@ -16,10 +16,8 @@
     var ay = (bugun.Year - Model.DogumTarihi.Year) * 12 + bugun.Month - Model.DogumTarihi.Month - (bugun.Day < Model.DogumTarihi.Day ? 1 : 0);
     var yasYazi = yil >= 1 ? $"{yil} yaş" : $"{Math.Max(ay, 0)} aylık";
 
-    var siradaki = Model.AsiKayitlari
-        .Where(a => a.SonrakiDozTarihi >= bugun)
-        .OrderBy(a => a.SonrakiDozTarihi)
-        .FirstOrDefault();
+    // Sıradaki doz: gecikmiş olan varsa o (AsiServisi.BekleyenDozlar, tarihe göre sıralı)
+    var siradaki = AsiServisi.BekleyenDozlar(Model.AsiKayitlari).FirstOrDefault();
     var kalanGun = siradaki is null ? 0 : siradaki.SonrakiDozTarihi!.Value.DayNumber - bugun.DayNumber;
 }
 <article class="hayvan-kart">
@@ -50,8 +48,8 @@
             <p class="hayvan-sahip">Sahibi: @Model.Sahip.AdSoyad</p>
         }
 
-        @* 30 gün ve daha az kaldıysa safran (yaklaşıyor), değilse soluk *@
-        <p class="hayvan-asi @(siradaki is not null && kalanGun <= 30 ? "yakin" : "")">
+        @* Tarihi geçtiyse kırmızı (gecikti), 30 gün ve daha az kaldıysa pirinç (yaklaşıyor), değilse soluk *@
+        <p class="hayvan-asi @(siradaki is null ? "" : kalanGun < 0 ? "gecikti" : kalanGun <= 30 ? "yakin" : "")">
             @if (siradaki is null)
             {
                 <span>Planlı aşı yok</span>
@@ -59,7 +57,7 @@
             else
             {
                 <span>Sıradaki aşı: @siradaki.AsiAdi</span>
-                <time datetime="@siradaki.SonrakiDozTarihi!.Value.ToString("yyyy-MM-dd")">@(kalanGun == 0 ? "bugün" : $"{kalanGun} gün")</time>
+                <time datetime="@siradaki.SonrakiDozTarihi!.Value.ToString("yyyy-MM-dd")">@(kalanGun < 0 ? $"{-kalanGun} gün gecikti" : kalanGun == 0 ? "bugün" : $"{kalanGun} gün")</time>
             }
         </p>
     </div>

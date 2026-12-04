@@ -59,6 +59,7 @@
         @* ---- Yaklaşan aşılar: tüm hayvanlar tek çizelgede ---- *@
         <section class="ozet-kart" style="--i:1" aria-labelledby="asilarBaslik">
             <h2 id="asilarBaslik" class="kart-etiket">Önümüzdeki 60 günün aşıları</h2>
+            @* Gecikmiş doz (tarihi geçmiş, yapılmamış) en üstte kırmızı: "6 gün gecikti" *@
             @if (o.YaklasanAsilar.Count == 0)
             {
                 <p class="text-body-secondary mb-0">Önümüzdeki 60 günde planlı aşı yok.</p>
@@ -68,10 +69,10 @@
                 <ol class="asi-cizelgesi genel">
                     @foreach (var a in o.YaklasanAsilar)
                     {
-                        <li class="cizelge-olay planli @(a.KalanGun <= 30 ? "yakin" : "")">
+                        <li class="cizelge-olay planli @(a.KalanGun < 0 ? "gecikti" : a.KalanGun <= 30 ? "yakin" : "")">
                             <time class="veri" datetime="@a.Tarih.ToString("yyyy-MM-dd")">@a.Tarih.ToString("dd.MM.yyyy")</time>
                             <span class="olay-ad"><a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@a.HayvanId">@a.HayvanAdi</a>, @a.AsiAdi</span>
-                            <span class="olay-durum">@(a.KalanGun == 0 ? "bugün" : $"{a.KalanGun} gün sonra")</span>
+                            <span class="olay-durum">@(a.KalanGun < 0 ? $"{-a.KalanGun} gün gecikti" : a.KalanGun == 0 ? "bugün" : $"{a.KalanGun} gün sonra")</span>
                         </li>
                     }
                 </ol>
@@ -129,11 +130,12 @@
                 <ul class="hayvan-seridi">
                     @foreach (var h in o.Hayvanlar)
                     {
-                        var yakin = h.SiradakiAsiyaKalanGun is <= 30;
+                        var yakin = h.SiradakiAsiyaKalanGun is >= 0 and <= 30;
+                        var gecikti = h.SiradakiAsiyaKalanGun is < 0;
                         <li>
                             <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@h.Id"
-                               title="@(h.SiradakiAsiyaKalanGun is null ? "Planlı aşı yok" : $"Sıradaki aşıya {h.SiradakiAsiyaKalanGun} gün")">
-                                <span class="serit-avatar @(yakin ? "yakin" : "")">
+                               title="@(h.SiradakiAsiyaKalanGun is null ? "Planlı aşı yok" : gecikti ? "Aşısı gecikti" : $"Sıradaki aşıya {h.SiradakiAsiyaKalanGun} gün")">
+                                <span class="serit-avatar @(gecikti ? "gecikti" : yakin ? "yakin" : "")">
                                     @if (h.FotografVar)
                                     {
                                         <img src="@Url.Action("Fotograf", "EvcilHayvan", new { id = h.Id })" alt="" loading="lazy" />
@@ -144,7 +146,7 @@
                                     }
                                 </span>
                                 <span class="serit-ad">@h.Ad</span>
-                                <span class="serit-bilgi">@(h.SiradakiAsiyaKalanGun is null ? h.Tur : $"aşı {h.SiradakiAsiyaKalanGun} gün")</span>
+                                <span class="serit-bilgi @(gecikti ? "gecikti" : "")">@(h.SiradakiAsiyaKalanGun is null ? h.Tur : gecikti ? "aşı gecikti" : $"aşı {h.SiradakiAsiyaKalanGun} gün")</span>
                             </a>
                         </li>
                     }

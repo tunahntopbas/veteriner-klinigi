@@ -148,7 +148,9 @@ public class KlinikAraclari
         var ozet = string.Join("\n", cevaplar.Select(c =>
             c.Yaklasan.Count == 0
                 ? $"{c.HayvanAdi}: yaklaşan aşı yok."
-                : $"{c.HayvanAdi}: bir sonraki aşı {c.Yaklasan[0].AsiAdi}, {c.Yaklasan[0].SonrakiDozTarihi:dd.MM.yyyy} ({c.Yaklasan[0].KalanGun} gün sonra)."));
+                : c.Yaklasan[0].KalanGun < 0
+                    ? $"{c.HayvanAdi}: {c.Yaklasan[0].AsiAdi} GECİKTİ — {c.Yaklasan[0].SonrakiDozTarihi:dd.MM.yyyy} tarihinde yapılmalıydı ({-c.Yaklasan[0].KalanGun} gün geçti)."
+                    : $"{c.HayvanAdi}: bir sonraki aşı {c.Yaklasan[0].AsiAdi}, {c.Yaklasan[0].SonrakiDozTarihi:dd.MM.yyyy} ({c.Yaklasan[0].KalanGun} gün sonra)."));
 
         return ozet + "\n\nAyrıntı:\n" + JsonSerializer.Serialize(cevaplar, JsonAyar);
     }

@@ -497,6 +497,13 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 .cizelge-olay.planli .olay-ad { font-weight: 600; color: var(--metin); }
 .cizelge-olay.yakin::before { border-color: var(--pirinc); background: var(--pirinc); box-shadow: 0 0 0 4px rgba(47, 111, 168, 0.18); }
 .cizelge-olay.yakin .olay-durum { color: var(--pirinc); font-weight: 600; }
+/* Gecikmiş doz: kırmızı nokta ve yazı (tarihi geçmiş, yapılmamış aşı) */
+.cizelge-olay.gecikti::before { border-color: var(--durum-reddedildi); background: var(--durum-reddedildi); box-shadow: 0 0 0 4px var(--durum-reddedildi-zemin); }
+.cizelge-olay.gecikti .olay-durum { color: var(--durum-reddedildi); font-weight: 600; }
+.hayvan-asi.gecikti span::before { content: ""; display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: var(--durum-reddedildi); margin-right: var(--b2); vertical-align: .1em; }
+.hayvan-asi.gecikti time { color: var(--durum-reddedildi); font-weight: 600; }
+.serit-avatar.gecikti { border-color: var(--durum-reddedildi); }
+.serit-bilgi.gecikti { color: var(--durum-reddedildi); }
 .cizelge-bugun { position: relative; margin: var(--b2) 0; display: flex; align-items: center; gap: var(--b3); font-size: .75rem; font-weight: 600; color: var(--mavi); }
 .cizelge-bugun::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(47, 111, 168, 0.5), transparent); }
 .cizelge-bugun::before { content: ""; position: absolute; left: calc(-1 * var(--b6) + .4rem - .2rem); width: .4rem; height: 1px; background: var(--mavi); }

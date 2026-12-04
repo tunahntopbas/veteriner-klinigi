@@ -42,6 +42,22 @@ public class AsiServisi : IAsiServisi
             .Where(a => _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb).Any(h => h.Id == a.EvcilHayvanId))
             .FirstOrDefaultAsync(a => a.Id == id);
 
+    /// <summary>
+    /// Bir hayvanın henüz yapılmamış sonraki dozları, tarihe göre sıralı.
+    /// Sonraki doz tarihi GEÇMİŞ olsa da listede kalır (gecikmiş aşı), ancak aynı aşı o kayıttan sonra
+    /// yeniden yapılmışsa (daha yeni bir kayıt varsa) eski kaydın "sonraki dozu" artık beklenmez.
+    /// Örnek: Kuduz 01.11.2025 yapıldı, sonraki 01.11.2026 → 01.11.2026 geçtiyse ve yeni kuduz kaydı yoksa gecikmiş.
+    /// Ana sayfa özeti, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
+    /// </summary>
+    public static IEnumerable<AsiKaydi> BekleyenDozlar(IEnumerable<AsiKaydi> asilar)
+    {
+        var liste = asilar.ToList();
+        return liste
+            .Where(a => a.SonrakiDozTarihi != null
+                        && !liste.Any(b => b.AsiAdi == a.AsiAdi && b.YapildigiTarih > a.YapildigiTarih))
+            .OrderBy(a => a.SonrakiDozTarihi);
+    }
+
     public async Task<AsiTakvimi?> AsiTakvimiAsync(int evcilHayvanId, KullaniciBilgisi kb)
     {
         var hayvan = await _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb)
@@ -52,17 +68,15 @@ public class AsiServisi : IAsiServisi
         var bugun = DateOnly.FromDateTime(DateTime.Today);
 
         // ÖDEV 5.2 — LINQ ile filtreleme: geçmiş = yapılmış tüm aşılar (yeniden eskiye),
-        // yaklaşan = sonraki doz tarihi bugün veya sonrası olanlar (yakından uzağa).
+        // yaklaşan = henüz yapılmamış sonraki dozlar (yakından uzağa). Tarihi geçmiş ama yapılmamış doz
+        // da burada kalır (gecikmiş; kalanGun eksi çıkar). Bkz. BekleyenDozlar.
         var asilar = await _db.AsiKayitlari
             .Where(a => a.EvcilHayvanId == evcilHayvanId)
             .AsNoTracking()
             .ToListAsync();
 
         var gecmis = asilar.OrderByDescending(a => a.YapildigiTarih).ToList();
-        var yaklasan = asilar
-            .Where(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi >= bugun)
-            .OrderBy(a => a.SonrakiDozTarihi)
-            .ToList();
+        var yaklasan = BekleyenDozlar(asilar).ToList();
 
         return new AsiTakvimi(hayvan, gecmis, yaklasan);
     }
