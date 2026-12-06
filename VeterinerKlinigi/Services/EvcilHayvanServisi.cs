@@ -133,8 +133,14 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (aktifRandevuVar)
             return IslemSonucu.Basarisiz("Bu hayvanın bekleyen veya onaylı randevusu var. Önce randevuyu iptal edin.");
 
+        // Hekim ve hizmet silmede olduğu gibi: gerçekleşmiş muayeneler (muayene notu, ciro raporu)
+        // geçmişten kaybolmasın. Tamamlanmış randevusu olan hayvan silinmez.
+        var muayeneGecmisiVar = await _db.Randevular.AnyAsync(r => r.EvcilHayvanId == id && r.Durum == RandevuDurumu.Tamamlandi);
+        if (muayeneGecmisiVar)
+            return IslemSonucu.Basarisiz("Bu hayvanın muayene geçmişi (tamamlanmış randevusu) var. Klinik kayıtları ve raporlar bozulmasın diye silinemez.");
+
         _fotograflar.Sil(hayvan.FotografDosyaAdi);
-        // Aşı kayıtları ve geçmiş randevular cascade ile birlikte silinir (DbContext'teki ayar).
+        // Aşı kayıtları ve reddedilmiş/iptal edilmiş randevular cascade ile birlikte silinir (DbContext'teki ayar).
         _db.EvcilHayvanlar.Remove(hayvan);
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

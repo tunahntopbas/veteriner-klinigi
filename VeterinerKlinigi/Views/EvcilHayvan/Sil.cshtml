@@ -2,7 +2,8 @@
 
 <h1 class="h3 mb-3">Hayvan kaydını sil</h1>
 <div class="alert alert-warning">
-    <strong>@Model.Ad</strong> (@Model.Tur) ve tüm aşı kayıtları, geçmiş randevuları ve fotoğrafı silinecek. Emin misiniz?
+    <strong>@Model.Ad</strong> (@Model.Tur) ile birlikte aşı kayıtları, reddedilmiş/iptal edilmiş randevuları ve fotoğrafı silinecek. Emin misiniz?
+    <div class="small mt-1">Muayene olmuş (tamamlanmış randevusu olan) hayvanlar, klinik kayıtları korunsun diye silinemez.</div>
 </div>
 <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
     <button type="submit" class="btn btn-danger">Evet, sil</button>
