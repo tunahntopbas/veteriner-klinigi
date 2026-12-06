@@ -178,6 +178,22 @@ public class VeterinerServisi : IVeterinerServisi
             .FirstOrDefaultAsync(m => m.Id == musaitlikId && m.VeterinerId == veterinerId);
         if (musaitlik is null)
             return IslemSonucu.KayitYok();
+
+        // Aralık silinirse içine düşen ileri tarihli randevular "hekimin çalışmadığı saate" kalır.
+        // Haftanın günü ve saat aralığı kontrolü bellekte yapılır (hekimin ileri randevuları az sayıda).
+        var simdi = DateTime.Now;
+        var ileriRandevular = await _db.Randevular
+            .Where(r => r.VeterinerId == veterinerId && r.BaslangicZamani > simdi
+                        && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
+            .Select(r => r.BaslangicZamani)
+            .ToListAsync();
+        var icindekiler = ileriRandevular.Count(t => t.DayOfWeek == musaitlik.Gun
+            && TimeOnly.FromDateTime(t) >= musaitlik.BaslangicSaati && TimeOnly.FromDateTime(t) < musaitlik.BitisSaati);
+        if (icindekiler > 0)
+            return IslemSonucu.Basarisiz(
+                $"{GunAdlari.Ad(musaitlik.Gun)} {musaitlik.BaslangicSaati:HH\\:mm}–{musaitlik.BitisSaati:HH\\:mm} aralığında ileri tarihli " +
+                $"{icindekiler} bekleyen/onaylı randevu var. Aralığı silmeden önce bu randevuları iptal edin veya reddedin.");
+
         _db.VeterinerMusaitlikleri.Remove(musaitlik);
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

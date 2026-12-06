@@ -466,6 +466,12 @@ kayıtlarda düğme yerine "Klinik kaydı" yazar; adresten `/AsiKaydi/Duzenle/{i
 aynı yaklaşım: yetkisi olmayan kayıt "yokmuş gibi"). Ekleyen hesap silinirse alan boşalır (`OnDelete(SetNull)`), kayıt kalır.
 Test: F1–F9.
 
+**S: Hekimin müsaitlik aralığını silersen o saatteki randevular ne olur?**
+İçinde ileri tarihli bekleyen veya onaylı randevu kalan aralık silinemez (`VeterinerServisi.MusaitlikSilAsync`). Hekimin o günün
+ileri randevuları çekilir, haftanın günü ve başlangıç saati aralığın içine düşenler sayılır; varsa "Pazartesi 13:00–17:00 aralığında
+ileri tarihli 1 bekleyen/onaylı randevu var" uyarısı çıkar. Aksi hâlde randevu hekimin çalışmadığı bir saatte kalırdı. Boş aralık
+silinir. Hekimi pasif yapma kuralıyla aynı mantık. Test: D2c, D2d.
+
 ---
 
 ## 5. Kalan Takvim ve Arayüz Planı

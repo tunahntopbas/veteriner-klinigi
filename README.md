@@ -537,6 +537,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   |---|---|---|
   | İleri tarihli bekleyen/onaylı randevusu olan hekim **Pasif** yapılamaz | `VeterinerServisi.GuncelleAsync` | Form hatası, randevu sayısıyla: "… ileri tarihli 2 bekleyen/onaylı randevusu var" |
   | Üye yalnızca **kendi eklediği** aşı kaydını düzenler/siler; hekimin/kliniğin girdiği kayıt (eski kayıtlar dahil, `EkleyenKullaniciId` boş) üye için salt okunur. Hekim ve Admin hepsini yönetir | `AsiServisi.YonetilebilirGetirAsync`, `YonetebilirMi` | Düğmeler gizli ("Klinik kaydı"); adresten `/AsiKaydi/Duzenle/{id}` veya POST ile zorlanırsa **404** |
+  | İçinde ileri tarihli bekleyen/onaylı randevu kalan hekim **müsaitlik aralığı** silinemez | `VeterinerServisi.MusaitlikSilAsync` | Uyarı: "Pazartesi 13:00–17:00 aralığında ileri tarihli 1 bekleyen/onaylı randevu var…" |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
@@ -615,7 +616,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 53/53 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 65/65 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---

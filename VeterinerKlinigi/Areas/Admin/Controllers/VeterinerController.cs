@@ -201,7 +201,10 @@ public class VeterinerController : Controller
         var sonuc = await _veterinerler.MusaitlikSilAsync(veterinerId, musaitlikId);
         if (sonuc.Bulunamadi)
             return NotFound();
-        TempData["Mesaj"] = "Müsaitlik aralığı silindi.";
+        if (sonuc.Basarili)
+            TempData["Mesaj"] = "Müsaitlik aralığı silindi.";
+        else
+            TempData["Hata"] = sonuc.Hata;
         return RedirectToAction(nameof(Detay), new { id = veterinerId });
     }
 

@@ -163,6 +163,14 @@ elif_form = {"Id": 1, "AdSoyad": sql_deger('select "AdSoyad" from "Veterinerler"
              "HizmetIdleri": sql_deger('select "HizmetlerId" from "VeterinerHizmetleri" where "VeterinerlerId"=1').split()}
 k, m = admin.post("/Admin/Veteriner/Duzenle/1", elif_form, token_sayfa="/Admin/Veteriner")
 kontrol("D2b ileri tarihli randevusu olan hekim pasif yapılamaz, uyarıda sayı var", k == 200 and "ileri tarihli" in m and re.search(r"\d+ bekleyen", m) is not None and sql_deger('select "Aktif" from "Veterinerler" where "Id"=1') == "t", f"{k} {m}")
+# İçinde ileri tarihli randevu (W, Pazartesi 14:00) olan müsaitlik aralığı silinemez; boş aralık silinir
+ARALIK = sql_deger('select "Id" from "VeterinerMusaitlikleri" where "VeterinerId" = 1 and "Gun" = 1 and "BaslangicSaati" <= \'14:00\' and "BitisSaati" > \'14:00\'')
+k, m = admin.post(f"/Admin/Veteriner/MusaitlikSil?veterinerId=1&musaitlikId={ARALIK}", token_sayfa="/Admin/Veteriner")
+kontrol("D2c içinde ileri tarihli randevu olan müsaitlik silinemez", "danger" in m and "ileri tarihli" in m and sql_deger(f'select count(*) from "VeterinerMusaitlikleri" where "Id" = {ARALIK}') == "1", f"{k} {m}")
+k, m = admin.post("/Admin/Veteriner/MusaitlikEkle", {"VeterinerId": 1, "Gun": 6, "BaslangicSaati": "09:00", "BitisSaati": "10:00"}, token_sayfa="/Admin/Veteriner")
+BOS = sql_deger('select "Id" from "VeterinerMusaitlikleri" where "VeterinerId" = 1 and "Gun" = 6 and "BaslangicSaati" = \'09:00\'')
+k, m = admin.post(f"/Admin/Veteriner/MusaitlikSil?veterinerId=1&musaitlikId={BOS}", token_sayfa="/Admin/Veteriner")
+kontrol("D2d randevusu olmayan müsaitlik aralığı silinir", BOS != "" and "success" in m and sql_deger(f'select count(*) from "VeterinerMusaitlikleri" where "Id" = {BOS}') == "0", f"{k} {m}")
 k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D3 iptal edilmiş randevu onaylanamaz", "danger" in m, m)
 k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
