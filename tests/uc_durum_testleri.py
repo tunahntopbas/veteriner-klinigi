@@ -204,7 +204,7 @@ if KLINIK:
     kontrol("F5 klinik kaydını adresten POST ile düzenleme -> 404, değişmez", k == 404 and sql_deger(f'select "AsiAdi" from "AsiKayitlari" where "Id" = {KLINIK}') != "Değişti", str(k))
     k, m = ayse.post(f"/AsiKaydi/Sil/{KLINIK}", token_sayfa="/Profil"); kontrol("F6 klinik kaydını silme -> 404, kayıt duruyor", k == 404 and sql_deger(f'select count(*) from "AsiKayitlari" where "Id" = {KLINIK}') == "1", str(k))
     _, g, _ = ayse.istek("GET", "/EvcilHayvan/Detay/1")
-    kontrol("F7 detayda klinik kaydında düğme yok, kendi kaydında var", f"/AsiKaydi/Duzenle/{KLINIK}" not in g and f"/AsiKaydi/Duzenle/{KENDI}" in g and "Klinik kaydı" in g)
+    kontrol("F7 detayda klinik kaydında düğme yok, kendi kaydında var", f'/AsiKaydi/Duzenle/{KLINIK}"' not in g and f'/AsiKaydi/Duzenle/{KENDI}"' in g and "Klinik kaydı" in g)
     k, _, _ = elif_.istek("GET", f"/AsiKaydi/Duzenle/{KLINIK}"); kontrol("F8 hekim klinik kaydını da yönetebilir", k == 200, str(k))
 k, m = ayse.post(f"/AsiKaydi/Sil/{KENDI}", token_sayfa="/Profil"); kontrol("F9 üye kendi kaydını siler", k == 302 and sql_deger(f'select count(*) from "AsiKayitlari" where "Id" = {KENDI}') == "0", f"{k} {m}")
 
