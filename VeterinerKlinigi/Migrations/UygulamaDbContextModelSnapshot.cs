@@ -197,6 +197,9 @@ namespace VeterinerKlinigi.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<string>("EkleyenKullaniciId")
+                        .HasColumnType("text");
+
                     b.Property<int>("EvcilHayvanId")
                         .HasColumnType("integer");
 
@@ -211,6 +214,8 @@ namespace VeterinerKlinigi.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EkleyenKullaniciId");
 
                     b.HasIndex("EvcilHayvanId");
 
@@ -732,11 +737,18 @@ namespace VeterinerKlinigi.Migrations
 
             modelBuilder.Entity("VeterinerKlinigi.Models.AsiKaydi", b =>
                 {
+                    b.HasOne("VeterinerKlinigi.Models.Kullanici", "EkleyenKullanici")
+                        .WithMany()
+                        .HasForeignKey("EkleyenKullaniciId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("VeterinerKlinigi.Models.EvcilHayvan", "EvcilHayvan")
                         .WithMany("AsiKayitlari")
                         .HasForeignKey("EvcilHayvanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("EkleyenKullanici");
 
                     b.Navigation("EvcilHayvan");
                 });

@@ -128,6 +128,7 @@ erDiagram
     AspNetUsers ||--o| Veterinerler : "hekim hesabı"
     AspNetUsers ||--o{ EvcilHayvanlar : "sahibi"
     AspNetUsers ||--o{ McpErisimAnahtarlari : "MCP anahtarı"
+    AspNetUsers |o--o{ AsiKayitlari : "ekleyen"
     Klinikler ||--o{ CalismaSaatleri : ""
     Klinikler ||--o{ Hizmetler : ""
     Klinikler ||--o{ Veterinerler : ""
@@ -207,6 +208,7 @@ erDiagram
         string AsiAdi
         date YapildigiTarih
         date SonrakiDozTarihi
+        string EkleyenKullaniciId FK "boş = klinik kaydı"
     }
     Randevular {
         int Id PK
@@ -534,6 +536,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | Kural | Nerede | Sonuç |
   |---|---|---|
   | İleri tarihli bekleyen/onaylı randevusu olan hekim **Pasif** yapılamaz | `VeterinerServisi.GuncelleAsync` | Form hatası, randevu sayısıyla: "… ileri tarihli 2 bekleyen/onaylı randevusu var" |
+  | Üye yalnızca **kendi eklediği** aşı kaydını düzenler/siler; hekimin/kliniğin girdiği kayıt (eski kayıtlar dahil, `EkleyenKullaniciId` boş) üye için salt okunur. Hekim ve Admin hepsini yönetir | `AsiServisi.YonetilebilirGetirAsync`, `YonetebilirMi` | Düğmeler gizli ("Klinik kaydı"); adresten `/AsiKaydi/Duzenle/{id}` veya POST ile zorlanırsa **404** |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.

@@ -84,6 +84,13 @@ public class UygulamaDbContext : IdentityDbContext<Kullanici>
             .HasForeignKey(h => h.SahipId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // ---- Aşı kaydını ekleyen kullanıcı ----
+        // Ekleyen hesap silinirse (ör. hekim) kayıt kalır, alan boşalır → "klinik kaydı" sayılır.
+        builder.Entity<AsiKaydi>()
+            .HasOne(a => a.EkleyenKullanici).WithMany()
+            .HasForeignKey(a => a.EkleyenKullaniciId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // ---- Randevu ----
         builder.Entity<Randevu>(e =>
         {

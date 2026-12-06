@@ -458,6 +458,14 @@ listesinde görünmez, yeni randevu alamaz; o randevular sahipsiz kalırdı. Adm
 var" uyarısını görür: önce bu randevuları iptal eder ya da reddeder, sonra pasif yapar. Geçmiş ve tamamlanmış randevular engel değil.
 Test: `tests/uc_durum_testleri.py` D2b.
 
+**S: Üye, hekimin girdiği aşı kaydını değiştirebilir mi?**
+Hayır. `AsiKaydi.EkleyenKullaniciId` kaydı kimin girdiğini tutar (kayıt eklenirken servis doldurur, formdan gelmez). Üye yalnızca
+kendi eklediği kaydı düzenleyip silebilir; hekim ve Admin erişebildikleri bütün kayıtları yönetir (`AsiServisi.YonetebilirMi`).
+Alan sonradan eklendi (migration `AsiKaydiEkleyen`); önceki kayıtlarda boş, yani "klinik kaydı" sayılıyor. Hayvan detayında bu
+kayıtlarda düğme yerine "Klinik kaydı" yazar; adresten `/AsiKaydi/Duzenle/{id}` açılırsa ya da POST atılırsa 404 döner (IDOR ile
+aynı yaklaşım: yetkisi olmayan kayıt "yokmuş gibi"). Ekleyen hesap silinirse alan boşalır (`OnDelete(SetNull)`), kayıt kalır.
+Test: F1–F9.
+
 ---
 
 ## 5. Kalan Takvim ve Arayüz Planı

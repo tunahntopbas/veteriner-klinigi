@@ -12,11 +12,14 @@ namespace VeterinerKlinigi.Services;
 /// AsiTakvimiAsync: hem REST API (GET /api/evcil-hayvanlar/{id}/asilar)
 /// hem MCP aracı (asi_takvimi) bu TEK metodu çağırır (ÖDEV 6.3).
 ///
-/// Yetki: Aşı kaydını hayvanın sahibi, o hayvana bakan hekim ve Admin ekleyebilir/düzenleyebilir.
+/// Yetki: Aşı kaydını hayvanın sahibi, o hayvana bakan hekim ve Admin ekleyebilir.
+/// Düzenleme/silme: hekim ve Admin erişebildikleri bütün kayıtları; üye yalnızca KENDİ eklediği kayıtları
+/// (EkleyenKullaniciId). Hekimin/kliniğin girdiği kayıtlar üye için salt okunurdur; adresten zorlanırsa 404.
 /// </summary>
 public interface IAsiServisi
 {
     Task<AsiKaydi?> GetirAsync(int id, KullaniciBilgisi kb);
+    Task<AsiKaydi?> YonetilebilirGetirAsync(int id, KullaniciBilgisi kb);
     Task<AsiTakvimi?> AsiTakvimiAsync(int evcilHayvanId, KullaniciBilgisi kb);
     Task<IslemSonucu<AsiKaydi>> EkleAsync(AsiKaydi asi, KullaniciBilgisi kb);
     Task<IslemSonucu> GuncelleAsync(int id, AsiKaydi bilgiler, KullaniciBilgisi kb);
@@ -49,6 +52,16 @@ public class AsiServisi : IAsiServisi
     /// Örnek: Kuduz 01.11.2025 yapıldı, sonraki 01.11.2026 → 01.11.2026 geçtiyse ve yeni kuduz kaydı yoksa gecikmiş.
     /// Ana sayfa özeti, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
     /// </summary>
+    public static bool YonetebilirMi(AsiKaydi asi, KullaniciBilgisi kb) =>
+        kb.AdminMi || kb.VeterinerMi || (asi.EkleyenKullaniciId is not null && asi.EkleyenKullaniciId == kb.Id);
+
+    /// <summary>Düzenlenecek/silinecek kayıt: görülebilir VE bu kullanıcı yönetebilir; değilse null (→ 404).</summary>
+    public async Task<AsiKaydi?> YonetilebilirGetirAsync(int id, KullaniciBilgisi kb)
+    {
+        var asi = await GetirAsync(id, kb);
+        return asi is not null && YonetebilirMi(asi, kb) ? asi : null;
+    }
+
     public static IEnumerable<AsiKaydi> BekleyenDozlar(IEnumerable<AsiKaydi> asilar)
     {
         var liste = asilar.ToList();
@@ -90,6 +103,7 @@ public class AsiServisi : IAsiServisi
         if (hata is not null)
             return IslemSonucu<AsiKaydi>.Basarisiz(hata);
 
+        asi.EkleyenKullaniciId = kb.Id;     // formdan gelmez; her zaman giriş yapan kullanıcı
         _db.AsiKayitlari.Add(asi);
         await _db.SaveChangesAsync();
         return IslemSonucu<AsiKaydi>.Tamam(asi);
@@ -97,7 +111,7 @@ public class AsiServisi : IAsiServisi
 
     public async Task<IslemSonucu> GuncelleAsync(int id, AsiKaydi bilgiler, KullaniciBilgisi kb)
     {
-        var asi = await GetirAsync(id, kb);
+        var asi = await YonetilebilirGetirAsync(id, kb);
         if (asi is null)
             return IslemSonucu.KayitYok();
 
@@ -115,7 +129,7 @@ public class AsiServisi : IAsiServisi
 
     public async Task<IslemSonucu> SilAsync(int id, KullaniciBilgisi kb)
     {
-        var asi = await GetirAsync(id, kb);
+        var asi = await YonetilebilirGetirAsync(id, kb);
         if (asi is null)
             return IslemSonucu.KayitYok();
         _db.AsiKayitlari.Remove(asi);

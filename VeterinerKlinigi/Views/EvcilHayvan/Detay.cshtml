@@ -85,11 +85,19 @@
                                 <td class="veri" data-etiket="Sonraki doz">@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
                                 <td class="small text-body-secondary" data-etiket="Not">@a.Notlar</td>
                                 <td class="text-end text-nowrap yigin-eylem">
-                                    <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-koyu">Düzenle</a>
-                                    <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('@a.AsiAdi kaydı silinsin mi?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                    </form>
+                                    @if (AsiServisi.YonetebilirMi(a, kb))
+                                    {
+                                        <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-koyu">Düzenle</a>
+                                        <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('@a.AsiAdi kaydı silinsin mi?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        @* Hekimin/kliniğin girdiği kayıt: üye için salt okunur *@
+                                        <span class="small text-body-secondary" title="Bu kaydı klinik girdi; değiştirmek için kliniğe başvurun.">Klinik kaydı</span>
+                                    }
                                 </td>
                             </tr>
                         }

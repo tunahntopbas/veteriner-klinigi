@@ -61,7 +61,8 @@ public class AsiKaydiController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        var a = await _asilar.GetirAsync(id, User.Bilgi());
+        // Üye yalnızca kendi eklediği kaydı açabilir; hekimin girdiği kayıt → 404
+        var a = await _asilar.YonetilebilirGetirAsync(id, User.Bilgi());
         if (a is null)
             return NotFound();
         ViewData["Title"] = "Aşı Kaydını Düzenle";
@@ -101,7 +102,7 @@ public class AsiKaydiController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
-        var asi = await _asilar.GetirAsync(id, User.Bilgi());
+        var asi = await _asilar.YonetilebilirGetirAsync(id, User.Bilgi());
         if (asi is null)
             return NotFound();
         await _asilar.SilAsync(id, User.Bilgi());

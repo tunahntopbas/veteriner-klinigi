@@ -26,4 +26,9 @@ public class AsiKaydi
 
     [StringLength(300)]
     public string? Notlar { get; set; }
+
+    // Kaydı kim girdi? Üye kendi girdiği kaydı düzenleyip silebilir; hekimin/kliniğin girdiği kayıtlar
+    // (ve bu alan eklenmeden önceki eski kayıtlar: null) üye için salt okunurdur. Bkz. AsiServisi.YonetebilirMi.
+    public string? EkleyenKullaniciId { get; set; }
+    public Kullanici? EkleyenKullanici { get; set; }
 }
