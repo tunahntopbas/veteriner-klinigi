@@ -67,6 +67,7 @@ public class MusaitlikServisi : IMusaitlikServisi
             return IslemSonucu.Basarisiz("Seçilen hizmet bulunamadı veya şu an verilmiyor.");
 
         var hekim = await _db.Veterinerler.Include(v => v.Hizmetler).Include(v => v.Musaitlikler)
+            .AsSplitQuery()     // iki koleksiyon Include → tek büyük JOIN yerine iki sorgu (EF uyarısı da kalkar)
             .AsNoTracking().FirstOrDefaultAsync(v => v.Id == veterinerId);
         if (hekim is null || !hekim.Aktif)
             return IslemSonucu.Basarisiz("Seçilen hekim bulunamadı veya aktif değil.");

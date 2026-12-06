@@ -49,7 +49,11 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("VarsayilanBaglan
         "Bağlantı dizesi bulunamadı. README'deki 'dotnet user-secrets set' adımını yapın.");
 
 // AddDbContext → DbContext'i SCOPED kaydeder: her HTTP isteği kendi DbContext'ini alır.
-builder.Services.AddDbContext<UygulamaDbContext>(options => options.UseNpgsql(baglantiDizesi));
+// EnableRetryOnFailure: veritabanı yeniden başlarsa (ör. Docker kapatılıp açıldı) havuzdaki kopuk
+// bağlantı yüzünden ilk istekler 500 vermesin, EF birkaç kez yeniden denesin. Elle açılan
+// transaction'lar bu yüzden Data/YenidenDeneme.cs üzerinden çalışır.
+builder.Services.AddDbContext<UygulamaDbContext>(options => options.UseNpgsql(baglantiDizesi,
+    npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(2), errorCodesToAdd: null)));
 
 // ---- Kimlik (ASP.NET Core Identity) ----
 // ÖDEV Beklenen-Roller — Kullanici + IdentityRole: tek kullanıcı tablosu, rollerle ayrım.

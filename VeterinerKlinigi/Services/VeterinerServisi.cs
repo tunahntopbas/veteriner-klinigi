@@ -58,32 +58,34 @@ public class VeterinerServisi : IVeterinerServisi
     public async Task<Veteriner?> KullaniciIleGetirAsync(string kullaniciId) =>
         await _db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == kullaniciId);
 
-    public async Task<IslemSonucu<Veteriner>> EkleAsync(Veteriner veteriner, string eposta, string sifre,
-        int[] uzmanlikIdleri, int[] hizmetIdleri)
-    {
-        // Hekim de giriş yapacağı için önce bir kullanıcı hesabı (AspNetUsers) oluşturulur.
-        var kullanici = new Kullanici { UserName = eposta, Email = eposta, EmailConfirmed = true, AdSoyad = veteriner.AdSoyad };
+    public Task<IslemSonucu<Veteriner>> EkleAsync(Veteriner veteriner, string eposta, string sifre,
+        int[] uzmanlikIdleri, int[] hizmetIdleri) =>
+        // Bağlantı koparsa hepsi baştan denenir (Data/YenidenDeneme.cs).
+        _db.YenidenDenenebilirAsync(async () =>
+        {
+            // Hekim de giriş yapacağı için önce bir kullanıcı hesabı (AspNetUsers) oluşturulur.
+            var kullanici = new Kullanici { UserName = eposta, Email = eposta, EmailConfirmed = true, AdSoyad = veteriner.AdSoyad };
 
-        // DİKKAT: Hesap + rol + hekim kaydı ya HEP BİRLİKTE olmalı ya HİÇ (transaction).
-        // Aksi hâlde hesap oluşup hekim kaydı hata verirse sahipsiz bir kullanıcı kalır.
-        await using var islem = await _db.Database.BeginTransactionAsync();
+            // DİKKAT: Hesap + rol + hekim kaydı ya HEP BİRLİKTE olmalı ya HİÇ (transaction).
+            // Aksi hâlde hesap oluşup hekim kaydı hata verirse sahipsiz bir kullanıcı kalır.
+            await using var islem = await _db.Database.BeginTransactionAsync();
 
-        var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, sifre);
-        if (!sonuc.Succeeded)
-            return IslemSonucu<Veteriner>.Basarisiz(string.Join(" ", sonuc.Errors.Select(e => e.Description)));
-        await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Veteriner);
+            var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, sifre);
+            if (!sonuc.Succeeded)
+                return IslemSonucu<Veteriner>.Basarisiz(string.Join(" ", sonuc.Errors.Select(e => e.Description)));
+            await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Veteriner);
 
-        veteriner.KullaniciId = kullanici.Id;
-        veteriner.KlinikId = await _db.Klinikler.OrderBy(k => k.Id).Select(k => k.Id).FirstAsync();
-        veteriner.Uzmanliklar = await _db.Uzmanliklar.Where(u => uzmanlikIdleri.Contains(u.Id)).ToListAsync();
-        veteriner.Hizmetler = await _db.Hizmetler.Where(h => hizmetIdleri.Contains(h.Id)).ToListAsync();
+            veteriner.KullaniciId = kullanici.Id;
+            veteriner.KlinikId = await _db.Klinikler.OrderBy(k => k.Id).Select(k => k.Id).FirstAsync();
+            veteriner.Uzmanliklar = await _db.Uzmanliklar.Where(u => uzmanlikIdleri.Contains(u.Id)).ToListAsync();
+            veteriner.Hizmetler = await _db.Hizmetler.Where(h => hizmetIdleri.Contains(h.Id)).ToListAsync();
 
-        _db.Veterinerler.Add(veteriner);
-        await _db.SaveChangesAsync();
-        await islem.CommitAsync();
+            _db.Veterinerler.Add(veteriner);
+            await _db.SaveChangesAsync();
+            await islem.CommitAsync();
 
-        return IslemSonucu<Veteriner>.Tamam(veteriner);
-    }
+            return IslemSonucu<Veteriner>.Tamam(veteriner);
+        });
 
     public async Task<IslemSonucu> GuncelleAsync(int id, Veteriner bilgiler, int[] uzmanlikIdleri, int[] hizmetIdleri)
     {
@@ -108,22 +110,30 @@ public class VeterinerServisi : IVeterinerServisi
         return IslemSonucu.Tamam();
     }
 
-    public async Task<IslemSonucu> SilAsync(int id)
-    {
-        var veteriner = await _db.Veterinerler.FindAsync(id);
-        if (veteriner is null)
-            return IslemSonucu.KayitYok();
+    public Task<IslemSonucu> SilAsync(int id) =>
+        _db.YenidenDenenebilirAsync(async () =>
+        {
+            var veteriner = await _db.Veterinerler.FindAsync(id);
+            if (veteriner is null)
+                return IslemSonucu.KayitYok();
 
-        if (await _db.Randevular.AnyAsync(r => r.VeterinerId == id))
-            return IslemSonucu.Basarisiz("Bu hekimin randevu geçmişi var; silmek yerine 'Pasif' yapın.");
+            if (await _db.Randevular.AnyAsync(r => r.VeterinerId == id))
+                return IslemSonucu.Basarisiz("Bu hekimin randevu geçmişi var; silmek yerine 'Pasif' yapın.");
 
-        var kullanici = await _kullaniciYoneticisi.FindByIdAsync(veteriner.KullaniciId);
-        _db.Veterinerler.Remove(veteriner);
-        await _db.SaveChangesAsync();
-        if (kullanici is not null)
-            await _kullaniciYoneticisi.DeleteAsync(kullanici); // giriş hesabı da silinir
-        return IslemSonucu.Tamam();
-    }
+            // Hekim kaydı ve giriş hesabı birlikte silinir; biri başarısız olursa ikisi de kalır.
+            await using var islem = await _db.Database.BeginTransactionAsync();
+            var kullanici = await _kullaniciYoneticisi.FindByIdAsync(veteriner.KullaniciId);
+            _db.Veterinerler.Remove(veteriner);
+            await _db.SaveChangesAsync();
+            if (kullanici is not null)
+            {
+                var sonuc = await _kullaniciYoneticisi.DeleteAsync(kullanici); // giriş hesabı da silinir
+                if (!sonuc.Succeeded)
+                    return IslemSonucu.Basarisiz("Hekimin giriş hesabı silinemedi; hiçbir şey değiştirilmedi.");
+            }
+            await islem.CommitAsync();
+            return IslemSonucu.Tamam();
+        });
 
     // ÖDEV 2.3 — Müsaitlik aralığı ekleme
     public async Task<IslemSonucu> MusaitlikEkleAsync(int veterinerId, DayOfWeek gun, TimeOnly baslangic, TimeOnly bitis)

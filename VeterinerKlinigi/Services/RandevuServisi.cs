@@ -93,78 +93,84 @@ public class RandevuServisi : IRandevuServisi
         //   → kontrol et → kaydet → commit (kilit otomatik bırakılır).
         // Aynı hekime gelen ikinci istek, birinci bitene kadar kilitte bekler; sonra
         // kontrol ettiğinde dolu saati görür ve "çakışıyor" cevabı alır.
-        await using var islem = await _db.Database.BeginTransactionAsync();
-        await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
-
-        // ÖDEV 4.2 — Uygun değilse sistem UYARIR (nedenini söyler).
-        var uygunluk = await _musaitlik.RandevuUygunMuAsync(
-            talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId);
-        if (!uygunluk.Basarili)
-            return IslemSonucu<Randevu>.Basarisiz(uygunluk.Hata!);
-
-        var hizmet = await _db.Hizmetler.FirstAsync(h => h.Id == talep.HizmetId);
-
-        var randevu = new Randevu
+        return await _db.YenidenDenenebilirAsync(async () =>
         {
-            EvcilHayvanId = talep.EvcilHayvanId,
-            HizmetId = talep.HizmetId,
-            VeterinerId = talep.VeterinerId,
-            BaslangicZamani = baslangic,
-            BitisZamani = baslangic.AddMinutes(hizmet.SureDakika),
-            SureDakika = hizmet.SureDakika,     // ÖDEV 4.3 — o anki süre KOPYALANIR
-            Ucret = hizmet.Ucret,               // ÖDEV 4.3 — o anki ücret KOPYALANIR
-            Durum = RandevuDurumu.Bekliyor,     // ÖDEV 4.4 — her zaman Bekliyor ile başlar
-            SahipNotu = string.IsNullOrWhiteSpace(talep.SahipNotu) ? null : talep.SahipNotu.Trim(),
-            OlusturmaZamani = DateTime.Now
-        };
+            await using var islem = await _db.Database.BeginTransactionAsync();
+            await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
 
-        _db.Randevular.Add(randevu);
-        await _db.SaveChangesAsync();
-        await islem.CommitAsync();
+            // ÖDEV 4.2 — Uygun değilse sistem UYARIR (nedenini söyler).
+            var uygunluk = await _musaitlik.RandevuUygunMuAsync(
+                talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId);
+            if (!uygunluk.Basarili)
+                return IslemSonucu<Randevu>.Basarisiz(uygunluk.Hata!);
 
-        return IslemSonucu<Randevu>.Tamam(randevu);
+            var hizmet = await _db.Hizmetler.FirstAsync(h => h.Id == talep.HizmetId);
+
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = talep.EvcilHayvanId,
+                HizmetId = talep.HizmetId,
+                VeterinerId = talep.VeterinerId,
+                BaslangicZamani = baslangic,
+                BitisZamani = baslangic.AddMinutes(hizmet.SureDakika),
+                SureDakika = hizmet.SureDakika,     // ÖDEV 4.3 — o anki süre KOPYALANIR
+                Ucret = hizmet.Ucret,               // ÖDEV 4.3 — o anki ücret KOPYALANIR
+                Durum = RandevuDurumu.Bekliyor,     // ÖDEV 4.4 — her zaman Bekliyor ile başlar
+                SahipNotu = string.IsNullOrWhiteSpace(talep.SahipNotu) ? null : talep.SahipNotu.Trim(),
+                OlusturmaZamani = DateTime.Now
+            };
+
+            _db.Randevular.Add(randevu);
+            await _db.SaveChangesAsync();
+            await islem.CommitAsync();
+
+            return IslemSonucu<Randevu>.Tamam(randevu);
+        });
     }
 
     // Sahip, henüz onaylanmamış randevusunun saatini/hekimini/hizmetini değiştirebilir.
     public async Task<IslemSonucu> GuncelleAsync(int id, RandevuTalebi talep, KullaniciBilgisi kb)
     {
-        var randevu = await _db.Randevular
-            .Where(r => kb.AdminMi || r.EvcilHayvan!.SahipId == kb.Id)
-            .FirstOrDefaultAsync(r => r.Id == id);
-        if (randevu is null)
-            return IslemSonucu.KayitYok();
-        if (randevu.Durum != RandevuDurumu.Bekliyor)
-            return IslemSonucu.Basarisiz("Sadece 'Bekliyor' durumundaki randevular değiştirilebilir.");
+        return await _db.YenidenDenenebilirAsync(async () =>
+        {
+            var randevu = await _db.Randevular
+                .Where(r => kb.AdminMi || r.EvcilHayvan!.SahipId == kb.Id)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (randevu is null)
+                return IslemSonucu.KayitYok();
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+                return IslemSonucu.Basarisiz("Sadece 'Bekliyor' durumundaki randevular değiştirilebilir.");
 
-        var hayvanBenim = await _db.EvcilHayvanlar
-            .AnyAsync(h => h.Id == talep.EvcilHayvanId && (kb.AdminMi || h.SahipId == kb.Id));
-        if (!hayvanBenim)
-            return IslemSonucu.Basarisiz("Seçilen hayvan bulunamadı.");
+            var hayvanBenim = await _db.EvcilHayvanlar
+                .AnyAsync(h => h.Id == talep.EvcilHayvanId && (kb.AdminMi || h.SahipId == kb.Id));
+            if (!hayvanBenim)
+                return IslemSonucu.Basarisiz("Seçilen hayvan bulunamadı.");
 
-        var baslangic = SaniyesizYap(talep.Baslangic);
+            var baslangic = SaniyesizYap(talep.Baslangic);
 
-        await using var islem = await _db.Database.BeginTransactionAsync();
-        await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
+            await using var islem = await _db.Database.BeginTransactionAsync();
+            await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
 
-        // Kendisiyle çakışmasın diye haricRandevuId = id
-        var uygunluk = await _musaitlik.RandevuUygunMuAsync(
-            talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId, haricRandevuId: id);
-        if (!uygunluk.Basarili)
-            return uygunluk;
+            // Kendisiyle çakışmasın diye haricRandevuId = id
+            var uygunluk = await _musaitlik.RandevuUygunMuAsync(
+                talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId, haricRandevuId: id);
+            if (!uygunluk.Basarili)
+                return uygunluk;
 
-        var hizmet = await _db.Hizmetler.FirstAsync(h => h.Id == talep.HizmetId);
-        randevu.EvcilHayvanId = talep.EvcilHayvanId;
-        randevu.HizmetId = talep.HizmetId;
-        randevu.VeterinerId = talep.VeterinerId;
-        randevu.BaslangicZamani = baslangic;
-        randevu.BitisZamani = baslangic.AddMinutes(hizmet.SureDakika);
-        randevu.SureDakika = hizmet.SureDakika;
-        randevu.Ucret = hizmet.Ucret;
-        randevu.SahipNotu = string.IsNullOrWhiteSpace(talep.SahipNotu) ? null : talep.SahipNotu.Trim();
+            var hizmet = await _db.Hizmetler.FirstAsync(h => h.Id == talep.HizmetId);
+            randevu.EvcilHayvanId = talep.EvcilHayvanId;
+            randevu.HizmetId = talep.HizmetId;
+            randevu.VeterinerId = talep.VeterinerId;
+            randevu.BaslangicZamani = baslangic;
+            randevu.BitisZamani = baslangic.AddMinutes(hizmet.SureDakika);
+            randevu.SureDakika = hizmet.SureDakika;
+            randevu.Ucret = hizmet.Ucret;
+            randevu.SahipNotu = string.IsNullOrWhiteSpace(talep.SahipNotu) ? null : talep.SahipNotu.Trim();
 
-        await _db.SaveChangesAsync();
-        await islem.CommitAsync();
-        return IslemSonucu.Tamam();
+            await _db.SaveChangesAsync();
+            await islem.CommitAsync();
+            return IslemSonucu.Tamam();
+        });
     }
 
     // ---------------------------------------------------------------

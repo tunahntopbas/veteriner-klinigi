@@ -59,79 +59,84 @@ public static class DemoVerisi
         var kuduzAsi = hizmetler["Kuduz Aşısı"];
         var dis = hizmetler["Diş Temizliği"];
 
-        // Silme + ekleme tek işlemde: yarıda hata olursa hiçbir şey değişmemiş olur.
-        await using var islem = await db.Database.BeginTransactionAsync();
-
-        // ---- Eskileri sil (muayene notları randevuya bağlı, önce onlar) ----
-        await db.MuayeneNotlari.ExecuteDeleteAsync();
-        await db.Randevular.ExecuteDeleteAsync();
-        var ornekHayvanIdleri = new[] { pamuk.Id, boncuk.Id, karabas.Id };
-        await db.AsiKayitlari.Where(a => ornekHayvanIdleri.Contains(a.EvcilHayvanId)).ExecuteDeleteAsync();
-
         var bugun = DateTime.Today;
         var simdi = DateTime.Now;
         var gun = DateOnly.FromDateTime(bugun);
 
-        // ---- 1) Bugün: en az 2 randevu ----
-        // Bugün hangi hekim çalışıyorsa onunla (Pazar klinik kapalı → bir sonraki iş gününe yazılır ve uyarı verilir).
-        var programGunu = bugun;
-        if (programGunu.DayOfWeek == DayOfWeek.Sunday)
+        // Bağlantı koparsa baştan denenir (Data/YenidenDeneme.cs); aşağıdakiler yalnızca id ve değer okur.
+        var randevuSayisi = await db.YenidenDenenebilirAsync(async () =>
         {
-            programGunu = programGunu.AddDays(1);
-            Console.WriteLine("demo-yenile: bugün Pazar (klinik kapalı); 'bugünün' randevuları yarına (Pazartesi) yazıldı.");
-        }
-        var randevular = new List<Randevu>();
-        if (programGunu.DayOfWeek == DayOfWeek.Saturday)
-        {
-            // Cumartesi: Can Demir 10:00–16:00
-            randevular.Add(Yap(pamuk, muayene, can, programGunu.AddHours(10).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
-            randevular.Add(Yap(karabas, karmaAsi, can, programGunu.AddHours(13), RandevuDurumu.Onaylandi, simdi));
-            randevular.Add(Yap(boncuk, muayene, can, programGunu.AddHours(15), RandevuDurumu.Bekliyor, simdi, "Son günlerde iştahsız."));
-        }
-        else
-        {
-            // Hafta içi: Elif Kaya 09:00–12:00 ve 13:00–17:00
-            randevular.Add(Yap(pamuk, muayene, elif, programGunu.AddHours(9).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
-            randevular.Add(Yap(karabas, kuduzAsi, elif, programGunu.AddHours(11), RandevuDurumu.Onaylandi, simdi));
-            randevular.Add(Yap(boncuk, karmaAsi, elif, programGunu.AddHours(14), RandevuDurumu.Onaylandi, simdi));
-            randevular.Add(Yap(pamuk, kuduzAsi, elif, programGunu.AddHours(16), RandevuDurumu.Bekliyor, simdi, "Kontrol için de baksanız iyi olur."));
-        }
+            // Silme + ekleme tek işlemde: yarıda hata olursa hiçbir şey değişmemiş olur.
+            await using var islem = await db.Database.BeginTransactionAsync();
 
-        // ---- 2) Bu aydan tamamlanmış randevular + muayene notları ----
-        // Dünden geriye en yakın 4 hafta içi gün. Ayın ilk günlerindeyse bir kısmı önceki aya düşer.
-        var gecmisGunler = OncekiIsGunleri(bugun, 4);
-        var tamam1 = Yap(pamuk, muayene, elif, gecmisGunler[0].AddHours(10), RandevuDurumu.Tamamlandi, simdi);
-        tamam1.MuayeneNotu = Not("Genel durumu iyi", "Diyet mamasına geçiş önerildi", "Kilo takibi yapılmalı. 6 ay sonra kontrol.", tamam1);
-        var tamam2 = Yap(boncuk, dis, zeynep, gecmisGunler[1].AddHours(11), RandevuDurumu.Tamamlandi, simdi);
-        tamam2.MuayeneNotu = Not("Diş taşı (2. derece)", "Ultrasonik temizlik yapıldı", "Haftada 3 diş fırçalama önerildi.", tamam2);
-        var tamam3 = Yap(karabas, muayene, elif, gecmisGunler[2].AddHours(14), RandevuDurumu.Tamamlandi, simdi);
-        tamam3.MuayeneNotu = Not("Sol arka bacakta hafif topallama", "Ağrı kesici, 1 hafta dinlenme", "Düzelmezse röntgen çekilecek.", tamam3);
-        var tamam4 = Yap(pamuk, karmaAsi, elif, gecmisGunler[3].AddHours(15), RandevuDurumu.Tamamlandi, simdi);
-        var reddedilen = Yap(boncuk, muayene, elif, gecmisGunler[1].AddHours(16), RandevuDurumu.Reddedildi, simdi);
-        reddedilen.RedNedeni = "Hekim o saatte ameliyatta.";
-        randevular.AddRange([tamam1, tamam2, tamam3, tamam4, reddedilen]);
+            // ---- Eskileri sil (muayene notları randevuya bağlı, önce onlar) ----
+            await db.MuayeneNotlari.ExecuteDeleteAsync();
+            await db.Randevular.ExecuteDeleteAsync();
+            var ornekHayvanIdleri = new[] { pamuk.Id, boncuk.Id, karabas.Id };
+            await db.AsiKayitlari.Where(a => ornekHayvanIdleri.Contains(a.EvcilHayvanId)).ExecuteDeleteAsync();
 
-        // ---- 3) İleriki günler ----
-        var ileriSali = GunBul(bugun.AddDays(1), DayOfWeek.Tuesday);
-        var ileriCarsamba = GunBul(bugun.AddDays(1), DayOfWeek.Wednesday);
-        randevular.Add(Yap(boncuk, dis, zeynep, ileriCarsamba.AddHours(11), RandevuDurumu.Bekliyor, simdi, "Ağız kokusu var."));
-        randevular.Add(Yap(karabas, muayene, elif, ileriSali.AddHours(14), RandevuDurumu.Onaylandi, simdi));
-        db.Randevular.AddRange(randevular);
+            // ---- 1) Bugün: en az 2 randevu ----
+            // Bugün hangi hekim çalışıyorsa onunla (Pazar klinik kapalı → bir sonraki iş gününe yazılır ve uyarı verilir).
+            var programGunu = bugun;
+            if (programGunu.DayOfWeek == DayOfWeek.Sunday)
+            {
+                programGunu = programGunu.AddDays(1);
+                Console.WriteLine("demo-yenile: bugün Pazar (klinik kapalı); 'bugünün' randevuları yarına (Pazartesi) yazıldı.");
+            }
+            var randevular = new List<Randevu>();
+            if (programGunu.DayOfWeek == DayOfWeek.Saturday)
+            {
+                // Cumartesi: Can Demir 10:00–16:00
+                randevular.Add(Yap(pamuk, muayene, can, programGunu.AddHours(10).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
+                randevular.Add(Yap(karabas, karmaAsi, can, programGunu.AddHours(13), RandevuDurumu.Onaylandi, simdi));
+                randevular.Add(Yap(boncuk, muayene, can, programGunu.AddHours(15), RandevuDurumu.Bekliyor, simdi, "Son günlerde iştahsız."));
+            }
+            else
+            {
+                // Hafta içi: Elif Kaya 09:00–12:00 ve 13:00–17:00
+                randevular.Add(Yap(pamuk, muayene, elif, programGunu.AddHours(9).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
+                randevular.Add(Yap(karabas, kuduzAsi, elif, programGunu.AddHours(11), RandevuDurumu.Onaylandi, simdi));
+                randevular.Add(Yap(boncuk, karmaAsi, elif, programGunu.AddHours(14), RandevuDurumu.Onaylandi, simdi));
+                randevular.Add(Yap(pamuk, kuduzAsi, elif, programGunu.AddHours(16), RandevuDurumu.Bekliyor, simdi, "Kontrol için de baksanız iyi olur."));
+            }
 
-        // ---- 4) Aşılar: biri gecikmiş, ikisi yaklaşan ----
-        db.AsiKayitlari.AddRange(
-            new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "Karma Aşı", YapildigiTarih = gun.AddDays(-60), SonrakiDozTarihi = gun.AddDays(305) },
-            new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-20), SonrakiDozTarihi = gun.AddDays(345) },
-            new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "İç Parazit", YapildigiTarih = gun.AddDays(-80), SonrakiDozTarihi = gun.AddDays(10), Notlar = "3 ayda bir tekrar" },
-            new AsiKaydi { EvcilHayvanId = boncuk.Id, AsiAdi = "Karma Aşı", YapildigiTarih = gun.AddDays(-340), SonrakiDozTarihi = gun.AddDays(25) },
-            // Gecikmiş: sonraki doz 6 gün önceydi
-            new AsiKaydi { EvcilHayvanId = boncuk.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-371), SonrakiDozTarihi = gun.AddDays(-6), Notlar = "Yıllık doz gecikti" },
-            new AsiKaydi { EvcilHayvanId = karabas.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-100), SonrakiDozTarihi = gun.AddDays(265) });
+            // ---- 2) Bu aydan tamamlanmış randevular + muayene notları ----
+            // Dünden geriye en yakın 4 hafta içi gün. Ayın ilk günlerindeyse bir kısmı önceki aya düşer.
+            var gecmisGunler = OncekiIsGunleri(bugun, 4);
+            var tamam1 = Yap(pamuk, muayene, elif, gecmisGunler[0].AddHours(10), RandevuDurumu.Tamamlandi, simdi);
+            tamam1.MuayeneNotu = Not("Genel durumu iyi", "Diyet mamasına geçiş önerildi", "Kilo takibi yapılmalı. 6 ay sonra kontrol.", tamam1);
+            var tamam2 = Yap(boncuk, dis, zeynep, gecmisGunler[1].AddHours(11), RandevuDurumu.Tamamlandi, simdi);
+            tamam2.MuayeneNotu = Not("Diş taşı (2. derece)", "Ultrasonik temizlik yapıldı", "Haftada 3 diş fırçalama önerildi.", tamam2);
+            var tamam3 = Yap(karabas, muayene, elif, gecmisGunler[2].AddHours(14), RandevuDurumu.Tamamlandi, simdi);
+            tamam3.MuayeneNotu = Not("Sol arka bacakta hafif topallama", "Ağrı kesici, 1 hafta dinlenme", "Düzelmezse röntgen çekilecek.", tamam3);
+            var tamam4 = Yap(pamuk, karmaAsi, elif, gecmisGunler[3].AddHours(15), RandevuDurumu.Tamamlandi, simdi);
+            var reddedilen = Yap(boncuk, muayene, elif, gecmisGunler[1].AddHours(16), RandevuDurumu.Reddedildi, simdi);
+            reddedilen.RedNedeni = "Hekim o saatte ameliyatta.";
+            randevular.AddRange([tamam1, tamam2, tamam3, tamam4, reddedilen]);
 
-        await db.SaveChangesAsync();
-        await islem.CommitAsync();
+            // ---- 3) İleriki günler ----
+            var ileriSali = GunBul(bugun.AddDays(1), DayOfWeek.Tuesday);
+            var ileriCarsamba = GunBul(bugun.AddDays(1), DayOfWeek.Wednesday);
+            randevular.Add(Yap(boncuk, dis, zeynep, ileriCarsamba.AddHours(11), RandevuDurumu.Bekliyor, simdi, "Ağız kokusu var."));
+            randevular.Add(Yap(karabas, muayene, elif, ileriSali.AddHours(14), RandevuDurumu.Onaylandi, simdi));
+            db.Randevular.AddRange(randevular);
 
-        Console.WriteLine($"demo-yenile: {randevular.Count} randevu, 4 muayene notu, 6 aşı kaydı bugüne ({gun:dd.MM.yyyy}) göre yeniden yazıldı.");
+            // ---- 4) Aşılar: biri gecikmiş, ikisi yaklaşan ----
+            db.AsiKayitlari.AddRange(
+                new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "Karma Aşı", YapildigiTarih = gun.AddDays(-60), SonrakiDozTarihi = gun.AddDays(305) },
+                new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-20), SonrakiDozTarihi = gun.AddDays(345) },
+                new AsiKaydi { EvcilHayvanId = pamuk.Id, AsiAdi = "İç Parazit", YapildigiTarih = gun.AddDays(-80), SonrakiDozTarihi = gun.AddDays(10), Notlar = "3 ayda bir tekrar" },
+                new AsiKaydi { EvcilHayvanId = boncuk.Id, AsiAdi = "Karma Aşı", YapildigiTarih = gun.AddDays(-340), SonrakiDozTarihi = gun.AddDays(25) },
+                // Gecikmiş: sonraki doz 6 gün önceydi
+                new AsiKaydi { EvcilHayvanId = boncuk.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-371), SonrakiDozTarihi = gun.AddDays(-6), Notlar = "Yıllık doz gecikti" },
+                new AsiKaydi { EvcilHayvanId = karabas.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-100), SonrakiDozTarihi = gun.AddDays(265) });
+
+            await db.SaveChangesAsync();
+            await islem.CommitAsync();
+            return randevular.Count;
+        });
+
+        Console.WriteLine($"demo-yenile: {randevuSayisi} randevu, 4 muayene notu, 6 aşı kaydı bugüne ({gun:dd.MM.yyyy}) göre yeniden yazıldı.");
     }
 
     // Süre ve ücret hizmetten kopyalanır (ÖDEV 4.3), tohumlayıcıdaki gibi.
