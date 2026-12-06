@@ -452,6 +452,12 @@ Yanlış sayfa numarası (`?sayfa=999`, `-3`, `abc`) hata vermez, en yakın geç
 aralığı, red/iptal hariç), farkı `GroupBy(r => new { r.VeterinerId, r.Veteriner.AdSoyad })`. Her hekim için randevu, tamamlanan,
 toplam süre (`Sum(SureDakika)`) ve ciro. Rapor sayfası iki ucu `$.when` ile aynı anda çağırır, ikisi de dönünce çizer.
 
+**S: Randevusu olan bir hekimi pasif yaparsan ne olur?**
+İleri tarihli bekleyen veya onaylı randevusu varsa pasif yapılamaz (`VeterinerServisi.GuncelleAsync`). Pasif hekim uygun hekim
+listesinde görünmez, yeni randevu alamaz; o randevular sahipsiz kalırdı. Admin formda "… ileri tarihli 2 bekleyen/onaylı randevusu
+var" uyarısını görür: önce bu randevuları iptal eder ya da reddeder, sonra pasif yapar. Geçmiş ve tamamlanmış randevular engel değil.
+Test: `tests/uc_durum_testleri.py` D2b.
+
 ---
 
 ## 5. Kalan Takvim ve Arayüz Planı

@@ -529,6 +529,12 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | Üye → `/Admin/Panel` | 403 (Erişim engellendi sayfası) |
   | MCP: ayse'nin anahtarıyla `asi_takvimi(Karabaş)` | "bulunamadı" |
 
+- **İş kuralları (servis katmanında; MVC, REST API ve MCP aynı kuralı kullanır):**
+
+  | Kural | Nerede | Sonuç |
+  |---|---|---|
+  | İleri tarihli bekleyen/onaylı randevusu olan hekim **Pasif** yapılamaz | `VeterinerServisi.GuncelleAsync` | Form hatası, randevu sayısıyla: "… ileri tarihli 2 bekleyen/onaylı randevusu var" |
+
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
 - **Doğrulama:** ViewModel'lerde DataAnnotations; hem sunucuda (`ModelState`) hem tarayıcıda (jQuery Validation).

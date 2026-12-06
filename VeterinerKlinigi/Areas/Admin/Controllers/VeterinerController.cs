@@ -128,6 +128,12 @@ public class VeterinerController : Controller
         var sonuc = await _veterinerler.GuncelleAsync(id, VmdenEntity(girdi), girdi.UzmanlikIdleri, girdi.HizmetIdleri);
         if (sonuc.Bulunamadi)
             return NotFound();
+        if (!sonuc.Basarili)
+        {
+            ModelState.AddModelError(string.Empty, sonuc.Hata!);
+            await SecenekleriDoldurAsync(girdi);
+            return View("Form", girdi);
+        }
 
         TempData["Mesaj"] = "Hekim bilgileri güncellendi.";
         return RedirectToAction(nameof(Detay), new { id });

@@ -93,6 +93,20 @@ public class VeterinerServisi : IVeterinerServisi
         if (veteriner is null)
             return IslemSonucu.KayitYok();
 
+        // Pasif hekim yeni randevu alamaz ve uygun hekim listesinde görünmez. İleri tarihli bekleyen/onaylı
+        // randevuları varken pasif yapılırsa o randevular sahipsiz kalır: önce iptal edilmeli ya da reddedilmeli.
+        if (veteriner.Aktif && !bilgiler.Aktif)
+        {
+            var simdi = DateTime.Now;
+            var ileriRandevu = await _db.Randevular.CountAsync(r => r.VeterinerId == id
+                && r.BaslangicZamani > simdi
+                && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+            if (ileriRandevu > 0)
+                return IslemSonucu.Basarisiz(
+                    $"{veteriner.AdSoyad} hekiminin ileri tarihli {ileriRandevu} bekleyen/onaylı randevusu var. " +
+                    "Pasif yapmadan önce bu randevuları iptal edin veya reddedin.");
+        }
+
         veteriner.AdSoyad = bilgiler.AdSoyad;
         veteriner.Unvan = bilgiler.Unvan;
         veteriner.Telefon = bilgiler.Telefon;

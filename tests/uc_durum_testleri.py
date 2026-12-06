@@ -50,7 +50,7 @@ class Oturum:
 
     def istek(self, m, yol, form=None, js=None, bas=None):
         veri, bas = None, dict(bas or {})
-        if form is not None: veri = urllib.parse.urlencode(form).encode()
+        if form is not None: veri = urllib.parse.urlencode(form, doseq=True).encode()
         if js is not None: veri = json.dumps(js).encode(); bas["Content-Type"] = "application/json"
         r = urllib.request.Request(B + yol, data=veri, method=m, headers=bas)
         try:
@@ -128,6 +128,7 @@ k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:30:00"); kontrol("B9 reddedilen saat ye
 k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10a saati gelmemiş onaylı randevu tamamlanamaz", "danger" in m, m)
 # Zamanın geçtiğini taklit et: X'i 400 gün geriye taşı, tamamla, not yaz, sonra geri al.
 def sql(q): subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-qc", q], check=True, capture_output=True)
+def sql_deger(q): return subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-tAc", q], check=True, capture_output=True, text=True).stdout.strip()
 sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" - interval '400 days', "BitisZamani" = "BitisZamani" - interval '400 days' where "Id" = {X}""")
 k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10 saati geçmiş onaylı -> tamamlandı", "success" in m, m)
 k, m = elif_.post(f"/Hekim/Randevu/MuayeneNotu/{X}", {"RandevuId": X, "Teshis": "Sağlıklı", "Tedavi": "-", "Notlar": "Genel kontrol normal."}, token_sayfa="/Hekim/Randevu"); kontrol("B11 tamamlanana muayene notu yazılır", k == 302 and "danger" not in m, f"{k} {m}")
@@ -154,6 +155,14 @@ kontrol("C6 başkasının hayvanını düzenleme POST -> geçerli 404", k == 404
 # ---------- D) Admin ----------
 k, m = admin.post("/Admin/Hizmet/Sil/1", token_sayfa="/Admin/Hizmet"); kontrol("D1 randevusu olan hizmet silinemez (500 değil, mesaj)", k == 302 and "danger" in m, f"{k} {m}")
 k, m = admin.post("/Admin/Veteriner/Sil/1", token_sayfa="/Admin/Veteriner"); kontrol("D2 randevusu olan hekim silinemez (500 değil, mesaj)", k == 302 and "danger" in m, f"{k} {m}")
+# Hekim 1'in ileri tarihli bekleyen randevusu varken (W) pasif yapılamaz; formdaki diğer alanlar mevcut değerleriyle gönderilir
+k, x = randevu(ayse, 2, 1, 1, f"{GUN}T14:00:00"); W = x.get("id") if k == 201 else None
+elif_form = {"Id": 1, "AdSoyad": sql_deger('select "AdSoyad" from "Veterinerler" where "Id"=1'), "Unvan": sql_deger('select coalesce("Unvan",\'\') from "Veterinerler" where "Id"=1'),
+             "Telefon": sql_deger('select coalesce("Telefon",\'\') from "Veterinerler" where "Id"=1'), "Aktif": "false",
+             "UzmanlikIdleri": sql_deger('select "UzmanliklarId" from "VeterinerUzmanliklari" where "VeterinerlerId"=1').split(),
+             "HizmetIdleri": sql_deger('select "HizmetlerId" from "VeterinerHizmetleri" where "VeterinerlerId"=1').split()}
+k, m = admin.post("/Admin/Veteriner/Duzenle/1", elif_form, token_sayfa="/Admin/Veteriner")
+kontrol("D2b ileri tarihli randevusu olan hekim pasif yapılamaz, uyarıda sayı var", k == 200 and "ileri tarihli" in m and re.search(r"\d+ bekleyen", m) is not None and sql_deger('select "Aktif" from "Veterinerler" where "Id"=1') == "t", f"{k} {m}")
 k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D3 iptal edilmiş randevu onaylanamaz", "danger" in m, m)
 k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
@@ -173,7 +182,7 @@ k, g, _ = ayse.istek("GET", "/Randevu?sayfa=abc"); kontrol("E sayfalama bozuk ?s
 k, m = admin.post(f"/Admin/Randevu/Sil/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D6 admin randevuyu kalıcı siler", k == 302 and "danger" not in m, f"{k} {m}")
 
 # temizlik: test randevularını sil (X tamamlandı, Y reddedildi)
-for rid in (X, Y):
+for rid in (X, Y, W):
     if rid: admin.post(f"/Admin/Randevu/Sil/{rid}", token_sayfa="/Admin/Randevu")
 
 gecen = sum(1 for _, k in sonuclar if k)
