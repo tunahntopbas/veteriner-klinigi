@@ -56,7 +56,12 @@ public class RandevularApiController : ControllerBase
     // POST /api/randevular
     // Gövde: { "evcilHayvanId": 1, "hizmetId": 1, "veterinerId": 1, "baslangic": "2026-12-01T10:30:00" }
     /// <summary>Yeni randevu oluşturur ("Bekliyor"). Uygun değilse 400 ve nedenini döner.</summary>
+    // CSRF koruması: bu uç tarayıcı çerezi (oturum) ile çalıştığı için başka bir site, giriş yapmış
+    // kullanıcının tarayıcısından istek attırmaya çalışabilir. MVC formlarındaki gibi token istenir;
+    // token "RequestVerificationToken" başlığıyla gönderilir (değeri sitedeki herhangi bir formun
+    // gizli __RequestVerificationToken alanından alınır). Token yoksa / yanlışsa 400.
     [HttpPost]
+    [ValidateAntiForgeryToken]
     [ProducesResponseType<RandevuDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<HataDto>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<HataDto>(StatusCodes.Status404NotFound)]

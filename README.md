@@ -291,7 +291,7 @@ giriş sayfasına yönlendirme (302) **yapılmaz**, doğrudan `401` döner; rol 
 | GET | `/api/evcil-hayvanlar/{id}/asilar` | Giriş | **Bir hayvanın aşı geçmişi ve yaklaşan aşıları** | 200, 401, 404 |
 | GET | `/api/randevular` | Giriş | Kullanıcının randevuları (Admin: hepsi, hekim: kendisininkiler) | 200, 401 |
 | GET | `/api/randevular/{id}` | Giriş | Tek randevu | 200, 401, 404 |
-| POST | `/api/randevular` | Giriş | **Yeni randevu oluşturma (veritabanına yazma)** | 201, 400, 401, 404 |
+| POST | `/api/randevular` | Giriş + CSRF token | **Yeni randevu oluşturma (veritabanına yazma)** | 201, 400, 401, 404 |
 | GET | `/api/raporlar/hizmet-ozeti?baslangic=...&bitis=...` | Admin | **Hizmet türüne göre randevu sayısı ve ciro** (LINQ GroupBy) | 200, 400, 401, 403 |
 | GET | `/api/raporlar/hekim-ozeti?baslangic=...&bitis=...` | Admin | Aynı rapor hekime göre: randevu, tamamlanan, toplam süre (dk), ciro | 200, 400, 401, 403 |
 
@@ -381,6 +381,7 @@ GET /api/raporlar/hizmet-ozeti?baslangic=2026-01-01&bitis=2026-12-31
 ```http
 POST /api/randevular
 Content-Type: application/json
+RequestVerificationToken: <sayfadaki gizli __RequestVerificationToken alanının değeri>
 
 { "evcilHayvanId": 1, "hizmetId": 1, "veterinerId": 1, "baslangic": "2026-12-01T10:30:00", "sahipNotu": "Kontrol" }
 ```
@@ -405,6 +406,12 @@ POST /api/randevular
 400 Bad Request
 { "hata": "Elif Kaya 24.11.2026 14:00–14:30 arası başka bir randevuda (Genel Muayene). Seçtiğiniz 14:15–14:45 aralığı bununla çakışıyor." }
 ```
+
+**Randevu oluşturma — CSRF token'ı yok**
+
+Uç oturum çereziyle çalıştığı için MVC formları gibi CSRF token'ı ister (`[ValidateAntiForgeryToken]`).
+`RequestVerificationToken` başlığı gönderilmezse veya yanlışsa `400 Bad Request` döner. Scalar arayüzünden
+denerken değeri, giriş yapılmış herhangi bir sayfanın kaynağındaki `__RequestVerificationToken` alanından kopyalayın.
 
 **Randevu oluşturma — eksik alan (otomatik model doğrulaması)**
 
@@ -599,7 +606,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 51/51 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 53/53 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---

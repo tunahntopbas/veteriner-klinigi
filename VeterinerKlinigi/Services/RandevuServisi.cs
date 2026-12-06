@@ -216,9 +216,17 @@ public class RandevuServisi : IRandevuServisi
         if (yeniDurum == RandevuDurumu.Onaylandi && randevu.BaslangicZamani <= simdi)
             return IslemSonucu.Basarisiz("Saati geçmiş randevu onaylanamaz; reddedebilirsiniz.");
 
-        randevu.Durum = yeniDurum;
+        // Red nedeni zorunlu: sahip randevusunun neden reddedildiğini detay sayfasında görür.
         if (yeniDurum == RandevuDurumu.Reddedildi)
-            randevu.RedNedeni = string.IsNullOrWhiteSpace(redNedeni) ? null : redNedeni.Trim();
+        {
+            if (string.IsNullOrWhiteSpace(redNedeni))
+                return IslemSonucu.Basarisiz("Reddetmek için bir neden yazın; neden hayvan sahibine gösterilir.");
+            if (redNedeni.Trim().Length > 300)
+                return IslemSonucu.Basarisiz("Red nedeni en fazla 300 karakter olabilir.");
+            randevu.RedNedeni = redNedeni.Trim();
+        }
+
+        randevu.Durum = yeniDurum;
 
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

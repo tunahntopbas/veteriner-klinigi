@@ -48,8 +48,8 @@ class Oturum:
         kod, _, _ = self.istek("POST", "/Hesap/Giris", form={"Eposta": e, "Sifre": s, "__RequestVerificationToken": t})
         assert kod == 302, f"giris {e} {kod}"
 
-    def istek(self, m, yol, form=None, js=None):
-        veri, bas = None, {}
+    def istek(self, m, yol, form=None, js=None, bas=None):
+        veri, bas = None, dict(bas or {})
         if form is not None: veri = urllib.parse.urlencode(form).encode()
         if js is not None: veri = json.dumps(js).encode(); bas["Content-Type"] = "application/json"
         r = urllib.request.Request(B + yol, data=veri, method=m, headers=bas)
@@ -79,8 +79,9 @@ def kontrol(ad, kosul, ayrinti=""):
     sonuclar.append((ad, kosul))
     print(("GEÇTİ " if kosul else "KALDI ") + ad + ("  | " + ayrinti if ayrinti else ""))
 
-def randevu(o, hayvan, hizmet, vet, zaman):
-    k, g, h = o.istek("POST", "/api/randevular", js={"evcilHayvanId": hayvan, "hizmetId": hizmet, "veterinerId": vet, "baslangic": zaman})
+def randevu(o, hayvan, hizmet, vet, zaman, token=True):
+    bas = {"RequestVerificationToken": o.token("/Profil")} if token else {}
+    k, g, h = o.istek("POST", "/api/randevular", js={"evcilHayvanId": hayvan, "hizmetId": hizmet, "veterinerId": vet, "baslangic": zaman}, bas=bas)
     return k, (json.loads(g) if g.startswith("{") else g)
 
 ayse = Oturum("ayse@ornek.com", "Uye12345!")
@@ -105,6 +106,7 @@ k, x = randevu(ayse, 1, 1, 1, f"{CUMARTESI}T10:00:00"); kontrol("A11 klinik aç�
 k, x = randevu(ayse, 1, 1, 3, f"{GUN}T17:45:00"); kontrol("A12 Zeynep 17:45 + 30dk klinik kapanışını (18:00) aşar -> 400", k == 400, str(x)[:100])
 k, x = randevu(ayse, 1, 1, 1, f"{GUN}T10:07:00"); kontrol("A13 bilgi: 10:07 gibi düzensiz saat", True, f"{k} {str(x)[:80]}")
 k, _ = randevu(ayse, 1, 999, 1, f"{GUN}T13:00:00"); kontrol("A14 olmayan hizmet -> 400/404", k in (400, 404), str(k))
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T13:00:00", token=False); kontrol("A16 CSRF token'ı olmadan POST /api/randevular -> 400", k == 400, str(k))
 
 # Uygun saatler API'si oluşturulan randevuları dolu göstermeli
 k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
@@ -120,6 +122,7 @@ k, m = mehmet.post(f"/Randevu/Iptal/{Y}", token_sayfa="/Profil"); kontrol("B5 ba
 k, m = ayse.post(f"/Hekim/Randevu/Onayla/{Y}", token_sayfa="/Profil"); kontrol("B6 üye hekim panelinden onaylayamaz", k in (302, 403) and "ErisimEngellendi" not in m, f"{k} {m}")
 k, g, _ = ayse.istek("GET", "/Hekim/Randevu"); kontrol("B6b üye /Hekim -> erişim engeli", k == 302, str(k))
 k, m = elif_.post(f"/Hekim/Randevu/MuayeneNotu/{Y}", {"RandevuId": Y, "Notlar": "deneme"}, token_sayfa="/Hekim/Randevu"); kontrol("B7 tamamlanmamışa muayene notu yazılamaz", k != 302 or "danger" in m or k == 404, f"{k} {m}")
+k, m = elif_.post("/Hekim/Randevu/Reddet", {"Id": Y, "Neden": "  "}, token_sayfa="/Hekim/Randevu"); kontrol("B7b red nedeni boşsa reddedilmez", "danger" in m, m)
 k, m = elif_.post("/Hekim/Randevu/Reddet", {"Id": Y, "Neden": "Hekim izinli"}, token_sayfa="/Hekim/Randevu"); kontrol("B8 hekim reddeder", "success" in m, m)
 k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:30:00"); kontrol("B9 reddedilen saat yeniden boşalır -> 201", k == 201, str(x)[:60]); Z = x.get("id") if k == 201 else None
 k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10a saati gelmemiş onaylı randevu tamamlanamaz", "danger" in m, m)

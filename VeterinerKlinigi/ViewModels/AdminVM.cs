@@ -149,6 +149,7 @@ public class RandevuRedVM
 {
     public int Id { get; set; }
 
+    [Required(ErrorMessage = "Red nedeni zorunludur.")]
     [StringLength(300, ErrorMessage = "En fazla 300 karakter.")]
     [Display(Name = "Red nedeni")]
     public string? Neden { get; set; }
