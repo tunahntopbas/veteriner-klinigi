@@ -372,11 +372,14 @@ GET /api/raporlar/hizmet-ozeti?baslangic=2026-01-01&bitis=2026-12-31
 ```json
 200 OK
 [
-  { "hizmetId": 1, "hizmetAdi": "Genel Muayene", "randevuSayisi": 4, "tamamlananSayisi": 2, "ciro": 1200.00 },
-  { "hizmetId": 6, "hizmetAdi": "Diş Temizliği", "randevuSayisi": 1, "tamamlananSayisi": 0, "ciro": 0.0 }
+  { "hizmetId": 1, "hizmetAdi": "Genel Muayene", "randevuSayisi": 4, "tamamlananSayisi": 2, "ciro": 1200.00,
+    "ortalamaUcret": 600.00, "farkliHayvanSayisi": 3 },
+  { "hizmetId": 6, "hizmetAdi": "Diş Temizliği", "randevuSayisi": 1, "tamamlananSayisi": 0, "ciro": 0.0,
+    "ortalamaUcret": 2000.00, "farkliHayvanSayisi": 1 }
 ]
 ```
-> Ciro yalnızca **tamamlanan** randevuların ücretlerinin toplamıdır.
+> Ciro yalnızca **tamamlanan** randevuların ücretlerinin toplamıdır. `ortalamaUcret` randevuya kopyalanan ücretlerin ortalaması
+> (`Average` → SQL `AVG`), `farkliHayvanSayisi` aynı hayvanı bir kez sayar (`Select(...).Distinct().Count()` → `COUNT(DISTINCT ...)`).
 
 **Randevu oluşturma — başarılı**
 
@@ -616,7 +619,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 65/65 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 66/66 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---

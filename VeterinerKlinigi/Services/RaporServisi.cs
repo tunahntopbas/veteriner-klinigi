@@ -17,7 +17,8 @@ public interface IRaporServisi
     Task<List<HekimRaporSatiri>> HekimOzetiAsync(DateOnly baslangic, DateOnly bitis);
 }
 
-public record HizmetOzeti(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro);
+public record HizmetOzeti(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro,
+    decimal OrtalamaUcret, int FarkliHayvanSayisi);
 public record HekimRaporSatiri(int VeterinerId, string HekimAdi, int RandevuSayisi, int TamamlananSayisi, int ToplamDakika, decimal Ciro);
 
 public class RaporServisi : IRaporServisi
@@ -41,8 +42,8 @@ public class RaporServisi : IRaporServisi
 
     public async Task<List<HizmetOzeti>> HizmetOzetiAsync(DateOnly baslangic, DateOnly bitis)
     {
-        // LINQ → SQL: WHERE + GROUP BY + COUNT + SUM tek sorguda, veritabanında çalışır.
-        //   SELECT "HizmetId", h."Ad", COUNT(*), COUNT(*) FILTER (...), SUM(...) ... GROUP BY ...
+        // LINQ → SQL: WHERE + GROUP BY + COUNT + SUM + AVG + COUNT(DISTINCT) tek sorguda, veritabanında çalışır.
+        //   SELECT "HizmetId", h."Ad", COUNT(*), COUNT(*) FILTER (...), SUM(...), AVG("Ucret"), COUNT(DISTINCT "EvcilHayvanId") ... GROUP BY ...
         // Reddedilen ve iptal edilen randevular sayılmaz.
         // Ciro = sadece TAMAMLANAN randevuların (randevu anındaki) ücretleri.
         var gruplar = await SayilanRandevular(baslangic, bitis)
@@ -54,13 +55,19 @@ public class RaporServisi : IRaporServisi
                 Toplam = g.Count(),
                 Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
                 // Koşullu toplam: tamamlandıysa ücreti, değilse 0 ekle → SQL'de SUM(CASE WHEN ...)
-                Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m)
+                Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m),
+                // Ortalama: randevu anında kopyalanan ücretlerin ortalaması. Hizmetin fiyatı aralık içinde
+                // değiştiyse liste fiyatından farklı çıkar (ÖDEV 4.3: ücret randevuya kopyalanır).
+                OrtalamaUcret = g.Average(r => r.Ucret),
+                // Distinct: aynı hayvan aynı hizmeti birden çok kez almışsa bir kez sayılır → COUNT(DISTINCT ...)
+                FarkliHayvan = g.Select(r => r.EvcilHayvanId).Distinct().Count()
             })
             .ToListAsync();
 
         // Sıralama ve record'a dönüştürme bellekte (veri zaten gruplanmış, birkaç satır).
         return gruplar
-            .Select(g => new HizmetOzeti(g.HizmetId, g.Ad, g.Toplam, g.Tamamlanan, g.Ciro))
+            .Select(g => new HizmetOzeti(g.HizmetId, g.Ad, g.Toplam, g.Tamamlanan, g.Ciro,
+                                         Math.Round(g.OrtalamaUcret, 2), g.FarkliHayvan))
             .OrderByDescending(o => o.Ciro).ThenByDescending(o => o.RandevuSayisi)
             .ToList();
     }

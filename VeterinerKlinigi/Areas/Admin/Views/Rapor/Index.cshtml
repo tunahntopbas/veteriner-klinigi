@@ -51,9 +51,9 @@
 
 <table class="table panel p-0">
     <thead>
-        <tr><th>Hizmet</th><th class="text-end">Randevu sayısı</th><th class="text-end">Tamamlanan</th><th class="text-end">Ciro (TL)</th></tr>
+        <tr><th>Hizmet</th><th class="text-end">Randevu sayısı</th><th class="text-end">Tamamlanan</th><th class="text-end">Farklı hayvan</th><th class="text-end">Ort. ücret (TL)</th><th class="text-end">Ciro (TL)</th></tr>
     </thead>
-    <tbody id="raporSatirlari"><tr><td colspan="4" class="text-muted">Tarih aralığı seçip "Raporu getir"e basın.</td></tr></tbody>
+    <tbody id="raporSatirlari"><tr><td colspan="6" class="text-muted">Tarih aralığı seçip "Raporu getir"e basın.</td></tr></tbody>
     <tfoot id="raporToplam" class="fw-bold"></tfoot>
 </table>
 <h2 class="h4 mt-5 mb-3">Hekimlere göre</h2>
@@ -126,16 +126,18 @@
                 var govde = $('#raporSatirlari').empty();
                 var toplamSayi = 0, toplamTamam = 0, toplamCiro = 0;
                 if (satirlar.length === 0) {
-                    govde.append('<tr><td colspan="4" class="text-muted">Bu aralıkta randevu yok.</td></tr>');
+                    govde.append('<tr><td colspan="6" class="text-muted">Bu aralıkta randevu yok.</td></tr>');
                 }
                 $.each(satirlar, function (_, s) {
                     toplamSayi += s.randevuSayisi; toplamTamam += s.tamamlananSayisi; toplamCiro += s.ciro;
                     govde.append('<tr><td>' + guvenli(s.hizmetAdi) + '</td><td class="text-end">' + s.randevuSayisi +
-                        '</td><td class="text-end">' + s.tamamlananSayisi + '</td><td class="text-end">' + tl(s.ciro) + '</td></tr>');
+                        '</td><td class="text-end">' + s.tamamlananSayisi + '</td><td class="text-end">' + s.farkliHayvanSayisi +
+                        '</td><td class="text-end">' + tl(s.ortalamaUcret) + '</td><td class="text-end">' + tl(s.ciro) + '</td></tr>');
                 });
                 grafikCiz(satirlar);
+                // Farklı hayvan ve ortalama satırlardan toplanamaz (aynı hayvan iki hizmette olabilir) → toplamda boş
                 $('#raporToplam').html('<tr><td>Toplam</td><td class="text-end">' + toplamSayi + '</td><td class="text-end">' +
-                    toplamTamam + '</td><td class="text-end">' + tl(toplamCiro) + '</td></tr>');
+                    toplamTamam + '</td><td></td><td></td><td class="text-end">' + tl(toplamCiro) + '</td></tr>');
             })
             .fail(function (xhr) {                    // 400 / 401 / 403
                 var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || ('Hata: ' + xhr.status);

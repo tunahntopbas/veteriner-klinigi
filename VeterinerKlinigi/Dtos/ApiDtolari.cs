@@ -33,7 +33,8 @@ public record AsiTakvimiDto(int EvcilHayvanId, string HayvanAdi, string Tur, Lis
 public record EvcilHayvanDto(int Id, string Ad, string Tur, string? Irk, DateOnly DogumTarihi, decimal? Kilo);
 
 /// <summary>GET /api/raporlar/hizmet-ozeti cevabındaki her satır.</summary>
-public record HizmetRaporDto(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro);
+public record HizmetRaporDto(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro,
+    decimal OrtalamaUcret, int FarkliHayvanSayisi);
 
 /// <summary>Hekime göre rapor satırı (toplam dakika = randevulara ayrılan süre).</summary>
 public record HekimRaporDto(int VeterinerId, string HekimAdi, int RandevuSayisi, int TamamlananSayisi, int ToplamDakika, decimal Ciro);

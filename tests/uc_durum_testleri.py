@@ -175,6 +175,7 @@ k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); k
 k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
 kontrol("D4 rapor: test günü Genel Muayene 1 tamamlanan, ciro 600 (red/iptal sayılmaz)", gm.get("tamamlananSayisi") == 1 and float(gm.get("ciro", 0)) == 600.0, str(gm))
+kontrol("D4a rapor: ortalama ücret (Average) 600, farklı hayvan (Distinct) 2 — X ve W", float(gm.get("ortalamaUcret", 0)) == 600.0 and gm.get("farkliHayvanSayisi") == 2, str(gm))
 k, g, _ = admin.istek("GET", f"/api/raporlar/hekim-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); ek = next((s for s in r if s["veterinerId"] == 1), {})
 kontrol("D4b hekim raporu: Elif Kaya 1 tamamlanan, ciro 600, süre dolu", ek.get("tamamlananSayisi") == 1 and float(ek.get("ciro", 0)) == 600.0 and ek.get("toplamDakika", 0) >= 30, str(ek))

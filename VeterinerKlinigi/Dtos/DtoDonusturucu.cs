@@ -36,7 +36,7 @@ public static class DtoDonusturucu
     public static EvcilHayvanDto ToDto(this EvcilHayvan h) => new(h.Id, h.Ad, h.Tur, h.Irk, h.DogumTarihi, h.Kilo);
 
     public static HizmetRaporDto ToDto(this HizmetOzeti o) =>
-        new(o.HizmetId, o.HizmetAdi, o.RandevuSayisi, o.TamamlananSayisi, o.Ciro);
+        new(o.HizmetId, o.HizmetAdi, o.RandevuSayisi, o.TamamlananSayisi, o.Ciro, o.OrtalamaUcret, o.FarkliHayvanSayisi);
 
     public static HekimRaporDto ToDto(this HekimRaporSatiri o) =>
         new(o.VeterinerId, o.HekimAdi, o.RandevuSayisi, o.TamamlananSayisi, o.ToplamDakika, o.Ciro);
