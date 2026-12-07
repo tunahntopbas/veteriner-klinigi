@@ -79,9 +79,13 @@ public class RaporServisi : IRaporServisi
     /// </summary>
     public async Task<List<HekimRaporSatiri>> HekimOzetiAsync(DateOnly baslangic, DateOnly bitis)
     {
-        var gruplar = await SayilanRandevular(baslangic, bitis)
-            .GroupBy(r => new { r.VeterinerId, r.Veteriner!.AdSoyad })
-            .Select(g => new
+        // Bu sorgu bilerek QUERY SYNTAX ile yazıldı (hizmet raporu METHOD SYNTAX). İkisi de aynı SQL'e çevrilir:
+        //   from … group … by … into g select …  ≡  .GroupBy(…).Select(g => …)
+        // "group by … into g" grubu g adıyla devam ettirir; select'te g.Key ve g üzerinde Count/Sum kullanılır.
+        var sorgu =
+            from r in SayilanRandevular(baslangic, bitis)
+            group r by new { r.VeterinerId, r.Veteriner!.AdSoyad } into g
+            select new
             {
                 g.Key.VeterinerId,
                 g.Key.AdSoyad,
@@ -89,12 +93,12 @@ public class RaporServisi : IRaporServisi
                 Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
                 Dakika = g.Sum(r => r.SureDakika),
                 Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m)
-            })
-            .ToListAsync();
+            };
+        var gruplar = await sorgu.ToListAsync();     // sorgu burada çalışır (deferred execution)
 
-        return gruplar
-            .Select(g => new HekimRaporSatiri(g.VeterinerId, g.AdSoyad, g.Toplam, g.Tamamlanan, g.Dakika, g.Ciro))
-            .OrderByDescending(o => o.RandevuSayisi).ThenByDescending(o => o.Ciro)
+        return (from g in gruplar
+                orderby g.Toplam descending, g.Ciro descending
+                select new HekimRaporSatiri(g.VeterinerId, g.AdSoyad, g.Toplam, g.Tamamlanan, g.Dakika, g.Ciro))
             .ToList();
     }
 }
