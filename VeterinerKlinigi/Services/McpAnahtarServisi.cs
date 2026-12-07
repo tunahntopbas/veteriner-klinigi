@@ -84,8 +84,10 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
             return null;
 
         var hash = HashHesapla(acikAnahtar);
+        // SingleOrDefault (First değil): AnahtarHash benzersiz indeksli; eşleşen ikinci kayıt olamaz,
+        // olursa bu bir veri hatasıdır ve sessizce ilkini almak yerine istisna fırlatılır. Yoksa null döner.
         var anahtar = await _db.McpErisimAnahtarlari
-            .FirstOrDefaultAsync(a => a.AnahtarHash == hash && !a.IptalEdildi);
+            .SingleOrDefaultAsync(a => a.AnahtarHash == hash && !a.IptalEdildi);
         if (anahtar is null)
             return null;
 

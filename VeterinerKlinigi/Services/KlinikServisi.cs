@@ -27,8 +27,9 @@ public class KlinikServisi : IKlinikServisi
     public async Task<Klinik> GetirAsync() =>
         await _db.Klinikler
             .Include(k => k.CalismaSaatleri.OrderBy(c => c.Gun))
-            .OrderBy(k => k.Id)
-            .FirstAsync();
+            // ÖDEV 1.1 — tek klinik kabulü: Single, tabloda tam olarak bir satır olmasını şart koşar
+            // (hiç yoksa ya da birden fazlaysa istisna). First olsaydı ikinci bir klinik sessizce yok sayılırdı.
+            .SingleAsync();
 
     public async Task<IslemSonucu> GuncelleAsync(string ad, string? adres, string? telefon, List<CalismaSaati> saatler)
     {
