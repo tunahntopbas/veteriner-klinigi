@@ -83,6 +83,38 @@ Durum: ✅ tamam · 🔁 kullanıcının süreç içinde yapacağı iş
 | LINQ kullanan en az bir API | ✅ | 5.2 satırına bakın |
 | En az 3 araçlı MCP | ✅ | 6.2 satırına bakın |
 
+### Derste işlenen konular → projede nerede (Hafta 9–11)
+
+Ders notlarındaki başlıklar tek tek koda eşlendi. Yollar `VeterinerKlinigi/`'ye göre; satır numaraları yazıldığı günkü hâlidir.
+
+| Hafta | Konu | Projede |
+|---|---|---|
+| 9 | `Where`, `Select`, `OrderBy` / `ThenBy` | `Services/RandevuServisi.cs:69` (`ListeSorgusu`: süz → sırala → aynı saatte `ThenByDescending(Id)`) |
+| 9 | `Skip` / `Take` ile sayfalama | `Services/SayfaliListe.cs:38` (önce `CountAsync`, sonra sayfa kesilir; sayfa sınırlanır) |
+| 9 | `First` / `FirstOrDefault` / `Single` / `SingleOrDefault` | `FirstOrDefaultAsync` her serviste; `SingleOrDefaultAsync` → `Services/McpAnahtarServisi.cs:90` (benzersiz hash), `SingleAsync` → `Services/KlinikServisi.cs:32` (tek klinik) |
+| 9 | `Any`, `All`, `Contains` | `Services/MusaitlikServisi.cs:74` (`All`: hekim bu hizmeti veriyor mu), `:116` (`Contains`: dolu sayılan durumlar) |
+| 9 | `Count`, `Sum`, `Average`, `Min`, `Max` | `Services/RaporServisi.cs:61` (`Average`), `Services/OzetServisi.cs:171` (`SumAsync`), `:107` (`Min`: sıradaki aşıya kalan gün) |
+| 9 | `GroupBy` | `Services/RaporServisi.cs:50` (hizmete göre), `Services/OzetServisi.cs` (7 günlük doluluk) |
+| 9 | `Distinct` | `Services/RaporServisi.cs:63` (farklı hayvan sayısı → `COUNT(DISTINCT ...)`) |
+| 9 | Query syntax ve method syntax | `Services/RaporServisi.cs:86` (hekim raporu `from … group … into g select …`); hizmet raporu aynı işi method syntax ile yapar |
+| 9 | Lambda, `Func`, extension method | `Services/YetkiSorgulari.cs:24` (kendi extension method'larımız), `Data/YenidenDeneme.cs:17` (`Func<Task<T>>`) |
+| 9 | Anonim tip, `var` | `Services/RaporServisi.cs:50` (`GroupBy(r => new { r.HizmetId, r.Hizmet.Ad })`) |
+| 9 | Deferred execution | Sorgular `IQueryable` olarak adım adım kurulur, `ToListAsync` / `CountAsync` çağrılınca çalışır (`RaporServisi.HekimOzetiAsync`, `SayfaliListe`) |
+| 10 | `DbContext`, `DbSet`, `AddDbContext`, bağlantı dizesi | `Data/UygulamaDbContext.cs`, `Program.cs:51` (Npgsql + `EnableRetryOnFailure`; dize `user-secrets`'ta) |
+| 10 | Code First, migration (`Up` / `Down`), `__EFMigrationsHistory` | `Migrations/…IlkOlusturma.cs`, `Migrations/…AsiKaydiEkleyen.cs`; açılışta `Data/VeriTohumlayici.cs:39` `MigrateAsync` |
+| 10 | Seeding | `Data/VeriTohumlayici.cs` (parola hash'i ve rol gerektiği için `HasData` yerine kodla) |
+| 10 | Data annotation | `[Required]`, `[StringLength]`, `[Column(TypeName = "numeric(10,2)")]` → `Models/*.cs` |
+| 10 | CRUD, change tracking | `Add` / `FindAsync` / `Remove` / `SaveChangesAsync`; güncellemede `Update()` yok: `Services/RandevuServisi.cs:229` |
+| 10 | SQL'i elle çalıştırmak, SQL injection | Yalnızca parametreli `ExecuteSqlInterpolatedAsync`: `Services/RandevuServisi.cs:309` (`pg_advisory_xact_lock`) |
+| 11 | Foreign key, navigation, bire-çok | Hayvan → randevu, hayvan → aşı (`Models/*.cs`) |
+| 11 | Bire-bir, çoka-çok | `Data/UygulamaDbContext.cs:112` (randevu → muayene notu), `:69` (hekim ↔ uzmanlık, hekim ↔ hizmet ara tabloları) |
+| 11 | Fluent API, indeks | `Data/UygulamaDbContext.cs` (`HasOne / WithMany / HasForeignKey`, `:63` `HasIndex`) |
+| 11 | Delete behavior | `Data/UygulamaDbContext.cs:65` `Restrict` (randevusu olan hizmet/hekim), `Cascade` (hayvan → aşı), `:92` `SetNull` (aşıyı ekleyen hesap) |
+| 11 | `Include` / `ThenInclude`, N+1 | `Services/RandevuServisi.cs:51`; çok koleksiyonda `AsSplitQuery` (`Services/VeterinerServisi.cs:45`) |
+| 11 | `IQueryable` / `IEnumerable`, veritabanında sorgu | Filtre, `GroupBy`, `Sum`, `Average`, `Distinct` SQL'e çevrilir (rapor tek sorgu) |
+| 11 | SQL'e çevrilemeyen ifade | `Services/VeterinerServisi.cs:191`: gün ve saat karşılaştırması bilerek bellekte (`DayOfWeek`, `TimeOnly`) |
+| 11 | `async` / `await` | Veritabanına giden bütün action ve servis metotları (`…Async`), `AsNoTracking` okuma sorgularında |
+
 ### GitHub ve Teslim
 
 | İster | Durum | Nerede |
@@ -141,6 +173,7 @@ AI asistanı ──JSON-RPC─▶ MCP (/mcp) ────────┘     (i�
 | 14 | **Kod incelemesi düzeltmeleri:** (1) saati gelmemiş randevu "Tamamlandı" yapılamaz (yoksa yarınki randevuya bugünden muayene notu yazılıp ciroya girerdi); (2) saati geçmiş bekleyen randevu onaylanamaz, yalnızca reddedilir; (3) aynı hayvan için de kilit (`pg_advisory_xact_lock(1, hayvanId)`); (4) API'de başkasının hayvanıyla randevu → 404. 47 maddelik uç durum testi geçti | `Services/RandevuServisi.cs` (`DurumDegistirAsync`, `KilitleriAlAsync`), `Controllers/Api/RandevularApiController.cs` | `3c73a71`, `579ffa1` |
 | 15 | Hekim paneli ve muayene notu ekran görüntüleri yeni kurala uygun veriyle yeniden alındı (tamamlanan randevu artık geçmiş tarihli) | `docs/ekran-goruntuleri/09-*.png`, `10-*.png` | `aa587cd` |
 | 16 | 19.11: kalan takvim ve arayüz planı çıkarıldı (§5) | `docs/GELISTIRME_NOTLARI.md` | `c9ee040` |
+| 38 | 07.12: **Ders konuları (Hafta 9–11) projeyle karşılaştırıldı** (kullanıcı ders notlarını paylaştı). Konuların neredeyse tamamı zaten kullanılıyordu; eksik dört konu yerinde eklendi: hizmet raporuna ortalama ücret (`Average`) ve farklı hayvan sayısı (`Select(...).Distinct().Count()` → `COUNT(DISTINCT)`) — `7688b55`; hekim raporu sorgusu query syntax ile — `895171a`; MCP anahtarı aramasında `SingleOrDefaultAsync` (benzersiz hash), klinikte `SingleAsync` (tek klinik) — `5293a0f`. §1'e "Derste işlenen konular → projede nerede" tablosu, §4'e üç soru-cevap eklendi; plan maddesi 9 kapandı. Uç durum testleri 66/66 (D4a yeni). | `Services/RaporServisi.cs`, `Dtos/*`, `Areas/Admin/Views/Rapor/Index.cshtml`, `Services/McpAnahtarServisi.cs`, `Services/KlinikServisi.cs`, `README.md` | `7688b55`, `895171a`, `5293a0f` |
 | 37 | 06.12: **Üç iş kuralı** (kullanıcı isteği, her biri ayrı commit). (1) İleri tarihli bekleyen/onaylı randevusu olan hekim pasif yapılamıyor, uyarıda randevu sayısı yazıyor (`VeterinerServisi.GuncelleAsync`) — `61fe470`. (2) Aşı kaydına `EkleyenKullaniciId` eklendi (migration `AsiKaydiEkleyen`, ekleyen hesap silinirse `SetNull`); mevcut kayıtlar boş = klinik kaydı. Üye yalnızca kendi eklediği kaydı düzenleyip silebiliyor, diğerlerinde düğme yerine "Klinik kaydı" yazıyor, adresten zorlanırsa 404; hekim ve admin hepsini yönetiyor (`AsiServisi.YonetebilirMi`, `YonetilebilirGetirAsync`) — `fc2604b`. (3) İçinde ileri tarihli bekleyen/onaylı randevu kalan müsaitlik aralığı silinemiyor (`VeterinerServisi.MusaitlikSilAsync`); önceden controller hata olsa da "silindi" yazıyordu, o da düzeltildi — `b65a235`. Uç durum testleri 65/65 (D2b–D2d, F1–F9 yeni), uçtan uca deneme 159/159, `--demo-yenile` kopya veritabanında, iki migration boş veritabanında denendi. README §8'e kural tablosu, §4'e üç soru-cevap eklendi. | `Services/VeterinerServisi.cs`, `Services/AsiServisi.cs`, `Models/AsiKaydi.cs`, `Migrations/*AsiKaydiEkleyen*`, `Controllers/AsiKaydiController.cs`, `Views/EvcilHayvan/Detay.cshtml`, `tests/uc_durum_testleri.py` | `61fe470`, `fc2604b`, `b65a235` |
 | 36 | 06.12: **Red nedeni zorunlu, REST'te randevu oluşturma CSRF token'ı istiyor** (kullanıcı kararı). Red nedeni sahibin randevu detayında gösterildiği için boş bırakılamıyor; kural servis katmanında (`RandevuServisi.DurumDegistirAsync`), hem hekim hem admin paneli aynı kuralı kullanıyor, formdaki alan da `required`. 300 karakter sınırı da artık serviste kontrol ediliyor (önceden yalnızca formdaki `maxlength` vardı). `POST /api/randevular` oturum çereziyle çalıştığı için MVC formları gibi `[ValidateAntiForgeryToken]` aldı; token `RequestVerificationToken` başlığıyla gönderiliyor, yoksa 400. README'deki örnek istek ve uç tablosu güncellendi. Uç durum testlerine iki madde eklendi (53/53). | `Services/RandevuServisi.cs`, `ViewModels/AdminVM.cs`, `Areas/*/Views/Randevu/Detay.cshtml`, `Controllers/Api/RandevularApiController.cs`, `README.md`, `tests/uc_durum_testleri.py` | `13dbc7e` |
 | 35 | 06.12: **İş kuralı tutarlılığı ve düğme taraması.** Servis katmanı (müsaitlik, randevu durum makinesi, rapor, özet, silme kuralları) tek tek okundu. Tutarsızlık: hekim ve hizmet, randevu geçmişi varsa silinemiyordu (ciro raporu bozulmasın diye) ama hayvan silinince tamamlanmış randevuları ve muayene notları da cascade ile gidiyor, geçmiş aylardaki ciro düşüyordu. Artık tamamlanmış randevusu olan hayvan silinmiyor, mesajla anlatılıyor; silme onay sayfasındaki metin de buna göre düzeltildi. Ayrıca her rol için (ziyaretçi, üye, hekim, admin) gezilen her sayfadaki her bağlantı o rolle açıldı, masaüstü ve 390 px mobil genişlikte yatay taşma, boş bağlantı ve tipsiz düğme arandı; tek bulgu: girişsiz ziyaretçide logo `/Home/AnaSayfa`'ya gidip giriş sayfasına düşüyordu, artık `/`'a gidiyor. JS ile çalışan parçalar (ana sayfadaki boş saatler, randevu formunda gün şeridi/saat seçimi/özet, hekim tarih seçici, rapor formu, mobil menü) tarayıcıda denendi. | `Services/EvcilHayvanServisi.cs`, `Views/EvcilHayvan/Sil.cshtml`, `Views/Shared/_Layout.cshtml` | `9c4eaad` |
@@ -473,6 +506,23 @@ ileri randevuları çekilir, haftanın günü ve başlangıç saati aralığın 
 ileri tarihli 1 bekleyen/onaylı randevu var" uyarısı çıkar. Aksi hâlde randevu hekimin çalışmadığı bir saatte kalırdı. Boş aralık
 silinir. Hekimi pasif yapma kuralıyla aynı mantık. Test: D2c, D2d.
 
+**S: Query syntax mı, method syntax mı kullandın?**
+İkisi de var, aynı SQL'e çevrilirler. Hizmet raporu method syntax: `.GroupBy(r => new { … }).Select(g => new { … })`. Hekim raporu
+query syntax: `from r in … group r by new { … } into g select new { … }` (`RaporServisi.HekimOzetiAsync`). `group … into g` grubu
+`g` adıyla devam ettirir; `select`'te `g.Key` ve `g.Count()`/`g.Sum()` kullanılır. Projenin geri kalanı method syntax, çünkü
+`Include`, `AsNoTracking`, `ToListAsync` gibi metotların query syntax karşılığı yok.
+
+**S: First ile Single farkı? Nerede hangisi?**
+`First` ilk eşleşeni alır, fazlası varsa umursamaz; `Single` tam bir eşleşme ister, ikinci bir kayıt varsa istisna fırlatır.
+`…OrDefault` hâlleri hiç eşleşme yoksa istisna yerine `null` döner (ama `SingleOrDefault` iki eşleşmede yine fırlatır).
+MCP anahtarı hash'le bulunurken `SingleOrDefaultAsync` kullanılıyor: hash benzersiz indeksli, iki eşleşme bir veri hatası olur.
+Klinik `SingleAsync` ile okunuyor: tek klinik kabulü (ödev 1.1). Diğer yerlerde (`Id` ile arama, "sıradaki randevu") `FirstOrDefault`.
+
+**S: Raporda ortalama ve farklı hayvan sayısı nasıl hesaplanıyor?**
+`g.Average(r => r.Ucret)` → SQL `AVG`, randevuya kopyalanan ücretlerin ortalaması (fiyat aralıkta değiştiyse liste fiyatından
+farklı çıkar). `g.Select(r => r.EvcilHayvanId).Distinct().Count()` → `COUNT(DISTINCT "EvcilHayvanId")`: aynı hayvan aynı hizmeti
+iki kez aldıysa bir kez sayılır. Toplam satırında bu iki sütun boş, çünkü hizmet satırları toplanarak bulunamaz.
+
 ---
 
 ## 5. Kalan Takvim ve Arayüz Planı
@@ -500,7 +550,7 @@ Commit tarihleri değiştirilmez.
 | 6 | Admin paneli ve grafikli hizmet raporu | CSS çubukları seçildi — **yapıldı (25.11)** |
 | 7 | Mobil uyum, form hata mesajlarının görünümü | Tüm sayfalar 390px'te tarandı — **yapıldı (25.11)** |
 | 8 | MCP istemcisinden (Claude Desktop veya Inspector arayüzü) kendi ekran görüntüm | README §7 — **yapıldı (04.12)** |
-| 9 | Derste yeni işlenen konular projeye uygun yerde gösterilir | Hangi konu hangi dosyada, bu dosyaya yazılır |
+| 9 | Derste yeni işlenen konular projeye uygun yerde gösterilir | §1 "Derste işlenen konular" tablosu (Hafta 9–11); eksik kalan `Average`, `Distinct`, query syntax ve `Single` eklendi — **yapıldı (07.12)** |
 | 10 | Son ekran görüntüleri, README kontrolü, sunum provası | `docs/ekran-goruntuleri/`, §4 soru-cevaplar — ekran görüntüleri ve README **yapıldı (25.11, 04.12)**; sunum akışı §4'ün başında; depo temiz bir klasöre klonlanıp boş veritabanıyla denendi (migration ve örnek veriler kendiliğinden geldi) **(04.12)** |
 
 İhtiyaç olursa ek işler: randevu listelerine sayfalama (**yapıldı, 04.12**), hizmet raporuna hekime göre kırılım (**yapıldı, 04.12**),
