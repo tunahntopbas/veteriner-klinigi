@@ -609,7 +609,8 @@ uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 
 `tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
 öğle arası, geçmiş tarih, başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
-raporlar ve sayfalama. Ek Python paketi gerekmez.
+raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma ve müsaitlik silme kuralları, aşı kaydı yetkisi ve
+muayene geçmişi olan hayvanın silinememesi. Ek Python paketi gerekmez.
 
 ```bash
 # 1. terminal
