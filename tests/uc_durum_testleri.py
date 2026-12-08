@@ -3,7 +3,8 @@ Uç durum (regresyon) testleri — Pati Veteriner Kliniği
 
 Çalışan uygulamaya gerçek HTTP istekleri gönderir: REST API çağrıları ve MVC formlarının POST'ları
 (antiforgery token'ı sayfadan alınır, giriş çerezi saklanır). Randevu kurallarını, onay akışını,
-yetki kontrollerini (IDOR, 401/403), raporları ve sayfalamayı dener.
+yetki kontrollerini (IDOR, 401/403), raporları, sayfalamayı, hekim/müsaitlik kurallarını,
+aşı kaydı yetkisini ve hayvan silme kuralını dener.
 
 Nasıl çalıştırılır (README §9'daki kurulum yapılmış olmalı):
     1) Uygulamayı başlatın:          cd VeterinerKlinigi && dotnet run
@@ -12,7 +13,8 @@ Nasıl çalıştırılır (README §9'daki kurulum yapılmış olmalı):
 Gerekenler: Python 3.9+ (ek paket yok), Docker'da çalışan PostgreSQL (konteyner adı veteriner-postgres),
 örnek verilerle oluşmuş veritabanı (demo hesapları README §10).
 
-Testler kendi randevularını ~5 hafta sonraki bir Pazartesiye oluşturur ve sonunda siler; mevcut veriye dokunmaz.
+Testler kendi randevularını ~5 hafta sonraki bir Pazartesiye oluşturur ve sonunda siler; geçici aşı kaydı ve
+test hayvanı da aynı çalıştırmada silinir. Mevcut veriye dokunmaz, art arda çalıştırılabilir.
 "Saati gelmemiş randevu tamamlanamaz" kuralını aşmak için bir test randevusu kısa süreliğine geçmişe taşınır
 (docker exec ile psql), tamamlanır ve geri alınır.
 
