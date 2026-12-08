@@ -190,6 +190,19 @@ for yol, beklenen in [("/Admin/Randevu?sayfa=999", "sayfa"), ("/Admin/Randevu?sa
 k, g, _ = ayse.istek("GET", "/Randevu?sayfa=abc"); kontrol("E sayfalama bozuk ?sayfa=abc -> 200 (ilk sayfa)", k == 200, str(k))
 k, m = admin.post(f"/Admin/Randevu/Sil/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D6 admin randevuyu kalıcı siler", k == 302 and "danger" not in m, f"{k} {m}")
 
+# ---------- G) Hayvan silme: muayene geçmişi olan hayvan silinmez ----------
+# Kendi geçici hayvanımız: geçmiş tarihli TAMAMLANMIŞ bir randevu SQL ile verilir (geçmişe randevu formdan alınamaz).
+k, m = mehmet.post("/EvcilHayvan/Ekle", {"Ad": "Silme Testi", "Tur": "Kedi", "DogumTarihi": "2022-01-01"}, token_sayfa="/Profil")
+GH = sql_deger('select max(h."Id") from "EvcilHayvanlar" h join "AspNetUsers" u on u."Id" = h."SahipId" where u."Email" = \'mehmet@ornek.com\' and h."Ad" = \'Silme Testi\'')
+kontrol("G0 test hayvanı eklendi", GH != "", f"{k} {m}")
+sql(f"""insert into "Randevular" ("EvcilHayvanId", "HizmetId", "VeterinerId", "BaslangicZamani", "BitisZamani", "SureDakika", "Ucret", "Durum", "OlusturmaZamani")
+        values ({GH}, 1, 1, now() - interval '30 days', now() - interval '30 days' + interval '30 minutes', 30, 600, 3, now() - interval '33 days')""")
+k, m = mehmet.post(f"/EvcilHayvan/Sil/{GH}", token_sayfa="/Profil")
+kontrol("G1 tamamlanmış randevusu olan hayvan silinmez (mesaj, kayıt duruyor)", "danger" in m and "muayene geçmişi" in m and sql_deger(f'select count(*) from "EvcilHayvanlar" where "Id" = {GH}') == "1", f"{k} {m}")
+sql(f'update "Randevular" set "Durum" = 4 where "EvcilHayvanId" = {GH}')
+k, m = mehmet.post(f"/EvcilHayvan/Sil/{GH}", token_sayfa="/Profil")
+kontrol("G2 yalnızca iptal edilmiş randevusu olan hayvan silinir (randevusu da gider)", "success" in m and sql_deger(f'select count(*) from "EvcilHayvanlar" where "Id" = {GH}') == "0" and sql_deger(f'select count(*) from "Randevular" where "EvcilHayvanId" = {GH}') == "0", f"{k} {m}")
+
 # ---------- F) Aşı kaydı: üye yalnızca kendi eklediğini yönetir ----------
 DUN_ISO = (date.today() - timedelta(days=1)).isoformat()
 k, m = ayse.post("/AsiKaydi/Ekle", {"EvcilHayvanId": 1, "AsiAdi": "Test Aşısı", "YapildigiTarih": DUN_ISO}, token_sayfa="/Profil")
