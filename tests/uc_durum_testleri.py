@@ -114,6 +114,8 @@ k, x = randevu(ayse, 1, 1, 1, f"{GUN}T13:00:00", token=False); kontrol("A16 CSRF
 k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
 elif_saat = next((h["bosSaatler"] for h in json.loads(g) if h["veterinerId"] == 1), [])
 kontrol("A15 uygun_saatler 09:45/10:00/10:15/10:30 dolu, 09:30 ve 11:00 boş", all(s not in elif_saat for s in ["09:45", "10:00", "10:15", "10:30", "10:45"]) and "09:30" in elif_saat and "11:00" in elif_saat, ",".join(elif_saat[:8]))
+k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={DUN}"); kontrol("A17 uygun saatler geçmiş gün için sorgulanamaz -> 400", k == 400, f"{k} {g[:80]}")
+k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=999&tarih={GUN}"); kontrol("A18 olmayan hizmet için uygunluk -> 404", k == 404, f"{k} {g[:80]}")
 
 # ---------- B) Onay mekanizması / durum makinesi ----------
 k, m = elif_.post(f"/Hekim/Randevu/Onayla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B1 hekim kendi randevusunu onaylar", "success" in m, m)
