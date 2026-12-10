@@ -257,6 +257,25 @@ if KLINIK:
     k, _, _ = elif_.istek("GET", f"/AsiKaydi/Duzenle/{KLINIK}"); kontrol("F8 hekim klinik kaydını da yönetebilir", k == 200, str(k))
 k, m = ayse.post(f"/AsiKaydi/Sil/{KENDI}", token_sayfa="/Profil"); kontrol("F9 üye kendi kaydını siler", k == 302 and sql_deger(f'select count(*) from "AsiKayitlari" where "Id" = {KENDI}') == "0", f"{k} {m}")
 
+# ---------- H) MCP randevu_olustur: aynı adlı iki hayvan varsa seçmez, sorar ----------
+for tur in ("Kedi", "Köpek"):
+    mehmet.post("/EvcilHayvan/Ekle", {"Ad": "İkiz", "Tur": tur, "DogumTarihi": "2021-05-05"}, token_sayfa="/Profil")
+mehmet.istek("POST", "/Profil/AnahtarUret", form={"Ad": "uç test", "__RequestVerificationToken": mehmet.token("/Profil")})
+_, g, _ = mehmet.istek("GET", "/Profil"); ANAHTAR = (re.search(r"vk_[A-Za-z0-9_-]{20,}", g) or [""])[0]
+def mcp_arac(ad, arg):
+    istek = urllib.request.Request(B + "/mcp", method="POST", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ad, "arguments": arg}}).encode(),
+                                   headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + ANAHTAR})
+    with urllib.request.urlopen(istek) as c: t = c.read().decode()
+    veri = [l[5:] for l in t.splitlines() if l.startswith("data:")]
+    return " ".join(x.get("text", "") for x in json.loads(veri[-1] if veri else t)["result"]["content"])
+once = sql_deger('select count(*) from "Randevular"')
+cevap = mcp_arac("randevu_olustur", {"hayvanAdi": "İkiz", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "15:00"})
+kontrol("H1 MCP: aynı adlı iki hayvan varsa türleriyle listeler, randevu açmaz", "Kedi" in cevap and "Köpek" in cevap and "tur" in cevap and sql_deger('select count(*) from "Randevular"') == once, cevap[:160])
+cevap = mcp_arac("randevu_olustur", {"hayvanAdi": "İkiz", "tur": "kedi", "hizmetId": 1, "veterinerId": 1, "tarih": PAZAR, "saat": "15:00"})
+kontrol("H2 MCP: tür verilince o hayvan seçilir (Pazar kapalı olduğu için randevu reddi gelir)", "oluşturulamadı" in cevap and sql_deger('select count(*) from "Randevular"') == once, cevap[:160])
+sql('''delete from "EvcilHayvanlar" where "Ad" = 'İkiz' and "SahipId" = (select "Id" from "AspNetUsers" where "Email" = 'mehmet@ornek.com')''')
+sql("""delete from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
+
 # temizlik: test randevularını sil (X tamamlandı, Y reddedildi)
 for rid in (X, Y, W):
     if rid: admin.post(f"/Admin/Randevu/Sil/{rid}", token_sayfa="/Admin/Randevu")

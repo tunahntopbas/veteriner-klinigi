@@ -169,7 +169,8 @@ public class KlinikAraclari
         [Description("Veteriner hekim id'si (uygun_saatler cevabındaki veterinerId)")] int veterinerId,
         [Description("Tarih, yyyy-MM-dd")] string tarih,
         [Description("Başlangıç saati, HH:mm (örn. 10:30)")] string saat,
-        [Description("İsteğe bağlı not (şikâyet vb.)")] string? not = null)
+        [Description("İsteğe bağlı not (şikâyet vb.)")] string? not = null,
+        [Description("Aynı adlı birden fazla hayvan varsa hangisi olduğu: türü (örn. Kedi)")] string? tur = null)
     {
         if (!DateOnly.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun))
             return "Tarih yyyy-MM-dd biçiminde olmalı.";
@@ -179,9 +180,19 @@ public class KlinikAraclari
         var hayvanlar = await _hayvanlar.AdIleBulAsync(hayvanAdi, Kullanici);
         // Randevu sadece hayvanın SAHİBİ adına alınır (veteriner başkasının hayvanına randevu açamaz).
         var kb = Kullanici;
-        var hayvan = hayvanlar.FirstOrDefault(h => kb.AdminMi || h.SahipId == kb.Id);
-        if (hayvan is null)
-            return $"'{hayvanAdi}' adında bir hayvanınız bulunamadı.";
+        var adaylar = hayvanlar.Where(h => kb.AdminMi || h.SahipId == kb.Id).ToList();
+        if (!string.IsNullOrWhiteSpace(tur))
+            adaylar = adaylar.Where(h => string.Equals(h.Tur, tur.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
+        if (adaylar.Count == 0)
+            return $"'{hayvanAdi}' adında bir hayvanınız bulunamadı" + (string.IsNullOrWhiteSpace(tur) ? "." : $" (tür: {tur}).");
+
+        // Aynı adlı birden fazla hayvan varsa rastgele birini seçmiyoruz; kullanıcıya hangisi olduğunu soruyoruz.
+        if (adaylar.Count > 1)
+            return $"'{hayvanAdi}' adında {adaylar.Count} hayvan var. Hangisi için randevu alınacağını sorun ve " +
+                   "aracı 'tur' parametresiyle tekrar çağırın:\n" +
+                   string.Join("\n", adaylar.Select(h =>
+                       $"- {h.Ad}: {h.Tur}{(string.IsNullOrWhiteSpace(h.Irk) ? "" : $" ({h.Irk})")}, doğum {h.DogumTarihi:dd.MM.yyyy}"));
+        var hayvan = adaylar[0];
 
         // ÖDEV 6.3 — MVC formu ve REST API ile AYNI metot.
         var sonuc = await _randevular.OlusturAsync(

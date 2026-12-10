@@ -12,9 +12,9 @@ namespace VeterinerKlinigi.Controllers.Api;
 /// ÖDEV 5.3 — 201 Created (+ Location başlığı) / 400 (çakışma nedeniyle) / 401 / 404.
 /// ÖDEV 6.3 — MVC sayfası ve MCP aracıyla AYNI RandevuServisi.OlusturAsync çağrılır.
 ///
-/// CSRF NOTU: Bu uç çerezle kimlik doğrular. Çerez SameSite=Lax olduğu için başka bir
-/// siteden gönderilen POST isteğine tarayıcı çerezi EKLEMEZ; ayrıca JSON gövdesi
-/// (application/json) başka siteden "preflight" izni olmadan gönderilemez.
+/// CSRF NOTU: Bu uç çerezle kimlik doğrular. POST /api/randevular [ValidateAntiForgeryToken] ile
+/// korunur: istek, sayfadaki token'ı "RequestVerificationToken" başlığında taşımalıdır;
+/// token yoksa 400 döner. SameSite=Lax çerez ve JSON gövdesinin preflight gerektirmesi ek korumadır.
 /// </summary>
 [ApiController]
 [Route("api/randevular")]
