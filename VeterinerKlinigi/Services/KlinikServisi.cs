@@ -41,6 +41,15 @@ public class KlinikServisi : IKlinikServisi
         }
 
         var klinik = await GetirAsync();
+
+        // Kapatılan gün ya da daraltılan saatler yüzünden yeni çalışma saatlerinin dışında kalan
+        // ileri tarihli bekleyen/onaylı randevu varsa kaydetmiyoruz: önce o randevular iptal edilmeli ya da reddedilmeli.
+        var disaridaKalan = await SaatDisiRandevuSayisiAsync(klinik, saatler);
+        if (disaridaKalan.Sayi > 0)
+            return IslemSonucu.Basarisiz(
+                $"Yeni çalışma saatlerinin dışında kalan ileri tarihli {disaridaKalan.Sayi} bekleyen/onaylı randevu var " +
+                $"({string.Join(", ", disaridaKalan.Gunler.Select(GunAdlari.Ad))}). Saatleri değiştirmeden önce bu randevuları iptal edin veya reddedin.");
+
         klinik.Ad = ad;
         klinik.Adres = adres;
         klinik.Telefon = telefon;
@@ -65,6 +74,34 @@ public class KlinikServisi : IKlinikServisi
 
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();
+    }
+
+    // Formda gelmeyen gün eski hâliyle kalır; gelen gün yeni saatleriyle değerlendirilir.
+    // Gün ve saat karşılaştırması SQL'e çevrilemediği için ileri tarihli randevular belleğe alınıp orada sayılır.
+    private async Task<(int Sayi, List<DayOfWeek> Gunler)> SaatDisiRandevuSayisiAsync(Klinik klinik, List<CalismaSaati> yeniSaatler)
+    {
+        var gecerli = klinik.CalismaSaatleri.ToDictionary(c => c.Gun);
+        foreach (var yeni in yeniSaatler)
+            gecerli[yeni.Gun] = yeni;
+
+        var simdi = DateTime.Now;
+        var ileriRandevular = await _db.Randevular
+            .Where(r => r.BaslangicZamani > simdi
+                        && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
+            .Select(r => new { r.BaslangicZamani, r.BitisZamani })
+            .ToListAsync();
+
+        var disarida = ileriRandevular.Where(r =>
+        {
+            if (!gecerli.TryGetValue(r.BaslangicZamani.DayOfWeek, out var gun) || gun.Kapali)
+                return true;
+            return TimeOnly.FromDateTime(r.BaslangicZamani) < gun.AcilisSaati
+                   || TimeOnly.FromDateTime(r.BitisZamani) > gun.KapanisSaati;
+        }).ToList();
+
+        var gunler = disarida.Select(r => r.BaslangicZamani.DayOfWeek).Distinct()
+            .OrderBy(g => Array.IndexOf(GunAdlari.HaftaSirasi, g)).ToList();
+        return (disarida.Count, gunler);
     }
 }
 

@@ -189,6 +189,23 @@ form = dict(elif_form, Aktif="true", HizmetIdleri=[h for h in elif_form["HizmetI
 k, m = admin.post("/Admin/Veteriner/Duzenle/1", form, token_sayfa="/Admin/Veteriner")
 kontrol("D2f randevusu olmayan hizmet hekimden çıkarılır", BOS_HIZMET != "" and k == 302 and sql_deger(f'select count(*) from "VeterinerHizmetleri" where "VeterinerlerId"=1 and "HizmetlerId"={BOS_HIZMET or 0}') == "0", f"{k} {BOS_HIZMET} {m}")
 admin.post("/Admin/Veteriner/Duzenle/1", dict(elif_form, Aktif="true"), token_sayfa="/Admin/Veteriner")   # eski hâline getir
+# Klinik saatleri: W (Pazartesi 14:00) dışarıda kalacak şekilde gün kapatılamaz / saat daraltılamaz
+def klinik_formu(pazartesi_kapanis="18:00", pazartesi_kapali=False):
+    f = {"Ad": sql_deger('select "Ad" from "Klinikler"'), "Adres": sql_deger('select coalesce("Adres",\'\') from "Klinikler"'),
+         "Telefon": sql_deger('select coalesce("Telefon",\'\') from "Klinikler"')}
+    for i, gun in enumerate([1, 2, 3, 4, 5, 6, 0]):
+        ac, kap, kapali = sql_deger(f'select to_char("AcilisSaati",\'HH24:MI\'), to_char("KapanisSaati",\'HH24:MI\'), "Kapali" from "CalismaSaatleri" where "Gun"={gun}').split("|")
+        if gun == 1: kap, kapali = pazartesi_kapanis, "t" if pazartesi_kapali else "f"
+        f.update({f"Saatler[{i}].Gun": gun, f"Saatler[{i}].AcilisSaati": ac, f"Saatler[{i}].KapanisSaati": kap, f"Saatler[{i}].Kapali": "true" if kapali == "t" else "false"})
+    return f
+PZT_SAAT = lambda: sql_deger('select to_char("KapanisSaati",\'HH24:MI\') || "Kapali"::text from "CalismaSaatleri" where "Gun"=1')
+once = PZT_SAAT()
+k, m = admin.post("/Admin/Klinik", klinik_formu(pazartesi_kapali=True), token_sayfa="/Admin/Klinik")
+kontrol("D2g ileri tarihli randevusu olan gün kapatılamaz, uyarıda sayı var", k == 200 and re.search(r"\d+ bekleyen", m) is not None and "Pazartesi" in m and PZT_SAAT() == once, f"{k} {m}")
+k, m = admin.post("/Admin/Klinik", klinik_formu(pazartesi_kapanis="13:00"), token_sayfa="/Admin/Klinik")
+kontrol("D2h randevuyu dışarıda bırakan saat daraltması engellenir", k == 200 and re.search(r"\d+ bekleyen", m) is not None and PZT_SAAT() == once, f"{k} {m}")
+k, m = admin.post("/Admin/Klinik", klinik_formu(), token_sayfa="/Admin/Klinik")
+kontrol("D2i saatler değişmeden kaydedilir", k == 302 and "success" in m and PZT_SAAT() == once, f"{k} {m}")
 k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D3 iptal edilmiş randevu onaylanamaz", "danger" in m, m)
 k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
