@@ -118,8 +118,15 @@ uygulama ilk açıldığında otomatik oluşturulur (parola hash'lenerek).
 
 ## 4. Veritabanı (ER Diyagramı)
 
-Veritabanı EF Core **Code-First** ile oluşturulur (migration: `IlkOlusturma`). Oluşan SQL betiğinin tamamı:
-[docs/veritabani-olusturma.sql](docs/veritabani-olusturma.sql).
+Veritabanı EF Core **Code-First** ile oluşturulur. İki migration var:
+
+| Migration | Tarih | Ne yapar |
+|---|---|---|
+| `20261117143347_IlkOlusturma` | 17.11 | Bütün tablolar, ilişkiler, indeksler (Identity tabloları dahil) |
+| `20261206204958_AsiKaydiEkleyen` | 06.12 | `AsiKayitlari.EkleyenKullaniciId` sütunu + `AspNetUsers`'a yabancı anahtar (kullanıcı silinirse `NULL`). Eski kayıtlar `NULL` kalır, yani "klinik kaydı" sayılır |
+
+İki migration'ın birlikte ürettiği SQL betiği: [docs/veritabani-olusturma.sql](docs/veritabani-olusturma.sql)
+(`dotnet ef migrations script` ile üretildi; boş bir veritabanında çalıştırılınca uygulamanın oluşturduğu şemanın aynısı çıkar).
 
 ```mermaid
 erDiagram
@@ -541,6 +548,9 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | İleri tarihli bekleyen/onaylı randevusu olan hekim **Pasif** yapılamaz | `VeterinerServisi.GuncelleAsync` | Form hatası, randevu sayısıyla: "… ileri tarihli 2 bekleyen/onaylı randevusu var" |
   | Üye yalnızca **kendi eklediği** aşı kaydını düzenler/siler; hekimin/kliniğin girdiği kayıt (eski kayıtlar dahil, `EkleyenKullaniciId` boş) üye için salt okunur. Hekim ve Admin hepsini yönetir | `AsiServisi.YonetilebilirGetirAsync`, `YonetebilirMi` | Düğmeler gizli ("Klinik kaydı"); adresten `/AsiKaydi/Duzenle/{id}` veya POST ile zorlanırsa **404** |
   | İçinde ileri tarihli bekleyen/onaylı randevu kalan hekim **müsaitlik aralığı** silinemez | `VeterinerServisi.MusaitlikSilAsync` | Uyarı: "Pazartesi 13:00–17:00 aralığında ileri tarihli 1 bekleyen/onaylı randevu var…" |
+  | İleri tarihli bekleyen/onaylı randevusu olan **hizmet hekimden çıkarılamaz** | `VeterinerServisi.GuncelleAsync` | Form hatası, hizmet adı ve randevu sayısıyla |
+  | Klinikte **kapatılan gün veya daraltılan saat**, ileri tarihli bekleyen/onaylı bir randevuyu dışarıda bırakıyorsa kaydedilmez | `KlinikServisi.GuncelleAsync` | Form hatası, randevu sayısı ve etkilenen günlerle |
+  | MCP `randevu_olustur`: kullanıcının **aynı adlı birden fazla hayvanı** varsa biri seçilmez | `KlinikAraclari.RandevuOlustur` | Hayvanlar türleriyle listelenir; asistan kullanıcıya sorup aracı `tur` ile yeniden çağırır |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
@@ -609,8 +619,8 @@ uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 
 `tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
 öğle arası, geçmiş tarih, uygun saatler ve hekim API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
-raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma ve müsaitlik silme kuralları, aşı kaydı yetkisi ve
-muayene geçmişi olan hayvanın silinememesi. Ek Python paketi gerekmez.
+raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma, hekimden hizmet çıkarma, müsaitlik silme ve klinik
+saatlerini daraltma kuralları, aşı kaydı yetkisi, muayene geçmişi olan hayvanın silinememesi ve MCP'de aynı adlı hayvan. Ek Python paketi gerekmez.
 
 ```bash
 # 1. terminal
@@ -620,7 +630,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 73/73 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 80/80 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---

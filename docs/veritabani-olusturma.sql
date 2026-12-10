@@ -272,3 +272,15 @@ VALUES ('20261117143347_IlkOlusturma', '10.0.15');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "AsiKayitlari" ADD "EkleyenKullaniciId" text;
+
+CREATE INDEX "IX_AsiKayitlari_EkleyenKullaniciId" ON "AsiKayitlari" ("EkleyenKullaniciId");
+
+ALTER TABLE "AsiKayitlari" ADD CONSTRAINT "FK_AsiKayitlari_AspNetUsers_EkleyenKullaniciId" FOREIGN KEY ("EkleyenKullaniciId") REFERENCES "AspNetUsers" ("Id") ON DELETE SET NULL;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261206204958_AsiKaydiEkleyen', '10.0.15');
+
+COMMIT;
+
