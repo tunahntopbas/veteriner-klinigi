@@ -158,6 +158,7 @@
         var seciliHekim = '@Model.VeterinerId';
         var seciliSaat = '@(Model.Saat?.ToString("HH:mm") ?? "")';
         var seciliHekimAd = '';
+        var sonIstek = null;   // hızlı gün/hizmet değişiminde eski cevap yenisinin üstüne yazmasın
 
         // ------------------------------------------------------------------
         // Özet kartı ve adımların "tamam" işareti
@@ -183,13 +184,14 @@
             var hizmetId = $('input[name=HizmetId]:checked').val();
             var tarih = $('#Tarih').val();
             var kutu = $('#uygunHekimler');
+            if (sonIstek) sonIstek.abort();
             if (!hizmetId || !tarih) {
                 kutu.html('<p class="text-body-secondary mb-0">Hizmet ve gün seçin.</p>');
                 return;
             }
             kutu.addClass('yukleniyor');
 
-            $.getJSON('/api/veterinerler/uygun', { hizmetId: hizmetId, tarih: tarih })
+            sonIstek = $.getJSON('/api/veterinerler/uygun', { hizmetId: hizmetId, tarih: tarih })
                 .done(function (hekimler) {          // 200 → UygunHekimDto[]
                     kutu.empty();
                     var dolu = hekimler.filter(function (h) { return h.bosSaatler.length > 0; });
@@ -218,11 +220,12 @@
                     });
                     ozetiGuncelle();
                 })
-                .fail(function (xhr) {                // 400 / 404 → HataDto { hata }
+                .fail(function (xhr, durum) {         // 400 / 404 → HataDto { hata }
+                    if (durum === 'abort') return;    // yerine yeni istek gönderildi
                     var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || 'Uygun saatler alınamadı.';
                     kutu.html('<div class="alert alert-danger mb-0">' + guvenli(mesaj) + '</div>');
                 })
-                .always(function () { kutu.removeClass('yukleniyor'); });
+                .always(function (_, durum) { if (durum !== 'abort') kutu.removeClass('yukleniyor'); });
         }
 
         function secimiTemizle() {
