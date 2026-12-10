@@ -49,7 +49,7 @@
     <ol id="raporGrafigi" class="rapor-grafigi" aria-label="Hizmetlere göre randevu sayısı ve ciro"></ol>
 </section>
 
-<table class="table panel p-0">
+<table class="table panel p-0 yigin-tablo randevu-tablosu">
     <thead>
         <tr><th>Hizmet</th><th class="text-end">Randevu sayısı</th><th class="text-end">Tamamlanan</th><th class="text-end">Farklı hayvan</th><th class="text-end">Ort. ücret (TL)</th><th class="text-end">Ciro (TL)</th></tr>
     </thead>
@@ -130,14 +130,18 @@
                 }
                 $.each(satirlar, function (_, s) {
                     toplamSayi += s.randevuSayisi; toplamTamam += s.tamamlananSayisi; toplamCiro += s.ciro;
-                    govde.append('<tr><td>' + guvenli(s.hizmetAdi) + '</td><td class="text-end">' + s.randevuSayisi +
-                        '</td><td class="text-end">' + s.tamamlananSayisi + '</td><td class="text-end">' + s.farkliHayvanSayisi +
-                        '</td><td class="text-end">' + tl(s.ortalamaUcret) + '</td><td class="text-end">' + tl(s.ciro) + '</td></tr>');
+                    govde.append('<tr><td class="yigin-baslik">' + guvenli(s.hizmetAdi) + '</td>' +
+                        '<td class="text-end" data-etiket="Randevu">' + s.randevuSayisi + '</td>' +
+                        '<td class="text-end" data-etiket="Tamamlanan">' + s.tamamlananSayisi + '</td>' +
+                        '<td class="text-end" data-etiket="Farklı hayvan">' + s.farkliHayvanSayisi + '</td>' +
+                        '<td class="text-end" data-etiket="Ort. ücret">' + tl(s.ortalamaUcret) + '</td>' +
+                        '<td class="text-end" data-etiket="Ciro">' + tl(s.ciro) + '</td></tr>');
                 });
                 grafikCiz(satirlar);
                 // Farklı hayvan ve ortalama satırlardan toplanamaz (aynı hayvan iki hizmette olabilir) → toplamda boş
-                $('#raporToplam').html('<tr><td>Toplam</td><td class="text-end">' + toplamSayi + '</td><td class="text-end">' +
-                    toplamTamam + '</td><td></td><td></td><td class="text-end">' + tl(toplamCiro) + '</td></tr>');
+                $('#raporToplam').html('<tr><td class="yigin-baslik">Toplam</td><td class="text-end" data-etiket="Randevu">' + toplamSayi + '</td>' +
+                    '<td class="text-end" data-etiket="Tamamlanan">' + toplamTamam + '</td><td data-etiket=""></td><td data-etiket=""></td>' +
+                    '<td class="text-end" data-etiket="Ciro">' + tl(toplamCiro) + '</td></tr>');
             })
             .fail(function (xhr) {                    // 400 / 401 / 403
                 var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || ('Hata: ' + xhr.status);

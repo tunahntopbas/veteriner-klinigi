@@ -518,7 +518,7 @@ a.saat-cipi:hover { transform: translateY(-1px); }
    Böylece 390px ekranda tablo yana kaymaz. */
 @media (max-width: 575.98px) {
   .yigin-tablo thead { display: none; }
-  .yigin-tablo, .yigin-tablo tbody, .yigin-tablo tr, .yigin-tablo td { display: block; width: 100%; }
+  .yigin-tablo, .yigin-tablo tbody, .yigin-tablo tfoot, .yigin-tablo tr, .yigin-tablo td { display: block; width: 100%; }
   .yigin-tablo tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--b1) var(--b4); padding: var(--b3) 0; border-top: 1px solid var(--cizgi); }
   .yigin-tablo tr:first-child { border-top: 0; }
   .yigin-tablo td { border: 0; padding: 0; background: transparent; }
