@@ -107,6 +107,23 @@ public class VeterinerServisi : IVeterinerServisi
                     "Pasif yapmadan önce bu randevuları iptal edin veya reddedin.");
         }
 
+        // Hekimden çıkarılan bir hizmet için ileri tarihli bekleyen/onaylı randevu varsa o randevular
+        // "bu hekim bu hizmeti vermiyor" durumuna düşer. Önce o randevular iptal edilmeli ya da reddedilmeli.
+        var cikarilanlar = veteriner.Hizmetler.Where(h => !hizmetIdleri.Contains(h.Id)).ToList();
+        if (cikarilanlar.Count > 0)
+        {
+            var simdi = DateTime.Now;
+            var cikarilanIdler = cikarilanlar.Select(h => h.Id).ToList();
+            var etkilenen = await _db.Randevular.CountAsync(r => r.VeterinerId == id
+                && cikarilanIdler.Contains(r.HizmetId)
+                && r.BaslangicZamani > simdi
+                && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+            if (etkilenen > 0)
+                return IslemSonucu.Basarisiz(
+                    $"Çıkarılan hizmet(ler) için ({string.Join(", ", cikarilanlar.Select(h => h.Ad))}) ileri tarihli " +
+                    $"{etkilenen} bekleyen/onaylı randevu var. Hizmeti çıkarmadan önce bu randevuları iptal edin veya reddedin.");
+        }
+
         veteriner.AdSoyad = bilgiler.AdSoyad;
         veteriner.Unvan = bilgiler.Unvan;
         veteriner.Telefon = bilgiler.Telefon;

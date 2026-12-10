@@ -178,6 +178,17 @@ k, m = admin.post("/Admin/Veteriner/MusaitlikEkle", {"VeterinerId": 1, "Gun": 6,
 BOS = sql_deger('select "Id" from "VeterinerMusaitlikleri" where "VeterinerId" = 1 and "Gun" = 6 and "BaslangicSaati" = \'09:00\'')
 k, m = admin.post(f"/Admin/Veteriner/MusaitlikSil?veterinerId=1&musaitlikId={BOS}", token_sayfa="/Admin/Veteriner")
 kontrol("D2d randevusu olmayan müsaitlik aralığı silinir", BOS != "" and "success" in m and sql_deger(f'select count(*) from "VeterinerMusaitlikleri" where "Id" = {BOS}') == "0", f"{k} {m}")
+# Hekimden ileri tarihli randevusu (W, Genel Muayene) olan hizmet çıkarılamaz; randevusu olmayan hizmet çıkarılabilir
+form = dict(elif_form, Aktif="true", HizmetIdleri=[h for h in elif_form["HizmetIdleri"] if h != "1"])
+k, m = admin.post("/Admin/Veteriner/Duzenle/1", form, token_sayfa="/Admin/Veteriner")
+kontrol("D2e ileri tarihli randevusu olan hizmet hekimden çıkarılamaz, uyarıda sayı var", k == 200 and "Genel Muayene" in m and re.search(r"\d+ bekleyen", m) is not None
+        and sql_deger('select count(*) from "VeterinerHizmetleri" where "VeterinerlerId"=1 and "HizmetlerId"=1') == "1", f"{k} {m}")
+BOS_HIZMET = sql_deger('''select vh."HizmetlerId" from "VeterinerHizmetleri" vh where vh."VeterinerlerId"=1 and not exists (select 1 from "Randevular" r
+    where r."VeterinerId"=1 and r."HizmetId"=vh."HizmetlerId" and r."BaslangicZamani" > now() and r."Durum" in (0,1)) order by 1 limit 1''')
+form = dict(elif_form, Aktif="true", HizmetIdleri=[h for h in elif_form["HizmetIdleri"] if h != BOS_HIZMET])
+k, m = admin.post("/Admin/Veteriner/Duzenle/1", form, token_sayfa="/Admin/Veteriner")
+kontrol("D2f randevusu olmayan hizmet hekimden çıkarılır", BOS_HIZMET != "" and k == 302 and sql_deger(f'select count(*) from "VeterinerHizmetleri" where "VeterinerlerId"=1 and "HizmetlerId"={BOS_HIZMET or 0}') == "0", f"{k} {BOS_HIZMET} {m}")
+admin.post("/Admin/Veteriner/Duzenle/1", dict(elif_form, Aktif="true"), token_sayfa="/Admin/Veteriner")   # eski hâline getir
 k, m = admin.post(f"/Admin/Randevu/Onayla/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D3 iptal edilmiş randevu onaylanamaz", "danger" in m, m)
 k, g, _ = admin.istek("GET", f"/api/raporlar/hizmet-ozeti?baslangic={GUN}&bitis={GUN}")
 r = json.loads(g); gm = next((s for s in r if s["hizmetId"] == 1), {})
