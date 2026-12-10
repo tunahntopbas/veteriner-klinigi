@@ -105,8 +105,13 @@ public class AsiKaydiController : Controller
         var asi = await _asilar.YonetilebilirGetirAsync(id, User.Bilgi());
         if (asi is null)
             return NotFound();
-        await _asilar.SilAsync(id, User.Bilgi());
-        TempData["Mesaj"] = "Aşı kaydı silindi.";
+        var sonuc = await _asilar.SilAsync(id, User.Bilgi());
+        if (sonuc.Bulunamadi)
+            return NotFound();      // iki sorgu arasında başka biri silmiş olabilir
+        if (sonuc.Basarili)
+            TempData["Mesaj"] = "Aşı kaydı silindi.";
+        else
+            TempData["Hata"] = sonuc.Hata;
         return RedirectToAction("Detay", "EvcilHayvan", new { id = asi.EvcilHayvanId });
     }
 

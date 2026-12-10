@@ -50,6 +50,8 @@ public record AdminOzeti(
     decimal BuAyCiro,                  // bu ay TAMAMLANAN randevuların ücretleri (rapor ile aynı kural)
     int BuAyTamamlanan,
     int AktifHekimSayisi,
+    int KayitliHayvanSayisi,
+    int AktifHizmetSayisi,
     List<GunlukDoluluk> Haftalik);     // bugünden başlayarak 7 gün
 
 public class OzetServisi : IOzetServisi
@@ -186,6 +188,9 @@ public class OzetServisi : IOzetServisi
             .Select(g => new GunlukDoluluk(DateOnly.FromDateTime(g), gunSayilari.FirstOrDefault(x => x.Gun == g)?.Sayi ?? 0))
             .ToList();
 
-        return new AdminOzeti(bugunkuSayi, bekleyen, ciro, tamamlanan, hekimSayisi, haftalik);
+        var hayvanSayisi = await _db.EvcilHayvanlar.CountAsync();
+        var hizmetSayisi = await _db.Hizmetler.CountAsync(h => h.Aktif);
+
+        return new AdminOzeti(bugunkuSayi, bekleyen, ciro, tamamlanan, hekimSayisi, hayvanSayisi, hizmetSayisi, haftalik);
     }
 }
