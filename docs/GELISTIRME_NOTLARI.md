@@ -27,7 +27,7 @@ Durum: ✅ tamam · 🔁 kullanıcının süreç içinde yapacağı iş
 |---|---|---|---|
 | 2.1 | Hekimler tanımlanabilir | ✅ | `Models/Veteriner.cs` · `Services/VeterinerServisi.cs` (hekim + giriş hesabı + "Veteriner" rolü tek transaction) · `Areas/Admin/Controllers/VeterinerController.cs` |
 | 2.2 | Uzmanlık alanları ve verebildiği hizmetler | ✅ | `Models/Uzmanlik.cs` · çoka çok: `Data/UygulamaDbContext.cs:67` (`VeterinerUzmanliklari`, `VeterinerHizmetleri`) · formda çoklu seçim `Areas/Admin/Views/Veteriner/Form.cshtml` · `UzmanlikController` |
-| 2.3 | Müsaitlik saatleri; sahipler yalnız bu aralıklara randevu alır | ✅ | `Models/VeterinerMusaitlik.cs` · ekle/sil `VeterinerController.cs:165` · kontrol `Services/MusaitlikServisi.cs:94` (başlangıç VE bitiş aynı aralığın içinde olmalı) |
+| 2.3 | Müsaitlik saatleri; sahipler yalnız bu aralıklara randevu alır | ✅ | `Models/VeterinerMusaitlik.cs` · ekle/sil `VeterinerController.cs:174` · kontrol `Services/MusaitlikServisi.cs:96` (başlangıç VE bitiş aynı aralığın içinde olmalı) |
 
 ### 3. Hayvan Sahibi ve Evcil Hayvan
 
@@ -36,33 +36,33 @@ Durum: ✅ tamam · 🔁 kullanıcının süreç içinde yapacağı iş
 | 3.1 | Sahipler üye olur, birden fazla hayvan kaydeder | ✅ | Kayıt `Controllers/HesapController.cs` · `Models/Kullanici.cs:22` (1 → çok) · `Models/EvcilHayvan.cs` (`SahipId`) |
 | 3.2 | Tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf | ✅ | `Models/EvcilHayvan.cs` · `ViewModels/UyeVM.cs` (`EvcilHayvanVM.Fotograf : IFormFile`) · `Services/FotografServisi.cs` · `Controllers/EvcilHayvanController.cs` |
 | 3.3 | Aşı kayıtları (ad, yapıldığı tarih, sonraki doz) | ✅ | `Models/AsiKaydi.cs` · `Services/AsiServisi.cs` · `Controllers/AsiKaydiController.cs` · `Views/AsiKaydi/Form.cshtml` |
-| 3.4 | Tamamlanan randevuya hekim muayene notu | ✅ | `Models/MuayeneNotu.cs` (RandevuId unique → 1:0..1) · `Services/RandevuServisi.cs:233` (yalnız kendi hekimi, yalnız Tamamlandi) · `Areas/Hekim/Controllers/RandevuController.cs` · `Areas/Hekim/Views/Randevu/MuayeneNotu.cshtml` |
+| 3.4 | Tamamlanan randevuya hekim muayene notu | ✅ | `Models/MuayeneNotu.cs` (RandevuId unique → 1:0..1) · `Services/RandevuServisi.cs:270` (yalnız kendi hekimi, yalnız Tamamlandi) · `Areas/Hekim/Controllers/RandevuController.cs` · `Areas/Hekim/Views/Randevu/MuayeneNotu.cshtml` |
 
 ### 4. Randevu Sistemi
 
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
-| 4.1 | Hayvan, hizmet ve uygun hekim seçerek randevu | ✅ | `Controllers/RandevuController.cs` (Olustur) · `Views/Randevu/Form.cshtml` (tarih+hizmet seçilince API'den boş saat düğmeleri) · `Services/RandevuServisi.cs:69` `OlusturAsync` |
-| 4.2 | Müsaitlik + önceki randevular; uygun değilse uyar; hizmet süresi dahil | ✅ | `Services/MusaitlikServisi.cs` `RandevuUygunMuAsync`: bitiş = başlangıç + süre (`:76`), klinik saati, müsaitlik (`:94`), çakışma (`:106`, formül `:117`). Uyarı formda: `RandevuController.cs:85` (`ModelState.AddModelError`) |
-| 4.3 | Detaylar saklanır (hizmet, süre, ücret, hekim, hayvan, tarih/saat) | ✅ | `Models/Randevu.cs:36` (süre/ücret kopyası) · `RandevuServisi.cs:104-105` · `Views/Shared/_RandevuBilgileri.cshtml` |
-| 4.4 | "Bekliyor" ile oluşur; Admin veya ilgili veteriner onaylar/reddeder | ✅ | `Models/RandevuDurumu.cs` · `RandevuServisi.cs:106` (Bekliyor), `:161` durum makinesi, `:264` `GecisGecerliMi` · Admin: `Areas/Admin/Controllers/RandevuController.cs` · Hekim: `Areas/Hekim/Controllers/RandevuController.cs` |
+| 4.1 | Hayvan, hizmet ve uygun hekim seçerek randevu | ✅ | `Controllers/RandevuController.cs` (Olustur) · `Views/Randevu/Form.cshtml` (tarih+hizmet seçilince API'den boş saat düğmeleri) · `Services/RandevuServisi.cs:78` `OlusturAsync` |
+| 4.2 | Müsaitlik + önceki randevular; uygun değilse uyar; hizmet süresi dahil | ✅ | `Services/MusaitlikServisi.cs` `RandevuUygunMuAsync`: bitiş = başlangıç + süre (`:78`), klinik saati, müsaitlik (`:96`), çakışma (`:107`, formül `:118`). Uyarı formda: `RandevuController.cs:89` (`ModelState.AddModelError`) |
+| 4.3 | Detaylar saklanır (hizmet, süre, ücret, hekim, hayvan, tarih/saat) | ✅ | `Models/Randevu.cs:36` (süre/ücret kopyası) · `RandevuServisi.cs:116-117` · `Views/Shared/_RandevuBilgileri.cshtml` |
+| 4.4 | "Bekliyor" ile oluşur; Admin veya ilgili veteriner onaylar/reddeder | ✅ | `Models/RandevuDurumu.cs` · `RandevuServisi.cs:118` (Bekliyor), `:193` durum makinesi, `:316` `GecisGecerliMi` · Admin: `Areas/Admin/Controllers/RandevuController.cs` · Hekim: `Areas/Hekim/Controllers/RandevuController.cs` |
 
 ### 5. Raporlama — REST API
 
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
-| 5.1 | REST API ile veritabanı iletişimi | ✅ | `Controllers/Api/*.cs` (5 controller). Okuma + yazma (`POST /api/randevular`). Site içi tüketim: `Views/Home/Index.cshtml` (ana sayfadaki canlı boş saatler), `Views/Home/Hekimler.cshtml:22`, `Views/Randevu/Form.cshtml:80`, `Views/EvcilHayvan/Detay.cshtml:110`, `Areas/Admin/Views/Rapor/Index.cshtml:54` |
-| 5.2 | API'de LINQ ile filtreleme — **4 örneğin dördü de var** (+ hekime göre rapor, `RaporServisi.HekimOzetiAsync`) | ✅ | Tüm hekimler + uzmanlık filtresi `VeterinerlerApiController.cs:42` · Tarih+hizmet için uygun hekimler `VeterinerlerApiController.cs:75` → `MusaitlikServisi.cs:141` · Aşı geçmişi/yaklaşan `EvcilHayvanlarApiController` → `AsiServisi.cs:54` · Hizmete göre sayı + ciro (GroupBy) `RaporlarApiController` → `Services/RaporServisi.cs` |
-| 5.3 | Entity yerine DTO; doğru durum kodları | ✅ | `Dtos/ApiDtolari.cs:6`, `Dtos/DtoDonusturucu.cs` · 200/201 `RandevularApiController.cs:76` (`CreatedAtAction`) · 400 `:71` · 404 `:52` · 401/403 `Program.cs:80` · Belgeleme `/scalar` (`Program.cs:179-180`) |
+| 5.1 | REST API ile veritabanı iletişimi | ✅ | `Controllers/Api/*.cs` (5 controller). Okuma + yazma (`POST /api/randevular`). Site içi tüketim: `Views/Home/Index.cshtml` (ana sayfadaki canlı boş saatler), `Views/Home/Hekimler.cshtml:22`, `Views/Randevu/Form.cshtml:192`, `Views/EvcilHayvan/Detay.cshtml:145`, `Areas/Admin/Views/Rapor/Index.cshtml:122` |
+| 5.2 | API'de LINQ ile filtreleme — **4 örneğin dördü de var** (+ hekime göre rapor, `RaporServisi.HekimOzetiAsync`) | ✅ | Tüm hekimler + uzmanlık filtresi `VeterinerlerApiController.cs:42` · Tarih+hizmet için uygun hekimler `VeterinerlerApiController.cs:75` → `MusaitlikServisi.cs:146` · Aşı geçmişi/yaklaşan `EvcilHayvanlarApiController` → `AsiServisi.cs:74` · Hizmete göre sayı + ciro (GroupBy) `RaporlarApiController` → `Services/RaporServisi.cs` |
+| 5.3 | Entity yerine DTO; doğru durum kodları | ✅ | `Dtos/ApiDtolari.cs:6`, `Dtos/DtoDonusturucu.cs` · 200/201 `RandevularApiController.cs:84` (`CreatedAtAction`) · 400 `:79` · 404 `:52` · 401/403 `Program.cs:82` · Belgeleme `/scalar` (`Program.cs:189-190`) |
 
 ### 6. MCP
 
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
-| 6.1 | AI asistanının çağırabileceği MCP sunucusu | ✅ | `Program.cs:121-141` (kayıt), `Program.cs:186` (`MapMcp("/mcp")`) · `Mcp/KlinikAraclari.cs` |
-| 6.2 | En az 3 araç, en az biri yazan | ✅ | 6 araç: `hizmetler`, `hayvanlarim`, `randevularim`, `uygun_saatler` (`KlinikAraclari.cs:98`), `asi_takvimi` (`:126`), **`randevu_olustur`** (`:157`, yazan; çakışmada nedeni döner) |
-| 6.3 | MCP, MVC ve REST aynı servis katmanı | ✅ | `randevu_olustur` → `RandevuServisi.OlusturAsync` (`KlinikAraclari.cs:184`) = `RandevuController` = `RandevularApiController`. `uygun_saatler` = `/api/veterinerler/uygun` = randevu formu → `MusaitlikServisi.UygunHekimleriGetirAsync`. `asi_takvimi` = `/api/evcil-hayvanlar/{id}/asilar` → `AsiServisi.AsiTakvimiAsync` |
-| 6.4 | MCP ucu yetkilendirmeli; yalnız ilgili kullanıcının verisi | ✅ | Bearer anahtar: `Mcp/McpAnahtarKimlikDogrulama.cs` · `Services/McpAnahtarServisi.cs` (yalnız SHA-256 özet saklanır) · `Models/McpErisimAnahtari.cs` · politika `Program.cs:129` · anahtar üretme `Controllers/ProfilController.cs` · veri süzme `KlinikAraclari.cs:22` (`KullaniciBilgisi` → servis) |
+| 6.1 | AI asistanının çağırabileceği MCP sunucusu | ✅ | `Program.cs:126-146` (kayıt), `Program.cs:196` (`MapMcp("/mcp")`) · `Mcp/KlinikAraclari.cs` |
+| 6.2 | En az 3 araç, en az biri yazan | ✅ | 6 araç: `hizmetler`, `hayvanlarim`, `randevularim`, `uygun_saatler` (`KlinikAraclari.cs:100`), `asi_takvimi` (`:129`), **`randevu_olustur`** (`:162`, yazan; çakışmada nedeni döner) |
+| 6.3 | MCP, MVC ve REST aynı servis katmanı | ✅ | `randevu_olustur` → `RandevuServisi.OlusturAsync` (`KlinikAraclari.cs:187`) = `RandevuController` = `RandevularApiController`. `uygun_saatler` = `/api/veterinerler/uygun` = randevu formu → `MusaitlikServisi.UygunHekimleriGetirAsync`. `asi_takvimi` = `/api/evcil-hayvanlar/{id}/asilar` → `AsiServisi.AsiTakvimiAsync` |
+| 6.4 | MCP ucu yetkilendirmeli; yalnız ilgili kullanıcının verisi | ✅ | Bearer anahtar: `Mcp/McpAnahtarKimlikDogrulama.cs` · `Services/McpAnahtarServisi.cs` (yalnız SHA-256 özet saklanır) · `Models/McpErisimAnahtari.cs` · politika `Program.cs:134` · anahtar üretme `Controllers/ProfilController.cs` · veri süzme `KlinikAraclari.cs:22` (`KullaniciBilgisi` → servis) |
 | 6.5 | ModelContextProtocol.AspNetCore; MCP Inspector ile test | ✅ | Paket `VeterinerKlinigi.csproj` (2.4.0) · Inspector çıktısı `docs/ekran-goruntuleri/17-mcp-inspector-cli.png` · bağlanma: README §7.3, `.vscode/mcp.json` |
 
 ### Projeden Beklenenler
@@ -112,7 +112,7 @@ Ders notlarındaki başlıklar tek tek koda eşlendi. Yollar `VeterinerKlinigi/`
 | 11 | Delete behavior | `Data/UygulamaDbContext.cs:65` `Restrict` (randevusu olan hizmet/hekim), `Cascade` (hayvan → aşı), `:92` `SetNull` (aşıyı ekleyen hesap) |
 | 11 | `Include` / `ThenInclude`, N+1 | `Services/RandevuServisi.cs:51`; çok koleksiyonda `AsSplitQuery` (`Services/VeterinerServisi.cs:45`) |
 | 11 | `IQueryable` / `IEnumerable`, veritabanında sorgu | Filtre, `GroupBy`, `Sum`, `Average`, `Distinct` SQL'e çevrilir (rapor tek sorgu) |
-| 11 | SQL'e çevrilemeyen ifade | `Services/VeterinerServisi.cs:191`: gün ve saat karşılaştırması bilerek bellekte (`DayOfWeek`, `TimeOnly`) |
+| 11 | SQL'e çevrilemeyen ifade | `Services/VeterinerServisi.cs:190`: gün ve saat karşılaştırması bilerek bellekte (`DayOfWeek`, `TimeOnly`) |
 | 11 | `async` / `await` | Veritabanına giden bütün action ve servis metotları (`…Async`), `AsNoTracking` okuma sorgularında |
 
 ### GitHub ve Teslim
@@ -297,7 +297,7 @@ Neden? Giriş, parola, kilitleme tek yerde olur; bir kişiye ikinci rol vermek t
   (`/api/veterinerler/uygun` → boş saat düğmeleri), Hayvan detayı (`/api/evcil-hayvanlar/{id}/asilar` → yaklaşan aşılar),
   Admin raporu (`/api/raporlar/hizmet-ozeti` ve `/api/raporlar/hekim-ozeti`).
 - *Dışarıdan:* `/scalar` sayfasından denenebilir; Postman/curl ile de çağrılabilir.
-- *Kimlik:* aynı giriş çerezi. Giriş yoksa 401, rol yetmiyorsa 403 (`Program.cs:81-96`, yönlendirme yerine durum kodu).
+- *Kimlik:* aynı giriş çerezi. Giriş yoksa 401, rol yetmiyorsa 403 (`Program.cs:82-101`, yönlendirme yerine durum kodu).
 
 **S: LINQ nerede?**
 `VeterinerlerApiController` uzmanlığa göre `Where(v => v.Uzmanliklar.Any(u => u.Ad.Contains(uzmanlik)))`; `MusaitlikServisi` gün + hizmet + müsaitlik +
@@ -329,7 +329,7 @@ dosya adı (`EvcilHayvanlar.FotografDosyaAdi`). Dosya adı rastgele GUID (`3f2a.
   tutsaydı farklı istekler aynı DbContext'i paylaşırdı (thread-safe değil, veri karışır); ASP.NET Core bunu açılışta hata olarak yakalar.
 - `FotografServisi` → **Singleton**: durum tutmaz, yalnızca klasör yolunu bilir.
 - Transient kullanmadık (her istendiğinde yeni nesne; hafif, durumsuz yardımcılar için).
-Kayıtlar: `Program.cs:99-118`.
+Kayıtlar: `Program.cs:104-123`.
 
 **S: Çakışmayı nasıl hesaplıyorsun?**
 Yeni randevu `[yeniBas, yeniBit)`, `yeniBit = yeniBas + hizmet.SureDakika`. Aynı hekimin "dolu sayılan" (Bekliyor, Onaylandi,
@@ -353,7 +353,7 @@ yasak" bilgisini de vermemek. Aynı kural MVC, REST ve MCP'de geçerli çünkü 
 
 **S: Randevu durumları nasıl değişiyor?**
 `Bekliyor → Onaylandi | Reddedildi | IptalEdildi`, `Onaylandi → Tamamlandi | IptalEdildi`. Diğer geçişler `GecisGecerliMi`
-(`RandevuServisi.cs:264`) tarafından reddedilir. Onay/red/tamamla yalnız Admin veya randevunun kendi hekimi. Muayene notu yalnız
+(`RandevuServisi.cs:316`) tarafından reddedilir. Onay/red/tamamla yalnız Admin veya randevunun kendi hekimi. Muayene notu yalnız
 Tamamlandi randevuya ve yalnız kendi hekimi tarafından.
 
 **S: Tamamlanmamış randevuya muayene notu girilebilir mi?**
@@ -452,7 +452,7 @@ Hangi gün gösterileceği sunucuda, veritabanındaki çalışma saatlerinden he
 zaman varsa bugün, değilse sonraki açık gün. Saatleri hesaplayan servis, randevu formu ve MCP `uygun_saatler` aracıyla aynı.
 
 **S: Hizmetin fiyatı değişirse eski randevular ne olur?**
-Değişmez. Randevu oluşurken süre ve ücret randevu satırına kopyalanır (`RandevuServisi.cs:104-105`). Rapordaki ciro da bu kopyadan hesaplanır.
+Değişmez. Randevu oluşurken süre ve ücret randevu satırına kopyalanır (`RandevuServisi.cs:116-117`). Rapordaki ciro da bu kopyadan hesaplanır.
 
 **S: Rapor sayfasındaki grafiği nasıl çizdin?**
 Kütüphane kullanmadım. Sayfa jQuery ile `GET /api/raporlar/hizmet-ozeti` çağırıyor; gelen her hizmet için iki çubuk çiziliyor
