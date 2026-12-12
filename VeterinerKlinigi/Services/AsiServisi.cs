@@ -97,10 +97,14 @@ public class AsiServisi : IAsiServisi
 
     public async Task<IslemSonucu<AsiKaydi>> EkleAsync(AsiKaydi asi, KullaniciBilgisi kb)
     {
-        if (!await HayvanaErisebilirMiAsync(asi.EvcilHayvanId, kb))
+        var dogumTarihi = await _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb)
+            .Where(h => h.Id == asi.EvcilHayvanId)
+            .Select(h => (DateOnly?)h.DogumTarihi)
+            .FirstOrDefaultAsync();
+        if (dogumTarihi is null)
             return IslemSonucu<AsiKaydi>.KayitYok();
 
-        var hata = TarihKontrol(asi);
+        var hata = TarihKontrol(asi, dogumTarihi.Value);
         if (hata is not null)
             return IslemSonucu<AsiKaydi>.Basarisiz(hata);
 
@@ -116,7 +120,7 @@ public class AsiServisi : IAsiServisi
         if (asi is null)
             return IslemSonucu.KayitYok();
 
-        var hata = TarihKontrol(bilgiler);
+        var hata = TarihKontrol(bilgiler, asi.EvcilHayvan!.DogumTarihi);
         if (hata is not null)
             return IslemSonucu.Basarisiz(hata);
 
@@ -138,13 +142,12 @@ public class AsiServisi : IAsiServisi
         return IslemSonucu.Tamam();
     }
 
-    private Task<bool> HayvanaErisebilirMiAsync(int hayvanId, KullaniciBilgisi kb) =>
-        _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb).AnyAsync(h => h.Id == hayvanId);
-
-    private static string? TarihKontrol(AsiKaydi asi)
+    private static string? TarihKontrol(AsiKaydi asi, DateOnly dogumTarihi)
     {
         if (asi.YapildigiTarih > DateOnly.FromDateTime(DateTime.Today))
             return "Aşının yapıldığı tarih gelecekte olamaz.";
+        if (asi.YapildigiTarih < dogumTarihi)
+            return $"Aşının yapıldığı tarih hayvanın doğum tarihinden ({dogumTarihi:dd.MM.yyyy}) önce olamaz.";
         if (asi.SonrakiDozTarihi is not null && asi.SonrakiDozTarihi <= asi.YapildigiTarih)
             return "Sonraki doz tarihi, yapıldığı tarihten sonra olmalı.";
         return null;
