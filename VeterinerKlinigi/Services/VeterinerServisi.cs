@@ -63,6 +63,9 @@ public class VeterinerServisi : IVeterinerServisi
         // Bağlantı koparsa hepsi baştan denenir (Data/YenidenDeneme.cs).
         _db.YenidenDenenebilirAsync(async () =>
         {
+            if (veteriner.Aktif && hizmetIdleri.Length == 0)
+                return IslemSonucu<Veteriner>.Basarisiz(HizmetsizAktifHekimHatasi);
+
             // Hekim de giriş yapacağı için önce bir kullanıcı hesabı (AspNetUsers) oluşturulur.
             var kullanici = new Kullanici { UserName = eposta, Email = eposta, EmailConfirmed = true, AdSoyad = veteriner.AdSoyad };
 
@@ -87,11 +90,17 @@ public class VeterinerServisi : IVeterinerServisi
             return IslemSonucu<Veteriner>.Tamam(veteriner);
         });
 
+    // Hizmeti olmayan hekim uygun hekim listesine hiç giremez; aktif görünüp randevu alamaz.
+    private const string HizmetsizAktifHekimHatasi =
+        "Aktif bir hekim en az bir hizmet verebilmeli; hizmeti olmayan hekim randevu listelerinde görünmez.";
+
     public async Task<IslemSonucu> GuncelleAsync(int id, Veteriner bilgiler, int[] uzmanlikIdleri, int[] hizmetIdleri)
     {
         var veteriner = await GetirAsync(id);
         if (veteriner is null)
             return IslemSonucu.KayitYok();
+        if (bilgiler.Aktif && hizmetIdleri.Length == 0)
+            return IslemSonucu.Basarisiz(HizmetsizAktifHekimHatasi);
 
         // Pasif hekim yeni randevu alamaz ve uygun hekim listesinde görünmez. İleri tarihli bekleyen/onaylı
         // randevuları varken pasif yapılırsa o randevular sahipsiz kalır: önce iptal edilmeli ya da reddedilmeli.

@@ -195,6 +195,10 @@ BOS_HIZMET = sql_deger('''select vh."HizmetlerId" from "VeterinerHizmetleri" vh 
 form = dict(elif_form, Aktif="true", HizmetIdleri=[h for h in elif_form["HizmetIdleri"] if h != BOS_HIZMET])
 k, m = admin.post("/Admin/Veteriner/Duzenle/1", form, token_sayfa="/Admin/Veteriner")
 kontrol("D2f randevusu olmayan hizmet hekimden çıkarılır", BOS_HIZMET != "" and k == 302 and sql_deger(f'select count(*) from "VeterinerHizmetleri" where "VeterinerlerId"=1 and "HizmetlerId"={BOS_HIZMET or 0}') == "0", f"{k} {BOS_HIZMET} {m}")
+form = dict(elif_form, Aktif="true"); form.pop("HizmetIdleri")
+k, m = admin.post("/Admin/Veteriner/Duzenle/1", form, token_sayfa="/Admin/Veteriner")
+kontrol("D2j aktif hekimin bütün hizmetleri kaldırılamaz (en az bir hizmet)", k == 200 and "en az bir hizmet" in m
+        and sql_deger('select count(*) from "VeterinerHizmetleri" where "VeterinerlerId"=1') != "0", f"{k} {m}")
 admin.post("/Admin/Veteriner/Duzenle/1", dict(elif_form, Aktif="true"), token_sayfa="/Admin/Veteriner")   # eski hâline getir
 # Klinik saatleri: W (Pazartesi 14:00) dışarıda kalacak şekilde gün kapatılamaz / saat daraltılamaz
 def klinik_formu(pazartesi_kapanis="18:00", pazartesi_kapali=False):
