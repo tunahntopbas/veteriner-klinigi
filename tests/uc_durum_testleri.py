@@ -231,6 +231,8 @@ for yol, beklenen in [("/Admin/Randevu?sayfa=999", "sayfa"), ("/Admin/Randevu?sa
     k, g, _ = admin.istek("GET", yol); kontrol(f"E sayfalama {yol} -> 200", k == 200 and beklenen in g, str(k))
 k, g, _ = ayse.istek("GET", "/Randevu?sayfa=abc"); kontrol("E sayfalama bozuk ?sayfa=abc -> 200 (ilk sayfa)", k == 200, str(k))
 k, m = admin.post(f"/Admin/Randevu/Sil/{Z}", token_sayfa="/Admin/Randevu"); kontrol("D6 admin randevuyu kalıcı siler", k == 302 and "danger" not in m, f"{k} {m}")
+k, m = admin.post(f"/Admin/Randevu/Sil/{X}", token_sayfa="/Admin/Randevu")
+kontrol("D6b tamamlanmış randevu (muayene geçmişi) kalıcı silinemez", "danger" in m and sql_deger(f'select count(*) from "Randevular" where "Id" = {X}') == "1", f"{k} {m}")
 
 # ---------- G) Hayvan silme: muayene geçmişi olan hayvan silinmez ----------
 # Kendi geçici hayvanımız: geçmiş tarihli TAMAMLANMIŞ bir randevu SQL ile verilir (geçmişe randevu formdan alınamaz).
@@ -284,8 +286,10 @@ sql('''delete from "EvcilHayvanlar" where "Ad" = 'İkiz' and "SahipId" = (select
 sql("""delete from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
 
 # temizlik: test randevularını sil (X tamamlandı, Y reddedildi)
-for rid in (X, Y, W):
+for rid in (Y, W):
     if rid: admin.post(f"/Admin/Randevu/Sil/{rid}", token_sayfa="/Admin/Randevu")
+if X:   # tamamlanmış randevu arayüzden silinemediği için doğrudan SQL ile (muayene notu cascade ile gider)
+    sql(f'delete from "Randevular" where "Id" = {X}')
 
 gecen = sum(1 for _, k in sonuclar if k)
 print(f"\nTOPLAM: {gecen}/{len(sonuclar)} geçti")

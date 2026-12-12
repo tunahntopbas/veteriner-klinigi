@@ -38,9 +38,13 @@
                         <button type="submit" class="btn btn-outline-secondary">İptal et</button>
                     </form>
                 }
-                <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-grid" onsubmit="return confirm('Randevu KALICI olarak silinsin mi?');">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Kalıcı olarak sil</button>
-                </form>
+                @* Tamamlanmış randevu muayene geçmişidir; kalıcı silme yalnızca diğer durumlarda (RandevuServisi.SilAsync). *@
+                @if (Model.Durum != RandevuDurumu.Tamamlandi)
+                {
+                    <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-grid" onsubmit="return confirm('Randevu KALICI olarak silinsin mi?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Kalıcı olarak sil</button>
+                    </form>
+                }
             </div>
         </div>
     </div>

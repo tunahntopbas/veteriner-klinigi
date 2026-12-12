@@ -85,8 +85,8 @@ public class RandevuController : Controller
     public async Task<IActionResult> Sil(int id)
     {
         var sonuc = await _randevular.SilAsync(id, User.Bilgi());
-        if (sonuc.Bulunamadi)
-            return NotFound();
+        if (!sonuc.Basarili)
+            return SonucaGoreYonlendir(sonuc, id, "");
         TempData["Mesaj"] = $"Randevu #{id} kalıcı olarak silindi.";
         return RedirectToAction(nameof(Index));
     }

@@ -259,6 +259,10 @@ public class RandevuServisi : IRandevuServisi
         var randevu = await _db.Randevular.FindAsync(id);
         if (randevu is null)
             return IslemSonucu.KayitYok();
+        // Tamamlanmış randevu hayvanın muayene geçmişidir ve ciroya girer; silinirse muayene notu da
+        // (cascade) gider ve geçmiş raporlar değişir. Hayvan silme kuralıyla aynı mantık.
+        if (randevu.Durum == RandevuDurumu.Tamamlandi)
+            return IslemSonucu.Basarisiz("Tamamlanmış randevu muayene geçmişinin parçasıdır; kalıcı olarak silinemez.");
         _db.Randevular.Remove(randevu);
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();
