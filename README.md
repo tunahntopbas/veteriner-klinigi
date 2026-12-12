@@ -618,7 +618,7 @@ uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 ### Uç durum testleri
 
 `tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
-öğle arası, geçmiş tarih, uygun saatler ve hekim API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
+öğle arası, geçmiş tarih, uygun saatler, hekim ve hayvan API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
 raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma, hekimden hizmet çıkarma, müsaitlik silme ve klinik
 saatlerini daraltma kuralları, aşı kaydı yetkisi, muayene geçmişi olan hayvanın silinememesi ve MCP'de aynı adlı hayvan. Ek Python paketi gerekmez.
 
@@ -630,7 +630,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 80/80 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 83/83 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---
