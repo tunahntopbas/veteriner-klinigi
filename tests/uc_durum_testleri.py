@@ -77,6 +77,9 @@ class Oturum:
             mesaj = "form-hatasi: " + html.unescape(m.group(1)) if m else ""
         return kod, mesaj
 
+def sql(q): subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-qc", q], check=True, capture_output=True)
+def sql_deger(q): return subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-tAc", q], check=True, capture_output=True, text=True).stdout.strip()
+
 def kontrol(ad, kosul, ayrinti=""):
     sonuclar.append((ad, kosul))
     print(("GEÇTİ " if kosul else "KALDI ") + ad + ("  | " + ayrinti if ayrinti else ""))
@@ -119,6 +122,12 @@ k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=999&tarih={GUN}")
 k, g, _ = ayse.istek("GET", "/api/veterinerler?uzmanlik=cerrahi"); cerrahlar = json.loads(g) if k == 200 else []
 kontrol("A19 uzmanlık filtresi büyük/küçük harf duyarsız, yalnızca cerrahlar döner", len(cerrahlar) > 0 and all(any("cerrahi" in u.lower() for u in h["uzmanliklar"]) for h in cerrahlar), ",".join(h["adSoyad"] for h in cerrahlar))
 k, g, _ = ayse.istek("GET", "/api/veterinerler/999"); kontrol("A20 olmayan hekim -> 404", k == 404, f"{k} {g[:60]}")
+# Hayvan API'si yalnızca giriş yapanın hayvanlarını verir; başkasının hayvanının aşıları "yok" gibi 404 döner (IDOR)
+k, g, _ = ayse.istek("GET", "/api/evcil-hayvanlar"); ayse_hayvanlari = sorted(h["id"] for h in json.loads(g)) if k == 200 else []
+beklenen = sorted(int(x) for x in sql_deger("""select h."Id" from "EvcilHayvanlar" h join "AspNetUsers" u on u."Id" = h."SahipId" where u."Email" = 'ayse@ornek.com'""").split())
+kontrol("A21 hayvan listesi yalnızca kendi hayvanları", k == 200 and ayse_hayvanlari == beklenen, f"{ayse_hayvanlari} {beklenen}")
+k, g, _ = ayse.istek("GET", "/api/evcil-hayvanlar/1/asilar"); kontrol("A22 kendi hayvanının aşı takvimi -> 200", k == 200, str(k))
+k, g, _ = ayse.istek("GET", "/api/evcil-hayvanlar/3/asilar"); kontrol("A23 başkasının hayvanının aşı takvimi -> 404", k == 404, f"{k} {g[:60]}")
 
 # ---------- B) Onay mekanizması / durum makinesi ----------
 k, m = elif_.post(f"/Hekim/Randevu/Onayla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B1 hekim kendi randevusunu onaylar", "success" in m, m)
@@ -134,8 +143,6 @@ k, m = elif_.post("/Hekim/Randevu/Reddet", {"Id": Y, "Neden": "Hekim izinli"}, t
 k, x = randevu(ayse, 2, 1, 1, f"{GUN}T10:30:00"); kontrol("B9 reddedilen saat yeniden boşalır -> 201", k == 201, str(x)[:60]); Z = x.get("id") if k == 201 else None
 k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10a saati gelmemiş onaylı randevu tamamlanamaz", "danger" in m, m)
 # Zamanın geçtiğini taklit et: X'i 400 gün geriye taşı, tamamla, not yaz, sonra geri al.
-def sql(q): subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-qc", q], check=True, capture_output=True)
-def sql_deger(q): return subprocess.run(["docker", "exec", KONTEYNER, "psql", "-U", "veteriner", "-d", "veteriner_klinigi", "-tAc", q], check=True, capture_output=True, text=True).stdout.strip()
 sql(f"""update "Randevular" set "BaslangicZamani" = "BaslangicZamani" - interval '400 days', "BitisZamani" = "BitisZamani" - interval '400 days' where "Id" = {X}""")
 k, m = elif_.post(f"/Hekim/Randevu/Tamamla/{X}", token_sayfa="/Hekim/Randevu"); kontrol("B10 saati geçmiş onaylı -> tamamlandı", "success" in m, m)
 k, m = elif_.post(f"/Hekim/Randevu/MuayeneNotu/{X}", {"RandevuId": X, "Teshis": "Sağlıklı", "Tedavi": "-", "Notlar": "Genel kontrol normal."}, token_sayfa="/Hekim/Randevu"); kontrol("B11 tamamlanana muayene notu yazılır", k == 302 and "danger" not in m, f"{k} {m}")
