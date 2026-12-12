@@ -107,7 +107,7 @@
                 </div>
                 <div class="diger-tarih">
                     <label asp-for="Tarih" class="form-label small text-body-secondary mb-1">Daha ileri bir tarih</label>
-                    <input asp-for="Tarih" type="date" class="form-control form-control-sm" min="@bugun.ToString("yyyy-MM-dd")" />
+                    <input asp-for="Tarih" type="date" class="form-control form-control-sm" min="@bugun.ToString("yyyy-MM-dd")" max="@bugun.AddDays(MusaitlikServisi.EnFazlaGunSonra).ToString("yyyy-MM-dd")" />
                 </div>
             </fieldset>
 

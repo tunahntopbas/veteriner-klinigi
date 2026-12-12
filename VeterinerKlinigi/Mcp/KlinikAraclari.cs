@@ -108,6 +108,8 @@ public class KlinikAraclari
             return "Tarih yyyy-MM-dd biçiminde olmalı (örn. 2026-12-01).";
         if (gun < DateOnly.FromDateTime(DateTime.Today))
             return "Geçmiş bir tarih için boş saat sorgulanamaz.";
+        if (gun > DateOnly.FromDateTime(DateTime.Today.AddDays(MusaitlikServisi.EnFazlaGunSonra)))
+            return $"Randevu en fazla {MusaitlikServisi.EnFazlaGunSonra} gün sonrasına alınabilir.";
 
         var hizmet = await _hizmetler.GetirAsync(hizmetId);
         if (hizmet is null || !hizmet.Aktif)

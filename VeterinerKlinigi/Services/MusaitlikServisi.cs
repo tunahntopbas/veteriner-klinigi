@@ -31,6 +31,10 @@ public class MusaitlikServisi : IMusaitlikServisi
     // Boş saat listesi 15 dakikalık adımlarla üretilir: 09:00, 09:15, 09:30 ...
     private const int AdimDakika = 15;
 
+    // Randevu en fazla bu kadar gün sonrasına alınabilir (hekim çizelgeleri ve izinler o kadar ileriyi bilmez).
+    // Form, REST API ve MCP aynı sınırı kullanır.
+    public const int EnFazlaGunSonra = 180;
+
     // Çakışmaya SAYILAN durumlar: Bekliyor, Onaylandı ve Tamamlandı.
     // Tamamlanan randevu da o saati kullanmıştır (hekim muayeneyi erken bitirip işaretlemiş olabilir).
     // Reddedilen ve iptal edilen randevu ise saati BOŞALTIR.
@@ -60,6 +64,8 @@ public class MusaitlikServisi : IMusaitlikServisi
         // 1) Geçmiş
         if (baslangic <= DateTime.Now)
             return IslemSonucu.Basarisiz("Geçmiş bir tarih/saate randevu alınamaz.");
+        if (baslangic.Date > DateTime.Today.AddDays(EnFazlaGunSonra))
+            return IslemSonucu.Basarisiz($"Randevu en fazla {EnFazlaGunSonra} gün sonrasına alınabilir.");
 
         // 2) Hizmet ve hekim
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId);

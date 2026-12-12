@@ -122,6 +122,10 @@ k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=999&tarih={GUN}")
 k, g, _ = ayse.istek("GET", "/api/veterinerler?uzmanlik=cerrahi"); cerrahlar = json.loads(g) if k == 200 else []
 kontrol("A19 uzmanlık filtresi büyük/küçük harf duyarsız, yalnızca cerrahlar döner", len(cerrahlar) > 0 and all(any("cerrahi" in u.lower() for u in h["uzmanliklar"]) for h in cerrahlar), ",".join(h["adSoyad"] for h in cerrahlar))
 k, g, _ = ayse.istek("GET", "/api/veterinerler/999"); kontrol("A20 olmayan hekim -> 404", k == 404, f"{k} {g[:60]}")
+# Randevu en fazla 180 gün sonrasına alınabilir (form, API, MCP aynı sınır); 181. günün Pazartesisi denenir
+_uzak = date.today() + timedelta(days=181); _uzak += timedelta(days=(7 - _uzak.weekday()) % 7)
+k, g, _ = ayse.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={_uzak.isoformat()}"); kontrol("A24 180 günden ileri gün için uygunluk -> 400", k == 400 and "180 gün" in g, f"{k} {g[:80]}")
+k, x = randevu(ayse, 1, 1, 1, f"{_uzak.isoformat()}T10:00:00"); kontrol("A25 180 günden ileri randevu -> 400", k == 400 and "180 gün" in str(x), str(x)[:100])
 # Hayvan API'si yalnızca giriş yapanın hayvanlarını verir; başkasının hayvanının aşıları "yok" gibi 404 döner (IDOR)
 k, g, _ = ayse.istek("GET", "/api/evcil-hayvanlar"); ayse_hayvanlari = sorted(h["id"] for h in json.loads(g)) if k == 200 else []
 beklenen = sorted(int(x) for x in sql_deger("""select h."Id" from "EvcilHayvanlar" h join "AspNetUsers" u on u."Id" = h."SahipId" where u."Email" = 'ayse@ornek.com'""").split())

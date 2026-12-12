@@ -83,6 +83,8 @@ public class VeterinerlerApiController : ControllerBase
     {
         if (tarih < DateOnly.FromDateTime(DateTime.Today))
             return BadRequest(new HataDto("Geçmiş bir tarih için uygunluk sorgulanamaz."));   // 400
+        if (tarih > DateOnly.FromDateTime(DateTime.Today.AddDays(MusaitlikServisi.EnFazlaGunSonra)))
+            return BadRequest(new HataDto($"Randevu en fazla {MusaitlikServisi.EnFazlaGunSonra} gün sonrasına alınabilir."));
 
         var hizmet = await _hizmetler.GetirAsync(hizmetId);
         if (hizmet is null || !hizmet.Aktif)
