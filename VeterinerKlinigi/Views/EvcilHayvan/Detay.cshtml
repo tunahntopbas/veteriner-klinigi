@@ -89,7 +89,7 @@
                                     {
                                         <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-koyu">Düzenle</a>
                                         <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline"
-                                              onsubmit="return confirm('@a.AsiAdi kaydı silinsin mi?');">
+                                              onsubmit="return confirm('@JavaScriptEncoder.Default.Encode(a.AsiAdi) kaydı silinsin mi?');">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                                         </form>
                                     }

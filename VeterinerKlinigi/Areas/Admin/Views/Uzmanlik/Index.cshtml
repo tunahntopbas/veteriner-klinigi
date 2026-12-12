@@ -22,7 +22,7 @@
                         <a asp-action="Duzenle" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                         @* Silme POST formuyla; onsubmit ile tarayıcı onay kutusu *@
                         <form asp-action="Sil" asp-route-id="@u.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('@u.Ad silinsin mi? Hekimlerden de kaldırılır.');">
+                              onsubmit="return confirm('@JavaScriptEncoder.Default.Encode(u.Ad) silinsin mi? Hekimlerden de kaldırılır.');">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                         </form>
                     </td>

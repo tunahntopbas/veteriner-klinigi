@@ -279,6 +279,11 @@ if KLINIK:
     _, g, _ = ayse.istek("GET", "/EvcilHayvan/Detay/1")
     kontrol("F7 detayda klinik kaydında düğme yok, kendi kaydında var", f'/AsiKaydi/Duzenle/{KLINIK}"' not in g and f'/AsiKaydi/Duzenle/{KENDI}"' in g and "Klinik kaydı" in g)
     k, _, _ = elif_.istek("GET", f"/AsiKaydi/Duzenle/{KLINIK}"); kontrol("F8 hekim klinik kaydını da yönetebilir", k == 200, str(k))
+# Aşı adı silme onayındaki JavaScript dizesine güvenli yazılmalı: tırnak dizeyi kapatıp kod çalıştıramaz
+ayse.post(f"/AsiKaydi/Duzenle/{KENDI}", {"Id": KENDI, "EvcilHayvanId": 1, "AsiAdi": "Kuduz');alert(1);//", "YapildigiTarih": DUN_ISO}, token_sayfa="/Profil")
+_, g, _ = ayse.istek("GET", "/EvcilHayvan/Detay/1")
+kontrol("F8b aşı adındaki tırnak silme onayındaki JavaScript'i bozamaz (XSS)", "confirm('Kuduz&#x27;" not in g and "confirm('Kuduz\\u0027);alert(1)" in g,
+        re.search(r"confirm\('Kuduz[^\"]*", g).group(0) if re.search(r"confirm\('Kuduz[^\"]*", g) else "")
 k, m = ayse.post(f"/AsiKaydi/Sil/{KENDI}", token_sayfa="/Profil"); kontrol("F9 üye kendi kaydını siler", k == 302 and sql_deger(f'select count(*) from "AsiKayitlari" where "Id" = {KENDI}') == "0", f"{k} {m}")
 
 # ---------- H) MCP randevu_olustur: aynı adlı iki hayvan varsa seçmez, sorar ----------
