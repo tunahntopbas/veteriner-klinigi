@@ -541,6 +541,10 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | Üye → `/Admin/Panel` | 403 (Erişim engellendi sayfası) |
   | MCP: ayse'nin anahtarıyla `asi_takvimi(Karabaş)` | "bulunamadı" |
 
+- **XSS:** Razor `@` ile yazılan her değer HTML olarak kodlanır; API'den gelen veriyi sayfaya basan JavaScript `guvenli()` ile kodlar.
+  Bir değer `onsubmit="return confirm('…')"` gibi bir JavaScript dizesinin içine yazılıyorsa HTML kodlaması yetmez (tarayıcı `&#x27;`'i
+  tırnağa geri çevirir), bu yüzden orada `JavaScriptEncoder.Default.Encode(...)` kullanılır (aşı ve uzmanlık silme onayları, test F8b).
+
 - **İş kuralları (servis katmanında; MVC, REST API ve MCP aynı kuralı kullanır):**
 
   | Kural | Nerede | Sonuç |
@@ -551,6 +555,10 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | İleri tarihli bekleyen/onaylı randevusu olan **hizmet hekimden çıkarılamaz** | `VeterinerServisi.GuncelleAsync` | Form hatası, hizmet adı ve randevu sayısıyla |
   | Klinikte **kapatılan gün veya daraltılan saat**, ileri tarihli bekleyen/onaylı bir randevuyu dışarıda bırakıyorsa kaydedilmez | `KlinikServisi.GuncelleAsync` | Form hatası, randevu sayısı ve etkilenen günlerle |
   | MCP `randevu_olustur`: kullanıcının **aynı adlı birden fazla hayvanı** varsa biri seçilmez | `KlinikAraclari.RandevuOlustur` | Hayvanlar türleriyle listelenir; asistan kullanıcıya sorup aracı `tur` ile yeniden çağırır |
+  | **Tamamlanmış randevu** (muayene geçmişi, ciro) kalıcı silinemez | `RandevuServisi.SilAsync` | Admin detayında "Kalıcı olarak sil" görünmez; zorlanırsa uyarı |
+  | **Aktif hekim en az bir hizmet** vermeli | `VeterinerServisi.EkleAsync` / `GuncelleAsync` | Form hatası (hizmetsiz hekim randevu listelerinde hiç görünmezdi) |
+  | Aşının yapıldığı tarih **doğum tarihinden önce** olamaz; doğum tarihi de ilk aşının ilerisine alınamaz | `AsiServisi.TarihKontrol`, `EvcilHayvanServisi.GuncelleAsync` | Form hatası, tarihle |
+  | Randevu en fazla **180 gün sonrasına** alınabilir | `MusaitlikServisi.EnFazlaGunSonra` | Form tarih alanında `max`; REST API 400, MCP açıklama |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
@@ -620,7 +628,8 @@ uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 `tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
 öğle arası, geçmiş tarih, uygun saatler, hekim ve hayvan API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
 raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma, hekimden hizmet çıkarma, müsaitlik silme ve klinik
-saatlerini daraltma kuralları, aşı kaydı yetkisi, muayene geçmişi olan hayvanın silinememesi ve MCP'de aynı adlı hayvan. Ek Python paketi gerekmez.
+saatlerini daraltma kuralları, aşı kaydı yetkisi ve tarihleri, muayene geçmişi olan hayvan ve randevunun silinememesi,
+180 günlük randevu sınırı, silme onayında XSS ve MCP'de aynı adlı hayvan. Ek Python paketi gerekmez.
 
 ```bash
 # 1. terminal
@@ -630,7 +639,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 83/83 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 90/90 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---
