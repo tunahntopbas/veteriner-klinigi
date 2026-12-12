@@ -45,13 +45,7 @@ public class AsiServisi : IAsiServisi
             .Where(a => _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb).Any(h => h.Id == a.EvcilHayvanId))
             .FirstOrDefaultAsync(a => a.Id == id);
 
-    /// <summary>
-    /// Bir hayvanın henüz yapılmamış sonraki dozları, tarihe göre sıralı.
-    /// Sonraki doz tarihi GEÇMİŞ olsa da listede kalır (gecikmiş aşı), ancak aynı aşı o kayıttan sonra
-    /// yeniden yapılmışsa (daha yeni bir kayıt varsa) eski kaydın "sonraki dozu" artık beklenmez.
-    /// Örnek: Kuduz 01.11.2025 yapıldı, sonraki 01.11.2026 → 01.11.2026 geçtiyse ve yeni kuduz kaydı yoksa gecikmiş.
-    /// Ana sayfa özeti, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
-    /// </summary>
+    /// <summary>Admin ve hekim her kaydı, üye yalnızca kendi eklediği kaydı yönetir (eski kayıtlarda ekleyen boş = klinik kaydı).</summary>
     public static bool YonetebilirMi(AsiKaydi asi, KullaniciBilgisi kb) =>
         kb.AdminMi || kb.VeterinerMi || (asi.EkleyenKullaniciId is not null && asi.EkleyenKullaniciId == kb.Id);
 
@@ -62,6 +56,13 @@ public class AsiServisi : IAsiServisi
         return asi is not null && YonetebilirMi(asi, kb) ? asi : null;
     }
 
+    /// <summary>
+    /// Bir hayvanın henüz yapılmamış sonraki dozları, tarihe göre sıralı.
+    /// Sonraki doz tarihi GEÇMİŞ olsa da listede kalır (gecikmiş aşı), ancak aynı aşı o kayıttan sonra
+    /// yeniden yapılmışsa (daha yeni bir kayıt varsa) eski kaydın "sonraki dozu" artık beklenmez.
+    /// Örnek: Kuduz 01.11.2025 yapıldı, sonraki 01.11.2026 → 01.11.2026 geçtiyse ve yeni kuduz kaydı yoksa gecikmiş.
+    /// Ana sayfa özeti, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
+    /// </summary>
     public static IEnumerable<AsiKaydi> BekleyenDozlar(IEnumerable<AsiKaydi> asilar)
     {
         var liste = asilar.ToList();
