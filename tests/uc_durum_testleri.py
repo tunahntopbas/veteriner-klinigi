@@ -258,6 +258,12 @@ DOGUMDAN_ONCE = (date.fromisoformat(PAMUK_DOGUM) - timedelta(days=1)).isoformat(
 asi_sayisi = sql_deger('select count(*) from "AsiKayitlari" where "EvcilHayvanId" = 1')
 k, m = ayse.post("/AsiKaydi/Ekle", {"EvcilHayvanId": 1, "AsiAdi": "Erken Aşı", "YapildigiTarih": DOGUMDAN_ONCE}, token_sayfa="/Profil")
 kontrol("F0 doğum tarihinden önceki aşı kaydı eklenemez", k == 200 and "doğum tarihinden" in m and sql_deger('select count(*) from "AsiKayitlari" where "EvcilHayvanId" = 1') == asi_sayisi, f"{k} {m}")
+ILK_ASI = sql_deger('select min("YapildigiTarih") from "EvcilHayvanlar" h join "AsiKayitlari" a on a."EvcilHayvanId" = h."Id" where h."Id" = 1')
+pamuk = {"Id": 1, "Ad": sql_deger('select "Ad" from "EvcilHayvanlar" where "Id" = 1'), "Tur": sql_deger('select "Tur" from "EvcilHayvanlar" where "Id" = 1'),
+         "Irk": sql_deger('select coalesce("Irk",\'\') from "EvcilHayvanlar" where "Id" = 1'), "Kilo": sql_deger('select coalesce("Kilo"::text,\'\') from "EvcilHayvanlar" where "Id" = 1'),
+         "DogumTarihi": (date.fromisoformat(ILK_ASI) + timedelta(days=1)).isoformat()}
+k, m = ayse.post("/EvcilHayvan/Duzenle/1", pamuk, token_sayfa="/Profil")
+kontrol("F0b doğum tarihi ilk aşı kaydından sonraya alınamaz", k == 200 and "aşı kaydı var" in m and sql_deger('select "DogumTarihi" from "EvcilHayvanlar" where "Id" = 1') == PAMUK_DOGUM, f"{k} {m}")
 k, m = ayse.post("/AsiKaydi/Ekle", {"EvcilHayvanId": 1, "AsiAdi": "Test Aşısı", "YapildigiTarih": DUN_ISO}, token_sayfa="/Profil")
 KENDI = sql_deger('select max(a."Id") from "AsiKayitlari" a join "AspNetUsers" u on u."Id" = a."EkleyenKullaniciId" where u."Email" = \'ayse@ornek.com\'')
 kontrol("F1 üyenin eklediği aşı kaydına ekleyen yazılır", k == 302 and KENDI != "", f"{k} {m} id={KENDI}")

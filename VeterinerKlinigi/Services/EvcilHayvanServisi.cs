@@ -96,6 +96,12 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (tarihHatasi is not null)
             return IslemSonucu.Basarisiz(tarihHatasi);
 
+        // Aşı kaydı doğumdan önce olamaz (AsiServisi.TarihKontrol); doğum tarihi de en eski aşının ilerisine alınamaz.
+        var ilkAsi = await _db.AsiKayitlari.Where(a => a.EvcilHayvanId == id)
+            .MinAsync(a => (DateOnly?)a.YapildigiTarih);
+        if (ilkAsi is not null && bilgiler.DogumTarihi > ilkAsi)
+            return IslemSonucu.Basarisiz($"Hayvanın {ilkAsi:dd.MM.yyyy} tarihli aşı kaydı var; doğum tarihi bundan sonra olamaz.");
+
         hayvan.Ad = bilgiler.Ad;
         hayvan.Tur = bilgiler.Tur;
         hayvan.Irk = bilgiler.Irk;
