@@ -559,6 +559,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | **Aktif hekim en az bir hizmet** vermeli | `VeterinerServisi.EkleAsync` / `GuncelleAsync` | Form hatası (hizmetsiz hekim randevu listelerinde hiç görünmezdi) |
   | Aşının yapıldığı tarih **doğum tarihinden önce** olamaz; doğum tarihi de ilk aşının ilerisine alınamaz | `AsiServisi.TarihKontrol`, `EvcilHayvanServisi.GuncelleAsync` | Form hatası, tarihle |
   | Randevu en fazla **180 gün sonrasına** alınabilir | `MusaitlikServisi.EnFazlaGunSonra` | Form tarih alanında `max`; REST API 400, MCP açıklama |
+  | Hekime klinik **kapalıyken veya saatlerinin tamamen dışında** müsaitlik aralığı eklenemez | `VeterinerServisi.MusaitlikEkleAsync` | Uyarı, kliniğin o günkü saatleriyle |
   | Randevu yalnızca boş saat listesindeki **15 dakikalık adımlarda** başlar (10:07 olmaz) | `MusaitlikServisi.RandevuUygunMuAsync` | Formda yalnızca listedeki saatler; REST API 400, MCP açıklama |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
@@ -641,7 +642,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 98/98 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 100/100 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---

@@ -183,6 +183,16 @@ public class VeterinerServisi : IVeterinerServisi
         if (!await _db.Veterinerler.AnyAsync(v => v.Id == veterinerId))
             return IslemSonucu.KayitYok();
 
+        // Klinik o saatlerde hiç açık değilse aralık kaydedilir ama hiçbir zaman randevu alınamaz.
+        // Kısmen taşan aralık sorun değil: boş saatler klinik saatleriyle kesişimden üretiliyor (MusaitlikServisi).
+        var calisma = await _db.CalismaSaatleri.AsNoTracking().FirstOrDefaultAsync(c => c.Gun == gun);
+        if (calisma is null || calisma.Kapali)
+            return IslemSonucu.Basarisiz($"Klinik {GunAdlari.Ad(gun)} günleri kapalı; bu güne müsaitlik eklenemez.");
+        if (baslangic >= calisma.KapanisSaati || calisma.AcilisSaati >= bitis)
+            return IslemSonucu.Basarisiz(
+                $"Klinik {GunAdlari.Ad(gun)} günü {calisma.AcilisSaati:HH\\:mm}–{calisma.KapanisSaati:HH\\:mm} arası açık; " +
+                $"{baslangic:HH\\:mm}–{bitis:HH\\:mm} aralığında randevu alınamaz.");
+
         // Aynı gün kendi başka aralığıyla çakışmasın (aralık çakışma formülü: aBas < bBit && bBas < aBit).
         var cakisiyor = await _db.VeterinerMusaitlikleri.AnyAsync(m =>
             m.VeterinerId == veterinerId && m.Gun == gun &&
