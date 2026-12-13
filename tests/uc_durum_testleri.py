@@ -109,7 +109,7 @@ k, x = randevu(ayse, 1, 7, 1, f"{GUN}T13:00:00"); kontrol("A9 hekimin vermediği
 k, x = randevu(ayse, 3, 1, 1, f"{GUN}T13:00:00"); kontrol("A10 başkasının hayvanı -> 404", k == 404, str(x)[:80])
 k, x = randevu(ayse, 1, 1, 1, f"{CUMARTESI}T10:00:00"); kontrol("A11 klinik açık ama Elif Cumartesi müsait değil -> 400", k == 400, str(x)[:100])
 k, x = randevu(ayse, 1, 1, 3, f"{GUN}T17:45:00"); kontrol("A12 Zeynep 17:45 + 30dk klinik kapanışını (18:00) aşar -> 400", k == 400, str(x)[:100])
-k, x = randevu(ayse, 1, 1, 1, f"{GUN}T10:07:00"); kontrol("A13 bilgi: 10:07 gibi düzensiz saat", True, f"{k} {str(x)[:80]}")
+k, x = randevu(ayse, 1, 1, 1, f"{GUN}T15:07:00"); kontrol("A13 listede olmayan saat (15:07) -> 400", k == 400 and "15 dakikalık" in str(x), f"{k} {str(x)[:100]}")
 k, _ = randevu(ayse, 1, 999, 1, f"{GUN}T13:00:00"); kontrol("A14 olmayan hizmet -> 400/404", k in (400, 404), str(k))
 k, x = randevu(ayse, 1, 1, 1, f"{GUN}T13:00:00", token=False); kontrol("A16 CSRF token'ı olmadan POST /api/randevular -> 400", k == 400, str(k))
 

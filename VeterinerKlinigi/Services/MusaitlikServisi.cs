@@ -102,13 +102,22 @@ public class MusaitlikServisi : IMusaitlikServisi
         var gununAraliklari = hekim.Musaitlikler.Where(m => m.Gun == gun).OrderBy(m => m.BaslangicSaati).ToList();
         if (gununAraliklari.Count == 0)
             return IslemSonucu.Basarisiz($"{hekim.AdSoyad} {GunAdlari.Ad(gun)} günleri çalışmıyor.");
-        if (!gununAraliklari.Any(m => m.BaslangicSaati <= basSaat && bitSaat <= m.BitisSaati))
+        var aralik = gununAraliklari.FirstOrDefault(m => m.BaslangicSaati <= basSaat && bitSaat <= m.BitisSaati);
+        if (aralik is null)
         {
             var araliklar = string.Join(", ", gununAraliklari.Select(m => $"{m.BaslangicSaati:HH\\:mm}–{m.BitisSaati:HH\\:mm}"));
             return IslemSonucu.Basarisiz(
                 $"{hekim.AdSoyad} {GunAdlari.Ad(gun)} günü sadece {araliklar} arası müsait. " +
                 $"{basSaat:HH\\:mm}–{bitSaat:HH\\:mm} ({hizmet.SureDakika} dk) bu aralıklardan birine tam sığmalı.");
         }
+
+        // Boş saat listesinde hangi saatler varsa yalnızca onlar alınabilir (UygunHekimleriGetirAsync ile aynı başlangıç ve adım).
+        // Formda düğmeler zaten böyle; REST API ve MCP'den 10:07 gibi bir saat gönderilirse çizelgede boşluk bırakır.
+        var ilkSaat = aralik.BaslangicSaati > calisma.AcilisSaati ? aralik.BaslangicSaati : calisma.AcilisSaati;
+        if ((basSaat - ilkSaat).TotalMinutes % AdimDakika != 0)
+            return IslemSonucu.Basarisiz(
+                $"Randevular {AdimDakika} dakikalık aralıklarla başlar ({ilkSaat:HH\\:mm}, {ilkSaat.AddMinutes(AdimDakika):HH\\:mm}, ...). " +
+                $"{basSaat:HH\\:mm} yerine listedeki boş saatlerden birini seçin.");
 
         // 5) ÖDEV 4.2 — ÇAKIŞMA KONTROLÜ
         // İki zaman aralığı [yeniBas, yeniBit) ve [mevcutBas, mevcutBit) ÇAKIŞIR ⇔
