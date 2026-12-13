@@ -59,8 +59,8 @@
                 <form asp-action="MusaitlikEkle" method="post" class="row g-2 align-items-end">
                     <input type="hidden" name="VeterinerId" value="@form.VeterinerId" />
                     <div class="col-sm-4">
-                        <label class="form-label small">Gün</label>
-                        <select name="Gun" class="form-select">
+                        <label class="form-label small" for="araGun">Gün</label>
+                        <select id="araGun" name="Gun" class="form-select">
                             @foreach (var g in GunAdlari.HaftaSirasi)
                             {
                                 <option value="@((int)g)">@GunAdlari.Ad(g)</option>
@@ -68,12 +68,12 @@
                         </select>
                     </div>
                     <div class="col-sm-3">
-                        <label class="form-label small">Başlangıç</label>
-                        <input type="time" name="BaslangicSaati" value="09:00" class="form-control" required />
+                        <label class="form-label small" for="araBaslangic">Başlangıç</label>
+                        <input type="time" id="araBaslangic" name="BaslangicSaati" value="09:00" class="form-control" required />
                     </div>
                     <div class="col-sm-3">
-                        <label class="form-label small">Bitiş</label>
-                        <input type="time" name="BitisSaati" value="17:00" class="form-control" required />
+                        <label class="form-label small" for="araBitis">Bitiş</label>
+                        <input type="time" id="araBitis" name="BitisSaati" value="17:00" class="form-control" required />
                     </div>
                     <div class="col-sm-2">
                         <button type="submit" class="btn btn-primary w-100">Ekle</button>

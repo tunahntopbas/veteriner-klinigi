@@ -43,8 +43,8 @@
                             @GunAdlari.Ad(Model.Saatler[i].Gun)
                             <input type="hidden" asp-for="Saatler[i].Gun" />
                         </td>
-                        <td data-etiket="Açılış"><input asp-for="Saatler[i].AcilisSaati" type="time" class="form-control" /></td>
-                        <td data-etiket="Kapanış"><input asp-for="Saatler[i].KapanisSaati" type="time" class="form-control" /></td>
+                        <td data-etiket="Açılış"><input asp-for="Saatler[i].AcilisSaati" type="time" class="form-control" aria-label="@GunAdlari.Ad(Model.Saatler[i].Gun) açılış" /></td>
+                        <td data-etiket="Kapanış"><input asp-for="Saatler[i].KapanisSaati" type="time" class="form-control" aria-label="@GunAdlari.Ad(Model.Saatler[i].Gun) kapanış" /></td>
                         <td data-etiket="Kapalı"><input asp-for="Saatler[i].Kapali" class="form-check-input" aria-label="@GunAdlari.Ad(Model.Saatler[i].Gun) kapalı" /></td>
                     </tr>
                 }
