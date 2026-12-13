@@ -295,17 +295,41 @@ for tur in ("Kedi", "Köpek"):
     mehmet.post("/EvcilHayvan/Ekle", {"Ad": "İkiz", "Tur": tur, "DogumTarihi": "2021-05-05"}, token_sayfa="/Profil")
 mehmet.istek("POST", "/Profil/AnahtarUret", form={"Ad": "uç test", "__RequestVerificationToken": mehmet.token("/Profil")})
 _, g, _ = mehmet.istek("GET", "/Profil"); ANAHTAR = (re.search(r"vk_[A-Za-z0-9_-]{20,}", g) or [""])[0]
-def mcp_arac(ad, arg):
-    istek = urllib.request.Request(B + "/mcp", method="POST", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ad, "arguments": arg}}).encode(),
-                                   headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + ANAHTAR})
-    with urllib.request.urlopen(istek) as c: t = c.read().decode()
+def mcp_istek(metot, param=None, anahtar=None):
+    """MCP ucuna JSON-RPC isteği; (HTTP kodu, result) döner. anahtar="" gönderilirse Authorization başlığı eklenmez."""
+    anahtar = ANAHTAR if anahtar is None else anahtar
+    bas = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+    if anahtar: bas["Authorization"] = "Bearer " + anahtar
+    govde = json.dumps({"jsonrpc": "2.0", "id": 1, "method": metot, "params": param or {}}).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(B + "/mcp", method="POST", data=govde, headers=bas)) as c: t = c.read().decode()
+    except urllib.error.HTTPError as h: return h.code, {}
     veri = [l[5:] for l in t.splitlines() if l.startswith("data:")]
-    return " ".join(x.get("text", "") for x in json.loads(veri[-1] if veri else t)["result"]["content"])
+    return 200, json.loads(veri[-1] if veri else t).get("result", {})
+def mcp_arac(ad, arg):
+    return " ".join(x.get("text", "") for x in mcp_istek("tools/call", {"name": ad, "arguments": arg})[1].get("content", []))
 once = sql_deger('select count(*) from "Randevular"')
 cevap = mcp_arac("randevu_olustur", {"hayvanAdi": "İkiz", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "15:00"})
 kontrol("H1 MCP: aynı adlı iki hayvan varsa türleriyle listeler, randevu açmaz", "Kedi" in cevap and "Köpek" in cevap and "tur" in cevap and sql_deger('select count(*) from "Randevular"') == once, cevap[:160])
 cevap = mcp_arac("randevu_olustur", {"hayvanAdi": "İkiz", "tur": "kedi", "hizmetId": 1, "veterinerId": 1, "tarih": PAZAR, "saat": "15:00"})
 kontrol("H2 MCP: tür verilince o hayvan seçilir (Pazar kapalı olduğu için randevu reddi gelir)", "oluşturulamadı" in cevap and sql_deger('select count(*) from "Randevular"') == once, cevap[:160])
+# ÖDEV 6: en az üç araç, biri yazan; uç korumalı; herkes yalnızca kendi verisini görür; kurallar REST API ile aynı
+_, r = mcp_istek("tools/list"); araclar = {a["name"]: a for a in r.get("tools", [])}
+yazan = [ad for ad, a in araclar.items() if not a.get("annotations", {}).get("readOnlyHint")]
+kontrol("H3 MCP: ödevdeki üç araç listede, veri yazan araç randevu_olustur", {"uygun_saatler", "asi_takvimi", "randevu_olustur"} <= set(araclar) and yazan == ["randevu_olustur"], f"{sorted(araclar)} yazan={yazan}")
+kodlar = mcp_istek("tools/list", anahtar="")[0], mcp_istek("tools/list", anahtar="vk_" + "x" * 43)[0]
+kontrol("H4 MCP: anahtarsız ve geçersiz anahtarlı istek -> 401", kodlar == (401, 401), str(kodlar))
+kendi, baskasi = mcp_arac("asi_takvimi", {"hayvanAdi": "Karabaş"}), mcp_arac("asi_takvimi", {"hayvanAdi": "Pamuk"})
+kontrol("H5 MCP: kendi hayvanının aşıları gelir, başkasınınki bulunamaz", "Karabaş" in kendi and "bulunamadı" not in kendi and "bulunamadı" in baskasi, f"{kendi[:60]} | {baskasi[:60]}")
+cevap = mcp_arac("uygun_saatler", {"hizmetId": 1, "tarih": GUN}); _, g, _ = mehmet.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
+kontrol("H6 MCP: uygun_saatler REST API ile aynı listeyi döner", json.loads(cevap[cevap.index("\n"):]) == json.loads(g), cevap[:80])
+talep = {"hayvanAdi": "Karabaş", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "16:00"}
+cevap = mcp_arac("randevu_olustur", talep); MR = (re.search(r"#(\d+)", cevap) or [None, ""])[1]
+kontrol("H7 MCP: randevu 'Bekliyor' durumunda oluşur", MR != "" and sql_deger(f'select "Durum" from "Randevular" where "Id" = {MR or 0}') == "0", cevap[:120])
+cevap = mcp_arac("randevu_olustur", talep); kontrol("H8 MCP: dolu saatte randevu açılmaz, çakışma nedeni yazılır", "oluşturulamadı" in cevap and "16:00" in cevap and "başka" in cevap, cevap[:120])
+if MR: sql(f'delete from "Randevular" where "Id" = {MR}')
+AID = sql_deger("""select max("Id") from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
+mehmet.post(f"/Profil/AnahtarIptal/{AID}"); k = mcp_istek("tools/list")[0]; kontrol("H9 MCP: iptal edilen anahtar -> 401", k == 401, str(k))
 sql('''delete from "EvcilHayvanlar" where "Ad" = 'İkiz' and "SahipId" = (select "Id" from "AspNetUsers" where "Email" = 'mehmet@ornek.com')''')
 sql("""delete from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
 
