@@ -321,6 +321,11 @@ kodlar = mcp_istek("tools/list", anahtar="")[0], mcp_istek("tools/list", anahtar
 kontrol("H4 MCP: anahtarsız ve geçersiz anahtarlı istek -> 401", kodlar == (401, 401), str(kodlar))
 kendi, baskasi = mcp_arac("asi_takvimi", {"hayvanAdi": "Karabaş"}), mcp_arac("asi_takvimi", {"hayvanAdi": "Pamuk"})
 kontrol("H5 MCP: kendi hayvanının aşıları gelir, başkasınınki bulunamaz", "Karabaş" in kendi and "bulunamadı" not in kendi and "bulunamadı" in baskasi, f"{kendi[:60]} | {baskasi[:60]}")
+for ad, gun in (("Uç Geciken", -10), ("Uç Sıradaki", 20)):
+    sql(f"""insert into "AsiKayitlari" ("EvcilHayvanId", "AsiAdi", "YapildigiTarih", "SonrakiDozTarihi") values (3, '{ad}', '{date.today() - timedelta(days=60)}', '{date.today() + timedelta(days=gun)}')""")
+ozet = mcp_arac("asi_takvimi", {"hayvanAdi": "Karabaş"}).split("Ayrıntı")[0]
+kontrol("H5b MCP: geciken aşı varken sıradaki aşı da söylenir", "Uç Geciken GECİKTİ" in ozet and "Bir sonraki aşı Uç Sıradaki" in ozet and "20 gün sonra" in ozet, ozet[:200])
+sql("""delete from "AsiKayitlari" where "AsiAdi" like 'Uç %'""")
 cevap = mcp_arac("uygun_saatler", {"hizmetId": 1, "tarih": GUN}); _, g, _ = mehmet.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
 kontrol("H6 MCP: uygun_saatler REST API ile aynı listeyi döner", json.loads(cevap[cevap.index("\n"):]) == json.loads(g), cevap[:80])
 talep = {"hayvanAdi": "Karabaş", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "16:00"}

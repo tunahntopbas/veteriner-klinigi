@@ -147,14 +147,27 @@ public class KlinikAraclari
                 cevaplar.Add(takvim.ToDto());
         }
 
-        var ozet = string.Join("\n", cevaplar.Select(c =>
-            c.Yaklasan.Count == 0
-                ? $"{c.HayvanAdi}: yaklaşan aşı yok."
-                : c.Yaklasan[0].KalanGun < 0
-                    ? $"{c.HayvanAdi}: {c.Yaklasan[0].AsiAdi} GECİKTİ — {c.Yaklasan[0].SonrakiDozTarihi:dd.MM.yyyy} tarihinde yapılmalıydı ({-c.Yaklasan[0].KalanGun} gün geçti)."
-                    : $"{c.HayvanAdi}: bir sonraki aşı {c.Yaklasan[0].AsiAdi}, {c.Yaklasan[0].SonrakiDozTarihi:dd.MM.yyyy} ({c.Yaklasan[0].KalanGun} gün sonra)."));
+        var ozet = string.Join("\n", cevaplar.Select(AsiOzeti));
 
         return ozet + "\n\nAyrıntı:\n" + JsonSerializer.Serialize(cevaplar, JsonAyar);
+    }
+
+    // "Bir sonraki aşısı ne zaman?" sorusunun tek cümlelik cevabı. Geciken aşı varken de sıradaki aşı söylenir;
+    // yalnızca gecikeni yazmak soruyu cevapsız bırakır.
+    private static string AsiOzeti(AsiTakvimiDto takvim)
+    {
+        var cumleler = takvim.Yaklasan.Where(a => a.KalanGun < 0)
+            .Select(a => $"{a.AsiAdi} GECİKTİ, {a.SonrakiDozTarihi:dd.MM.yyyy} tarihinde yapılmalıydı ({-a.KalanGun} gün geçti).")
+            .ToList();
+
+        var siradaki = takvim.Yaklasan.FirstOrDefault(a => a.KalanGun >= 0);   // liste tarihe göre sıralı
+        if (siradaki is not null)
+            cumleler.Add($"Bir sonraki aşı {siradaki.AsiAdi}, {siradaki.SonrakiDozTarihi:dd.MM.yyyy} " +
+                         (siradaki.KalanGun == 0 ? "(bugün)." : $"({siradaki.KalanGun} gün sonra)."));
+        if (cumleler.Count == 0)
+            cumleler.Add("Yaklaşan aşı yok.");
+
+        return $"{takvim.HayvanAdi}: {string.Join(" ", cumleler)}";
     }
 
     // ---------------------------------------------------------------
