@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 using VeterinerKlinigi.ViewModels;
@@ -32,7 +33,7 @@ public class ProfilController : Controller
         ViewData["Title"] = "Profil";
         var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
         ViewData["AdSoyad"] = kullanici?.AdSoyad;
-        ViewData["Roller"] = kullanici is null ? "" : string.Join(", ", await _kullaniciYoneticisi.GetRolesAsync(kullanici));
+        ViewData["Roller"] = kullanici is null ? "" : string.Join(", ", (await _kullaniciYoneticisi.GetRolesAsync(kullanici)).Select(r => r == Roller.Uye ? "Üye" : r));   // rol adı veritabanında "Uye"
         ViewData["McpAdresi"] = $"{Request.Scheme}://{Request.Host}/mcp";
         return View(await _anahtarlar.ListeleAsync(User.Bilgi().Id));
     }
