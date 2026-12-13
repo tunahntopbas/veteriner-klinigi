@@ -462,8 +462,8 @@ ve randevu oluşturabilir. Asistan **istemci**, bizim uygulamamız **sunucu**dur
 | `hayvanlarim` | okuma | – | Kullanıcının evcil hayvanları |
 | `randevularim` | okuma | – | Kullanıcının randevuları ve durumları |
 | `uygun_saatler` | okuma | `hizmetId`, `tarih` | O gün o hizmet için boş hekimler ve saatler |
-| `asi_takvimi` | okuma | `hayvanAdi` | Hayvanın geçmiş ve yaklaşan aşıları ("Pamuk'un sonraki aşısı ne zaman?") |
-| `randevu_olustur` | **yazma** | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `not` | "Bekliyor" durumunda randevu oluşturur |
+| `asi_takvimi` | okuma | `hayvanAdi` | Hayvanın geçmiş ve yaklaşan aşıları ("Pamuk'un sonraki aşısı ne zaman?"); geciken aşı varsa sıradakiyle birlikte söylenir |
+| `randevu_olustur` | **yazma** | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `tur` (isteğe bağlı, aynı adlı hayvanlar için), `not` (isteğe bağlı) | "Bekliyor" durumunda randevu oluşturur; uygun değilse nedenini yazar |
 
 Araçlar iş kuralını kendileri yazmaz: `randevu_olustur`, MVC formu ve `POST /api/randevular` ile **aynı**
 `RandevuServisi.OlusturAsync` metodunu çağırır. Bu yüzden çakışma kontrolü üç yolda da aynıdır; çakışma varsa asistan
@@ -559,6 +559,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | **Aktif hekim en az bir hizmet** vermeli | `VeterinerServisi.EkleAsync` / `GuncelleAsync` | Form hatası (hizmetsiz hekim randevu listelerinde hiç görünmezdi) |
   | Aşının yapıldığı tarih **doğum tarihinden önce** olamaz; doğum tarihi de ilk aşının ilerisine alınamaz | `AsiServisi.TarihKontrol`, `EvcilHayvanServisi.GuncelleAsync` | Form hatası, tarihle |
   | Randevu en fazla **180 gün sonrasına** alınabilir | `MusaitlikServisi.EnFazlaGunSonra` | Form tarih alanında `max`; REST API 400, MCP açıklama |
+  | Randevu yalnızca boş saat listesindeki **15 dakikalık adımlarda** başlar (10:07 olmaz) | `MusaitlikServisi.RandevuUygunMuAsync` | Formda yalnızca listedeki saatler; REST API 400, MCP açıklama |
 
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
@@ -629,7 +630,8 @@ uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 öğle arası, geçmiş tarih, uygun saatler, hekim ve hayvan API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
 raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma, hekimden hizmet çıkarma, müsaitlik silme ve klinik
 saatlerini daraltma kuralları, aşı kaydı yetkisi ve tarihleri, muayene geçmişi olan hayvan ve randevunun silinememesi,
-180 günlük randevu sınırı, silme onayında XSS ve MCP'de aynı adlı hayvan. Ek Python paketi gerekmez.
+180 günlük randevu sınırı, silme onayında XSS ve MCP (araç listesi, anahtarsız ve iptal edilmiş anahtarla 401, başkasının hayvanı,
+randevu oluşturma, çakışma nedeni). Ek Python paketi gerekmez.
 
 ```bash
 # 1. terminal
@@ -639,7 +641,7 @@ cd VeterinerKlinigi && dotnet run
 # 2. terminal (depo kök klasöründe)
 python3 tests/uc_durum_testleri.py
 ```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 90/90 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
+Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 98/98 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
 sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 
 ---
