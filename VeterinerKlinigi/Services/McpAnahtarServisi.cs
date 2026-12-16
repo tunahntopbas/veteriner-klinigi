@@ -91,8 +91,14 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
         if (anahtar is null)
             return null;
 
-        anahtar.SonKullanimZamani = DateTime.Now;
-        await _db.SaveChangesAsync();
+        // Asistan her araç çağrısında anahtarı gönderir; her istekte veritabanına yazmamak için
+        // "son kullanım" en fazla dakikada bir güncellenir (profilde dakika hassasiyetinde gösteriliyor).
+        var simdi = DateTime.Now;
+        if (anahtar.SonKullanimZamani is null || simdi - anahtar.SonKullanimZamani.Value >= TimeSpan.FromMinutes(1))
+        {
+            anahtar.SonKullanimZamani = simdi;
+            await _db.SaveChangesAsync();
+        }
         return anahtar.KullaniciId;
     }
 

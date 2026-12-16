@@ -24,7 +24,7 @@ Ortam değişkenleri (isteğe bağlı): VK_ADRES (varsayılan http://localhost:5
 import os
 import subprocess
 import json, re, sys, http.cookiejar, urllib.request, urllib.parse, urllib.error, html
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 B = os.environ.get("VK_ADRES", "http://localhost:5078")
 KONTEYNER = os.environ.get("VK_DB_KONTEYNER", "veteriner-postgres")
@@ -339,6 +339,11 @@ kontrol("H7 MCP: randevu 'Bekliyor' durumunda oluşur", MR != "" and sql_deger(f
 cevap = mcp_arac("randevu_olustur", talep); kontrol("H8 MCP: dolu saatte randevu açılmaz, çakışma nedeni yazılır", "oluşturulamadı" in cevap and "16:00" in cevap and "başka" in cevap, cevap[:120])
 if MR: sql(f'delete from "Randevular" where "Id" = {MR}')
 AID = sql_deger("""select max("Id") from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
+sql(f"""update "McpErisimAnahtarlari" set "SonKullanimZamani" = '{datetime.now() - timedelta(seconds=10)}' where "Id" = {AID}"""); yakin = sql_deger(f'select "SonKullanimZamani" from "McpErisimAnahtarlari" where "Id" = {AID}')
+mcp_istek("tools/list"); ayni = sql_deger(f'select "SonKullanimZamani" from "McpErisimAnahtarlari" where "Id" = {AID}') == yakin
+sql(f"""update "McpErisimAnahtarlari" set "SonKullanimZamani" = '{datetime.now() - timedelta(minutes=5)}' where "Id" = {AID}"""); eski = sql_deger(f'select "SonKullanimZamani" from "McpErisimAnahtarlari" where "Id" = {AID}')
+mcp_istek("tools/list"); guncel = sql_deger(f'select "SonKullanimZamani" from "McpErisimAnahtarlari" where "Id" = {AID}') > eski
+kontrol("H8b MCP: anahtarın son kullanım zamanı her istekte değil, dakikada en fazla bir kez yazılır", ayni and guncel, f"ayni={ayni} guncel={guncel}")
 mehmet.post(f"/Profil/AnahtarIptal/{AID}"); k = mcp_istek("tools/list")[0]; kontrol("H9 MCP: iptal edilen anahtar -> 401", k == 401, str(k))
 sql('''delete from "EvcilHayvanlar" where "Ad" = 'İkiz' and "SahipId" = (select "Id" from "AspNetUsers" where "Email" = 'mehmet@ornek.com')''')
 sql("""delete from "McpErisimAnahtarlari" where "Ad" = 'uç test'""")
