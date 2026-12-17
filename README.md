@@ -80,10 +80,10 @@ Tek bir klinik ("Pati Veteriner Kliniği") için tasarlanmıştır.
 | Kimlik | ASP.NET Core Identity (çerez tabanlı giriş, roller, parola hash'leme, hesap kilitleme) |
 | Arayüz | Razor View, Tag Helper, Partial View, Bootstrap 5, jQuery (AJAX), jQuery Validation |
 | REST API | `[ApiController]`, DTO (record), OpenAPI belgesi + **Scalar** arayüzü (`/scalar`) |
-| Yapay zekâ | **Model Context Protocol** — `ModelContextProtocol.AspNetCore` 2.4 (Streamable HTTP, `/mcp`) |
+| Yapay zekâ | **Model Context Protocol**: `ModelContextProtocol.AspNetCore` 2.4 (Streamable HTTP, `/mcp`) |
 
-**Mimari:** Tek proje, katmanlı yapı. `Controllers` (MVC) · `Controllers/Api` (REST) · `Mcp` (MCP araçları) →
-hepsi **aynı** `Services` katmanını çağırır → `Data/UygulamaDbContext` (EF Core) → PostgreSQL.
+**Mimari:** Tek proje, katmanlı yapı. `Controllers` (MVC), `Controllers/Api` (REST) ve `Mcp` (MCP araçları)
+hepsi **aynı** `Services` katmanını çağırır. Servisler `Data/UygulamaDbContext` (EF Core) üzerinden PostgreSQL'e erişir.
 İş kuralı (örneğin çakışma kontrolü) yalnızca serviste yazılıdır; bu yüzden MVC formu, REST API ve MCP aracı aynı kurala uyar.
 
 ```mermaid
@@ -388,7 +388,7 @@ GET /api/raporlar/hizmet-ozeti?baslangic=2026-01-01&bitis=2026-12-31
 > Ciro yalnızca **tamamlanan** randevuların ücretlerinin toplamıdır. `ortalamaUcret` randevuya kopyalanan ücretlerin ortalaması
 > (`Average` → SQL `AVG`), `farkliHayvanSayisi` aynı hayvanı bir kez sayar (`Select(...).Distinct().Count()` → `COUNT(DISTINCT ...)`).
 
-**Randevu oluşturma — başarılı**
+**Randevu oluşturma: başarılı**
 
 ```http
 POST /api/randevular
@@ -408,7 +408,7 @@ Location: /api/randevular/6
 }
 ```
 
-**Randevu oluşturma — çakışma (sistem uyarır)**
+**Randevu oluşturma: çakışma (sistem uyarır)**
 
 ```http
 POST /api/randevular
@@ -419,13 +419,13 @@ POST /api/randevular
 { "hata": "Elif Kaya 24.11.2026 14:00–14:30 arası başka bir randevuda (Genel Muayene). Seçtiğiniz 14:15–14:45 aralığı bununla çakışıyor." }
 ```
 
-**Randevu oluşturma — CSRF token'ı yok**
+**Randevu oluşturma: CSRF token'ı yok**
 
 Uç oturum çereziyle çalıştığı için MVC formları gibi CSRF token'ı ister (`[ValidateAntiForgeryToken]`).
 `RequestVerificationToken` başlığı gönderilmezse veya yanlışsa `400 Bad Request` döner. Scalar arayüzünden
 denerken değeri, giriş yapılmış herhangi bir sayfanın kaynağındaki `__RequestVerificationToken` alanından kopyalayın.
 
-**Randevu oluşturma — eksik alan (otomatik model doğrulaması)**
+**Randevu oluşturma: eksik alan (otomatik model doğrulaması)**
 
 ```json
 400 Bad Request
@@ -472,12 +472,12 @@ nedenini Türkçe olarak alır ve kullanıcıya iletir.
 ### 7.2 Yetkilendirme
 
 MCP ucu herkese açık değildir:
-1. Kullanıcı siteye giriş yapar → **Profil** sayfasından bir **MCP erişim anahtarı** üretir (`vk_...`). Anahtar yalnızca bir kez gösterilir;
+1. Kullanıcı siteye giriş yapar, **Profil** sayfasından bir **MCP erişim anahtarı** üretir (`vk_...`). Anahtar yalnızca bir kez gösterilir;
    veritabanında yalnızca **SHA-256 özeti** saklanır. Anahtar istenince iptal edilebilir.
 2. Asistan her istekte `Authorization: Bearer vk_...` başlığını gönderir.
 3. `McpAnahtarKimlikDogrulama` anahtarı doğrular ve isteği **anahtarın sahibi** olarak çalıştırır.
 4. Araçlar yalnızca o kullanıcının verisini görür. Başka birinin hayvanının adı verilirse "bulunamadı" döner.
-5. Anahtarsız istek → `401 Unauthorized`.
+5. Anahtarsız istek `401 Unauthorized` alır.
 
 ### 7.3 Bağlanma
 
@@ -669,7 +669,7 @@ veteriner-klinigi/
 ├── .vscode/mcp.json            VS Code MCP istemci ayarı
 ├── tests/uc_durum_testleri.py  uç durum testleri (çalışan uygulamaya karşı)
 ├── docs/
-│   ├── GELISTIRME_NOTLARI.md   ödev maddesi → dosya kontrol listesi, sunum soru-cevap
+│   ├── GELISTIRME_NOTLARI.md   ödev maddesi ve dosya kontrol listesi, sunum soru-cevap
 │   ├── veritabani-olusturma.sql
 │   └── ekran-goruntuleri/
 └── VeterinerKlinigi/
