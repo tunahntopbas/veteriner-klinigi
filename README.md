@@ -65,8 +65,7 @@ Tek bir klinik ("Pati Veteriner Kliniği") için tasarlanmıştır.
   (bkz. [Bölüm 7](#7-mcp-sunucusu-yapay-zekâ-entegrasyonu)). Örneğin asistana *"Lokum'un bir sonraki aşısı ne zaman?"*
   ya da *"Yarın sabah Lokum için genel muayene randevusu al"* denebilir.
 
-> Ödev maddelerinin kodda **tam olarak nerede** karşılandığı (dosya + satır) [docs/GELISTIRME_NOTLARI.md](docs/GELISTIRME_NOTLARI.md)
-> dosyasındaki kontrol listesindedir. Kod içinde de her madde `// ÖDEV 4.2 — ...` biçiminde yorumla işaretlidir.
+> Ödev maddelerinin kodda karşılandığı yerler, kod içinde `// ÖDEV 4.2 — ...` biçiminde yorumla işaretlidir.
 
 ---
 
@@ -542,7 +541,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
 
 - **XSS:** Razor `@` ile yazılan her değer HTML olarak kodlanır; API'den gelen veriyi sayfaya basan JavaScript `guvenli()` ile kodlar.
   Bir değer `onsubmit="return confirm('…')"` gibi bir JavaScript dizesinin içine yazılıyorsa HTML kodlaması yetmez (tarayıcı `&#x27;`'i
-  tırnağa geri çevirir), bu yüzden orada `JavaScriptEncoder.Default.Encode(...)` kullanılır (aşı ve uzmanlık silme onayları, test F8b).
+  tırnağa geri çevirir), bu yüzden orada `JavaScriptEncoder.Default.Encode(...)` kullanılır (aşı ve uzmanlık silme onayları).
 
 - **İş kuralları (servis katmanında; MVC, REST API ve MCP aynı kuralı kullanır):**
 
@@ -607,40 +606,6 @@ dotnet run
 ```
 Tarayıcıda **http://localhost:5078** · REST API arayüzü **http://localhost:5078/scalar** · MCP ucu **http://localhost:5078/mcp**
 
-### Sunum sabahı: örnek veriyi bugüne taşıma
-
-Örnek randevular veritabanının ilk oluşturulduğu güne göre eklenir; haftalar sonra ana sayfa ve paneller boş görünür.
-**Sunum sabahı** uygulamayı bir kez şu bayrakla başlatın:
-```bash
-cd VeterinerKlinigi
-dotnet run -- --demo-yenile
-```
-Örnek randevular, aşılar ve muayene notları **bugüne göre** yeniden yazılır: bugün 5 randevu (onaylı ve bekleyen),
-yakın geçmişte tamamlanmış randevular ve muayene notları (ciro ve rapor dolu), birer reddedilmiş ve iptal edilmiş randevu,
-ileriki günlerde randevular, Kont'ta 1 gecikmiş aşı. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları **kalır**;
-**tüm randevular** silinip yeniden oluşturulur. Konsolda `demo-yenile: ... yeniden yazıldı` satırı görünür,
-uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
-
-### Uç durum testleri
-
-`tests/uc_durum_testleri.py`, çalışan uygulamaya gerçek istekler göndererek iş kurallarını dener: çakışan randevu, kapalı gün,
-öğle arası, geçmiş tarih, uygun saatler, hekim ve hayvan API'lerinin yanıtları (uzmanlık filtresi, 400/404), başkasının hayvanı/randevusu (404), onay → tamamlama → muayene notu sırası, yetkisiz istekler (401/403),
-raporlar ve sayfalama, CSRF token'ı, zorunlu red nedeni, hekimi pasif yapma, hekimden hizmet çıkarma, müsaitlik silme ve klinik
-saatlerini daraltma kuralları, aşı kaydı yetkisi ve tarihleri, muayene geçmişi olan hayvan ve randevunun silinememesi,
-180 günlük randevu sınırı, silme onayında XSS ve MCP (araç listesi, anahtarsız ve iptal edilmiş anahtarla 401, başkasının hayvanı,
-randevu oluşturma, çakışma nedeni). Ek Python paketi gerekmez.
-
-```bash
-# 1. terminal
-cd VeterinerKlinigi && dotnet run
-```
-```bash
-# 2. terminal (depo kök klasöründe)
-python3 tests/uc_durum_testleri.py
-```
-Her test `GEÇTİ` / `KALDI` olarak yazılır, sonda `TOPLAM: 101/101 geçti` görünür. Testler kendi randevularını yaklaşık 5 hafta
-sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
-
 ---
 
 ## 10. Demo Hesapları
@@ -667,9 +632,7 @@ veteriner-klinigi/
 ├── docker-compose.yml          PostgreSQL konteyneri
 ├── .env.example                örnek ortam değişkenleri (.env git'e girmez)
 ├── .vscode/mcp.json            VS Code MCP istemci ayarı
-├── tests/uc_durum_testleri.py  uç durum testleri (çalışan uygulamaya karşı)
 ├── docs/
-│   ├── GELISTIRME_NOTLARI.md   ödev maddesi ve dosya kontrol listesi, sunum soru-cevap
 │   ├── veritabani-olusturma.sql
 │   └── ekran-goruntuleri/
 └── VeterinerKlinigi/
