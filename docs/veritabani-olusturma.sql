@@ -284,3 +284,11 @@ VALUES ('20261206204958_AsiKaydiEkleyen', '10.0.15');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "EvcilHayvanlar" DROP COLUMN "FotografDosyaAdi";
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261217193625_FotografKaldirildi', '10.0.15');
+
+COMMIT;
+

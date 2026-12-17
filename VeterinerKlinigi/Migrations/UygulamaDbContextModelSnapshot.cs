@@ -269,10 +269,6 @@ namespace VeterinerKlinigi.Migrations
                     b.Property<DateOnly>("DogumTarihi")
                         .HasColumnType("date");
 
-                    b.Property<string>("FotografDosyaAdi")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("Irk")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");

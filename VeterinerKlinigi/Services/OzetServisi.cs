@@ -26,7 +26,7 @@ public interface IOzetServisi
 public record YaklasanAsi(int HayvanId, string HayvanAdi, string AsiAdi, DateOnly Tarih, int KalanGun);
 
 /// <summary>Hayvan şeridindeki bir hayvan: fotoğraf var mı, sıradaki aşısına kaç gün var.</summary>
-public record HayvanOzeti(int Id, string Ad, string Tur, bool FotografVar, int? SiradakiAsiyaKalanGun);
+public record HayvanOzeti(int Id, string Ad, string Tur, int? SiradakiAsiyaKalanGun);
 
 public record UyeOzeti(
     Randevu? SiradakiRandevu,          // bugünden sonraki ilk bekleyen/onaylı randevu
@@ -107,7 +107,7 @@ public class OzetServisi : IOzetServisi
             var siradaki = AsiServisi.BekleyenDozlar(h.AsiKayitlari)
                 .Select(a => (int?)(a.SonrakiDozTarihi!.Value.DayNumber - bugun.DayNumber))
                 .Min();
-            return new HayvanOzeti(h.Id, h.Ad, h.Tur, h.FotografDosyaAdi is not null, siradaki);
+            return new HayvanOzeti(h.Id, h.Ad, h.Tur, siradaki);
         }).ToList();
 
         // Son muayene notu: notu yazılmış en son randevu

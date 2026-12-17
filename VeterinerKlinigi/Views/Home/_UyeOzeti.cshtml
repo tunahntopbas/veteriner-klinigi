@@ -136,14 +136,7 @@
                             <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@h.Id"
                                title="@(h.SiradakiAsiyaKalanGun is null ? "Planlı aşı yok" : gecikti ? "Aşısı gecikti" : $"Sıradaki aşıya {h.SiradakiAsiyaKalanGun} gün")">
                                 <span class="serit-avatar @(gecikti ? "gecikti" : yakin ? "yakin" : "")">
-                                    @if (h.FotografVar)
-                                    {
-                                        <img src="@Url.Action("Fotograf", "EvcilHayvan", new { id = h.Id })" alt="" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        @h.Ad[..1]
-                                    }
+                                    @h.Ad[..1]
                                 </span>
                                 <span class="serit-ad">@h.Ad</span>
                                 <span class="serit-bilgi @(gecikti ? "gecikti" : "")">@(h.SiradakiAsiyaKalanGun is null ? h.Tur : gecikti ? "aşı gecikti" : $"aşı {h.SiradakiAsiyaKalanGun} gün")</span>

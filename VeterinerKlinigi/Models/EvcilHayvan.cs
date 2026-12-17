@@ -7,11 +7,7 @@ namespace VeterinerKlinigi.Models;
 /// Sahibin kaydettiği evcil hayvan.
 ///
 /// ÖDEV 3.1 — Sahip birden fazla hayvan kaydedebilir (SahipId ile Kullanici'ya bağlı).
-/// ÖDEV 3.2 — Tür, ırk, doğum tarihi, kilo ve isteğe bağlı fotoğraf.
-///
-/// FOTOĞRAF NEREDE? Dosyanın kendisi diskte, wwwroot DIŞINDA
-/// (Yuklemeler/hayvanlar/ klasörü). Veritabanında sadece dosya ADI tutulur.
-/// Ayrıntı: Services/FotografServisi.cs
+/// ÖDEV 3.2 — Tür, ırk, doğum tarihi ve kilo. (Ödevde isteğe bağlı olan fotoğraf 17.12'de kaldırıldı.)
 /// </summary>
 public class EvcilHayvan
 {
@@ -39,10 +35,6 @@ public class EvcilHayvan
     // kg cinsinden, isteğe bağlı. numeric(6,2) → 9999,99 kg'a kadar.
     [Column(TypeName = "numeric(6,2)")]
     public decimal? Kilo { get; set; }
-
-    // Diskteki dosyanın GUID'li adı ("3f2a...b1.jpg"). Fotoğraf yoksa null.
-    [StringLength(100)]
-    public string? FotografDosyaAdi { get; set; }
 
     public DateTime KayitZamani { get; set; }
 

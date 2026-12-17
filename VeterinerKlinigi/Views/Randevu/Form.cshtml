@@ -57,14 +57,7 @@
                         <label class="secim-karti">
                             <input type="radio" asp-for="EvcilHayvanId" value="@h.Id" data-ad="@h.Ad" />
                             <span class="secim-avatar">
-                                @if (h.FotografDosyaAdi is not null)
-                                {
-                                    <img src="@Url.Action("Fotograf", "EvcilHayvan", new { id = h.Id })" alt="" loading="lazy" />
-                                }
-                                else
-                                {
-                                    @h.Ad[..1]
-                                }
+                                @h.Ad[..1]
                             </span>
                             <span class="secim-metin"><strong>@h.Ad</strong><small>@h.Tur</small></span>
                         </label>

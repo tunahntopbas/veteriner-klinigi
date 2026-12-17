@@ -5,8 +5,8 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Evcil hayvan CRUD işlemleri + fotoğraf.
-/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder; tür, ırk, doğum tarihi, kilo, fotoğraf.
+/// Evcil hayvan CRUD işlemleri.
+/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder; tür, ırk, doğum tarihi, kilo.
 /// ÖDEV Beklenen-CRUD — Evcil Hayvan için tam CRUD.
 /// ÖDEV Beklenen-Authorization — Her metot KullaniciBilgisi alır; sorgular
 ///   YetkiSorgulari.ErisilebilirHayvanlar ile filtrelenir (başkasının hayvanı → null → 404).
@@ -16,20 +16,18 @@ public interface IEvcilHayvanServisi
     Task<List<EvcilHayvan>> ListeleAsync(KullaniciBilgisi kb);
     Task<EvcilHayvan?> GetirAsync(int id, KullaniciBilgisi kb);
     Task<List<EvcilHayvan>> AdIleBulAsync(string ad, KullaniciBilgisi kb);
-    Task<IslemSonucu<EvcilHayvan>> EkleAsync(EvcilHayvan hayvan, IFormFile? fotograf, KullaniciBilgisi kb);
-    Task<IslemSonucu> GuncelleAsync(int id, EvcilHayvan bilgiler, IFormFile? yeniFotograf, bool fotografiKaldir, KullaniciBilgisi kb);
+    Task<IslemSonucu<EvcilHayvan>> EkleAsync(EvcilHayvan hayvan, KullaniciBilgisi kb);
+    Task<IslemSonucu> GuncelleAsync(int id, EvcilHayvan bilgiler, KullaniciBilgisi kb);
     Task<IslemSonucu> SilAsync(int id, KullaniciBilgisi kb);
 }
 
 public class EvcilHayvanServisi : IEvcilHayvanServisi
 {
     private readonly UygulamaDbContext _db;
-    private readonly IFotografServisi _fotograflar;
 
-    public EvcilHayvanServisi(UygulamaDbContext db, IFotografServisi fotograflar)
+    public EvcilHayvanServisi(UygulamaDbContext db)
     {
         _db = db;
-        _fotograflar = fotograflar;
     }
 
     public async Task<List<EvcilHayvan>> ListeleAsync(KullaniciBilgisi kb) =>
@@ -59,7 +57,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
             .AsNoTracking()
             .ToListAsync();
 
-    public async Task<IslemSonucu<EvcilHayvan>> EkleAsync(EvcilHayvan hayvan, IFormFile? fotograf, KullaniciBilgisi kb)
+    public async Task<IslemSonucu<EvcilHayvan>> EkleAsync(EvcilHayvan hayvan, KullaniciBilgisi kb)
     {
         var tarihHatasi = DogumTarihiKontrol(hayvan.DogumTarihi);
         if (tarihHatasi is not null)
@@ -69,21 +67,12 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         hayvan.SahipId = kb.Id;
         hayvan.KayitZamani = DateTime.Now;
 
-        if (fotograf is not null)
-        {
-            var foto = await _fotograflar.KaydetAsync(fotograf);
-            if (!foto.Basarili)
-                return IslemSonucu<EvcilHayvan>.Basarisiz(foto.Hata!);
-            hayvan.FotografDosyaAdi = foto.Veri;
-        }
-
         _db.EvcilHayvanlar.Add(hayvan);
         await _db.SaveChangesAsync();
         return IslemSonucu<EvcilHayvan>.Tamam(hayvan);
     }
 
-    public async Task<IslemSonucu> GuncelleAsync(int id, EvcilHayvan bilgiler, IFormFile? yeniFotograf,
-        bool fotografiKaldir, KullaniciBilgisi kb)
+    public async Task<IslemSonucu> GuncelleAsync(int id, EvcilHayvan bilgiler, KullaniciBilgisi kb)
     {
         // Düzenleme: sadece sahibi veya Admin (veteriner görebilir ama düzenleyemez).
         var hayvan = await _db.EvcilHayvanlar
@@ -108,20 +97,6 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         hayvan.DogumTarihi = bilgiler.DogumTarihi;
         hayvan.Kilo = bilgiler.Kilo;
 
-        if (yeniFotograf is not null)
-        {
-            var foto = await _fotograflar.KaydetAsync(yeniFotograf);
-            if (!foto.Basarili)
-                return IslemSonucu.Basarisiz(foto.Hata!);
-            _fotograflar.Sil(hayvan.FotografDosyaAdi);   // eski dosya diskten silinir
-            hayvan.FotografDosyaAdi = foto.Veri;
-        }
-        else if (fotografiKaldir)
-        {
-            _fotograflar.Sil(hayvan.FotografDosyaAdi);
-            hayvan.FotografDosyaAdi = null;
-        }
-
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();
     }
@@ -145,7 +120,6 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (muayeneGecmisiVar)
             return IslemSonucu.Basarisiz("Bu hayvanın muayene geçmişi (tamamlanmış randevusu) var. Klinik kayıtları ve raporlar bozulmasın diye silinemez.");
 
-        _fotograflar.Sil(hayvan.FotografDosyaAdi);
         // Aşı kayıtları ve reddedilmiş/iptal edilmiş randevular cascade ile birlikte silinir (DbContext'teki ayar).
         _db.EvcilHayvanlar.Remove(hayvan);
         await _db.SaveChangesAsync();

@@ -9,7 +9,7 @@ namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
 /// Evcil hayvanlar.
-/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder (tür, ırk, doğum tarihi, kilo, fotoğraf).
+/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder (tür, ırk, doğum tarihi, kilo).
 /// ÖDEV Beklenen-CRUD — Listele · Detay · Ekle · Duzenle · Sil.
 /// ÖDEV Beklenen-Authorization — /EvcilHayvan/Detay/6 gibi başkasının hayvanının id'si
 ///   yazılırsa servis null döner → 404. (Kontrol: Services/YetkiSorgulari.cs)
@@ -21,12 +21,10 @@ namespace VeterinerKlinigi.Controllers;
 public class EvcilHayvanController : Controller
 {
     private readonly IEvcilHayvanServisi _hayvanlar;
-    private readonly IFotografServisi _fotograflar;
 
-    public EvcilHayvanController(IEvcilHayvanServisi hayvanlar, IFotografServisi fotograflar)
+    public EvcilHayvanController(IEvcilHayvanServisi hayvanlar)
     {
         _hayvanlar = hayvanlar;
-        _fotograflar = fotograflar;
     }
 
     // GET /EvcilHayvan
@@ -46,18 +44,6 @@ public class EvcilHayvanController : Controller
         return View(hayvan);
     }
 
-    // GET /EvcilHayvan/Fotograf/1
-    // FOTOĞRAF NASIL GÖSTERİLİYOR? <img src="/EvcilHayvan/Fotograf/1"> → bu action.
-    // Önce yetki (servis sorgusu), sonra diskteki dosya PhysicalFile ile akıtılır.
-    public async Task<IActionResult> Fotograf(int id)
-    {
-        var hayvan = await _hayvanlar.GetirAsync(id, User.Bilgi());
-        var yol = _fotograflar.TamYol(hayvan?.FotografDosyaAdi);
-        if (hayvan is null || yol is null || !System.IO.File.Exists(yol))
-            return NotFound();
-        return PhysicalFile(yol, _fotograflar.IcerikTuru(hayvan.FotografDosyaAdi!));
-    }
-
     // GET /EvcilHayvan/Ekle
     [HttpGet]
     [Authorize(Roles = Roller.Uye)]
@@ -67,18 +53,17 @@ public class EvcilHayvanController : Controller
         return View("Form", new EvcilHayvanVM());
     }
 
-    // POST /EvcilHayvan/Ekle (multipart/form-data: fotoğraf dosyası da gelir)
+    // POST /EvcilHayvan/Ekle
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = Roller.Uye)]
-    [RequestSizeLimit(3 * 1024 * 1024)]   // istek gövdesi en fazla 3 MB (fotoğraf sınırı 2 MB + form)
     public async Task<IActionResult> Ekle(EvcilHayvanVM girdi)
     {
         ViewData["Title"] = "Yeni Hayvan";
         if (!ModelState.IsValid)
             return View("Form", girdi);
 
-        var sonuc = await _hayvanlar.EkleAsync(VmdenEntity(girdi), girdi.Fotograf, User.Bilgi());
+        var sonuc = await _hayvanlar.EkleAsync(VmdenEntity(girdi), User.Bilgi());
         if (!sonuc.Basarili)
         {
             ModelState.AddModelError(string.Empty, sonuc.Hata!);
@@ -100,22 +85,20 @@ public class EvcilHayvanController : Controller
         ViewData["Title"] = $"{h.Ad} — Düzenle";
         return View("Form", new EvcilHayvanVM
         {
-            Id = h.Id, Ad = h.Ad, Tur = h.Tur, Irk = h.Irk, DogumTarihi = h.DogumTarihi, Kilo = h.Kilo,
-            FotografVar = h.FotografDosyaAdi is not null
+            Id = h.Id, Ad = h.Ad, Tur = h.Tur, Irk = h.Irk, DogumTarihi = h.DogumTarihi, Kilo = h.Kilo
         });
     }
 
     // POST /EvcilHayvan/Duzenle/1
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [RequestSizeLimit(3 * 1024 * 1024)]
     public async Task<IActionResult> Duzenle(int id, EvcilHayvanVM girdi)
     {
         ViewData["Title"] = "Düzenle";
         if (!ModelState.IsValid)
             return View("Form", girdi);
 
-        var sonuc = await _hayvanlar.GuncelleAsync(id, VmdenEntity(girdi), girdi.Fotograf, girdi.FotografiKaldir, User.Bilgi());
+        var sonuc = await _hayvanlar.GuncelleAsync(id, VmdenEntity(girdi), User.Bilgi());
         if (sonuc.Bulunamadi)
             return NotFound();
         if (!sonuc.Basarili)

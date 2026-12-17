@@ -1,8 +1,7 @@
 @*
     PARTIAL VIEW — evcil hayvan kartı (Views/EvcilHayvan/Index.cshtml).
     Veriyi kendisi getirmez; çağıran ne verirse onu gösterir.
-    - Fotoğraf <img src="/EvcilHayvan/Fotograf/{id}"> ile YETKİ KONTROLLÜ action'dan gelir (wwwroot'tan değil).
-    - Fotoğraf yoksa hayvanın adının baş harfi gösterilir (emoji yerine; her platformda aynı görünür).
+    - Görsel yerine hayvanın adının baş harfi gösterilir (emoji yerine; her platformda aynı görünür).
     - "Sıradaki aşı": AsiKayitlari yüklendiyse (EvcilHayvanServisi.ListeleAsync yükler) en yakın sonraki doz.
     - Kartın tamamı tıklanır: başlıktaki bağlantı Bootstrap'in "stretched-link" sınıfıyla kartı kaplar.
 *@
@@ -23,14 +22,7 @@
 <article class="hayvan-kart">
     @* view-transition-name: detay sayfasındaki büyük görselle aynı ad → tıklayınca kart detaya "dönüşür" (site.css §13) *@
     <div class="hayvan-gorsel" style="view-transition-name: hayvan-gorsel-@Model.Id">
-        @if (Model.FotografDosyaAdi is not null)
-        {
-            <img src="@Url.Action("Fotograf", "EvcilHayvan", new { area = "", id = Model.Id })" alt="@Model.Ad fotoğrafı" loading="lazy" />
-        }
-        else
-        {
-            <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
-        }
+        <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
     </div>
     <div class="hayvan-govde">
         <h2 class="hayvan-ad" style="view-transition-name: hayvan-ad-@Model.Id">

@@ -41,16 +41,6 @@ public class EvcilHayvanVM
     [Display(Name = "Kilo (kg)")]
     public decimal? Kilo { get; set; }
 
-    // Dosya yükleme: form enctype="multipart/form-data" olmalı.
-    [Display(Name = "Fotoğraf (isteğe bağlı, JPG/PNG, en fazla 2 MB)")]
-    public IFormFile? Fotograf { get; set; }
-
-    [Display(Name = "Mevcut fotoğrafı kaldır")]
-    public bool FotografiKaldir { get; set; }
-
-    // Düzenlemede mevcut fotoğrafı göstermek için (formdan güvenilir veri olarak okunmaz).
-    public bool FotografVar { get; set; }
-
     // Tür seçenekleri (açılır liste)
     public static readonly string[] Turler = ["Kedi", "Köpek", "Kuş", "Tavşan", "Hamster", "Sürüngen", "Diğer"];
 }

@@ -107,9 +107,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 //   AddScoped    → her HTTP isteği için BİR nesne. DbContext scoped olduğu için onu
 //                  kullanan servisler de scoped olmalı (Singleton bir servis scoped
 //                  DbContext'i tutarsa istekler arası veri karışır → hata).
-//   AddSingleton → uygulama boyunca TEK nesne. FotografServisi durum tutmaz, sadece
-//                  klasör yolunu bilir → tek nesne yeterli.
-builder.Services.AddSingleton<IFotografServisi, FotografServisi>();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
 builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
 builder.Services.AddScoped<IUzmanlikServisi, UzmanlikServisi>();

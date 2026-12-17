@@ -23,14 +23,7 @@
 @* ---- Üst kısım: kimlik ---- *@
 <section class="hayvan-ust">
     <div class="hayvan-gorsel buyuk" style="view-transition-name: hayvan-gorsel-@Model.Id">
-        @if (Model.FotografDosyaAdi is not null)
-        {
-            <img src="@Url.Action("Fotograf", "EvcilHayvan", new { id = Model.Id })" alt="@Model.Ad fotoğrafı" />
-        }
-        else
-        {
-            <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
-        }
+        <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
     </div>
     <div class="hayvan-kimlik">
         <h1 style="view-transition-name: hayvan-ad-@Model.Id">@Model.Ad</h1>

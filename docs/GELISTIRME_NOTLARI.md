@@ -34,7 +34,7 @@ Durum: ✅ tamam · 🔁 süreç içinde elle yapılacak iş
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
 | 3.1 | Sahipler üye olur, birden fazla hayvan kaydeder | ✅ | Kayıt `Controllers/HesapController.cs` · `Models/Kullanici.cs:22` (1 → çok) · `Models/EvcilHayvan.cs` (`SahipId`) |
-| 3.2 | Tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf | ✅ | `Models/EvcilHayvan.cs` · `ViewModels/UyeVM.cs` (`EvcilHayvanVM.Fotograf : IFormFile`) · `Services/FotografServisi.cs` · `Controllers/EvcilHayvanController.cs` |
+| 3.2 | Tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf | ✅ (fotoğraf hariç) | `Models/EvcilHayvan.cs` · `ViewModels/UyeVM.cs` · `Controllers/EvcilHayvanController.cs`. Fotoğraf ödevde isteğe bağlıydı; 17.12'de kapsam dışı bırakıldı ve kaldırıldı (bkz. adım 50). |
 | 3.3 | Aşı kayıtları (ad, yapıldığı tarih, sonraki doz) | ✅ | `Models/AsiKaydi.cs` · `Services/AsiServisi.cs` · `Controllers/AsiKaydiController.cs` · `Views/AsiKaydi/Form.cshtml` |
 | 3.4 | Tamamlanan randevuya hekim muayene notu | ✅ | `Models/MuayeneNotu.cs` (RandevuId unique → 1:0..1) · `Services/RandevuServisi.cs:274` (yalnız kendi hekimi, yalnız Tamamlandi) · `Areas/Hekim/Controllers/RandevuController.cs` · `Areas/Hekim/Views/Randevu/MuayeneNotu.cshtml` |
 
@@ -53,16 +53,16 @@ Durum: ✅ tamam · 🔁 süreç içinde elle yapılacak iş
 |---|---|---|---|
 | 5.1 | REST API ile veritabanı iletişimi | ✅ | `Controllers/Api/*.cs` (5 controller). Okuma + yazma (`POST /api/randevular`). Site içi tüketim: `Views/Home/Index.cshtml` (ana sayfadaki canlı boş saatler), `Views/Home/Hekimler.cshtml:22`, `Views/Randevu/Form.cshtml:194`, `Views/EvcilHayvan/Detay.cshtml:145`, `Areas/Admin/Views/Rapor/Index.cshtml:122` |
 | 5.2 | API'de LINQ ile filtreleme — **4 örneğin dördü de var** (+ hekime göre rapor, `RaporServisi.HekimOzetiAsync`) | ✅ | Tüm hekimler + uzmanlık filtresi `VeterinerlerApiController.cs:42` · Tarih+hizmet için uygun hekimler `VeterinerlerApiController.cs:75` → `MusaitlikServisi.cs:161` · Aşı geçmişi/yaklaşan `EvcilHayvanlarApiController` → `AsiServisi.cs:75` · Hizmete göre sayı + ciro (GroupBy) `RaporlarApiController` → `Services/RaporServisi.cs` |
-| 5.3 | Entity yerine DTO; doğru durum kodları | ✅ | `Dtos/ApiDtolari.cs:6`, `Dtos/DtoDonusturucu.cs` · 200/201 `RandevularApiController.cs:84` (`CreatedAtAction`) · 400 `:79` · 404 `:52` · 401/403 `Program.cs:82` · Belgeleme `/scalar` (`Program.cs:189-190`) |
+| 5.3 | Entity yerine DTO; doğru durum kodları | ✅ | `Dtos/ApiDtolari.cs:6`, `Dtos/DtoDonusturucu.cs` · 200/201 `RandevularApiController.cs:84` (`CreatedAtAction`) · 400 `:79` · 404 `:52` · 401/403 `Program.cs:82` · Belgeleme `/scalar` (`Program.cs:186-187`) |
 
 ### 6. MCP
 
 | Madde | İster | Durum | Nerede |
 |---|---|---|---|
-| 6.1 | AI asistanının çağırabileceği MCP sunucusu | ✅ | `Program.cs:126-146` (kayıt), `Program.cs:196` (`MapMcp("/mcp")`) · `Mcp/KlinikAraclari.cs` |
+| 6.1 | AI asistanının çağırabileceği MCP sunucusu | ✅ | `Program.cs:123-143` (kayıt), `Program.cs:193` (`MapMcp("/mcp")`) · `Mcp/KlinikAraclari.cs` |
 | 6.2 | En az 3 araç, en az biri yazan | ✅ | 6 araç: `hizmetler`, `hayvanlarim`, `randevularim`, `uygun_saatler` (`KlinikAraclari.cs:100`), `asi_takvimi` (`:131`), **`randevu_olustur`** (`:177`, yazan; çakışmada nedeni döner) |
 | 6.3 | MCP, MVC ve REST aynı servis katmanı | ✅ | `randevu_olustur` → `RandevuServisi.OlusturAsync` (`KlinikAraclari.cs:213`) = `RandevuController` = `RandevularApiController`. `uygun_saatler` = `/api/veterinerler/uygun` = randevu formu → `MusaitlikServisi.UygunHekimleriGetirAsync`. `asi_takvimi` = `/api/evcil-hayvanlar/{id}/asilar` → `AsiServisi.AsiTakvimiAsync` |
-| 6.4 | MCP ucu yetkilendirmeli; yalnız ilgili kullanıcının verisi | ✅ | Bearer anahtar: `Mcp/McpAnahtarKimlikDogrulama.cs` · `Services/McpAnahtarServisi.cs` (yalnız SHA-256 özet saklanır) · `Models/McpErisimAnahtari.cs` · politika `Program.cs:134` · anahtar üretme `Controllers/ProfilController.cs` · veri süzme `KlinikAraclari.cs:22` (`KullaniciBilgisi` → servis) |
+| 6.4 | MCP ucu yetkilendirmeli; yalnız ilgili kullanıcının verisi | ✅ | Bearer anahtar: `Mcp/McpAnahtarKimlikDogrulama.cs` · `Services/McpAnahtarServisi.cs` (yalnız SHA-256 özet saklanır) · `Models/McpErisimAnahtari.cs` · politika `Program.cs:131` · anahtar üretme `Controllers/ProfilController.cs` · veri süzme `KlinikAraclari.cs:22` (`KullaniciBilgisi` → servis) |
 | 6.5 | ModelContextProtocol.AspNetCore; MCP Inspector ile test | ✅ | Paket `VeterinerKlinigi.csproj` (2.4.0) · Inspector çıktısı `docs/ekran-goruntuleri/17-mcp-inspector-cli.png` · bağlanma: README §7.3, `.vscode/mcp.json` |
 
 ### Projeden Beklenenler
@@ -122,7 +122,7 @@ Ders notlarındaki başlıklar tek tek koda eşlendi. Yollar `VeterinerKlinigi/`
 | Public repo | ✅ | https://github.com/tunahntopbas/veteriner-klinigi |
 | İlk commit'te README.md | ✅ | commit `91bb0e1` |
 | Düzenli commit; **en az 10 farklı günde 10 commit** | ✅ | 17.12 itibarıyla 15 farklı gün (17.11 → 17.12, bkz. §5). Her gün küçük, gerçek bir değişiklik; commit tarihleri hiç değiştirilmedi. |
-| Bağlantı dizesi parolası / API anahtarı depoda yok | ✅ | `.env` ve `Yuklemeler/` `.gitignore`'da · bağlantı dizesi `dotnet user-secrets`'ta (`Program.cs:46`) · depoda yalnız `.env.example` · MCP anahtarları veritabanında yalnız özet olarak |
+| Bağlantı dizesi parolası / API anahtarı depoda yok | ✅ | `.env` `.gitignore`'da · bağlantı dizesi `dotnet user-secrets`'ta (`Program.cs:46`) · depoda yalnız `.env.example` · MCP anahtarları veritabanında yalnız özet olarak |
 | Rapor = kökteki README.md (başlık, no, ad, grup, GitHub en başta) | ✅ | `README.md` |
 | Tanıtım, ER diyagramı, ekran görüntüleri | ✅ | README §1, §4 (Mermaid), §5 |
 | REST uçları + örnek istek/cevap | ✅ | README §6 (gerçek cevaplardan alındı) |
@@ -183,7 +183,8 @@ AI asistanı ──JSON-RPC─▶ MCP (/mcp) ────────┘     (i�
 | 46 | 13.12: **İsterler ve MCP yeniden gözden geçirildi.** MCP sunucusu MCP Inspector komut satırıyla denendi: 6 araç listelendi ve çağrıldı. Çıkan düzeltmeler: (1) randevu yalnızca boş saat listesindeki 15 dakikalık adımlarda başlayabilir; formda zaten böyleydi ama API ve MCP 10:07 gibi bir saati kabul ediyordu (A13). (2) `asi_takvimi` geciken aşı varken yalnızca gecikeni söylüyordu, "bir sonraki aşı ne zaman" sorusu cevapsız kalıyordu; artık ikisi de yazılıyor (H5b). (3) Ödevdeki MCP maddeleri için kalıcı testler (H3-H9). (4) Etiketi olmayan form alanlarına ad verildi. (5) Profilde rol adı "Üye" yazılıyor. §1'deki kaymış satır numaraları düzeltildi. 98/98. | `Services/MusaitlikServisi.cs`, `Mcp/KlinikAraclari.cs`, `tests/uc_durum_testleri.py`, `Controllers/ProfilController.cs`, `Views/Home/Hekimler.cshtml`, `Views/Profil/Index.cshtml`, `Areas/Admin/Views/Klinik/Index.cshtml`, `Areas/Admin/Views/Veteriner/Detay.cshtml` | `89eb891`, `5b4492f`, `e44be20`, `c387eea`, `e2bdee0` |
 | 47 | 14.12: **Hekim müsaitliği klinik saatleriyle karşılaştırılıyor.** Pazar (kapalı) gününe veya Cumartesi 16:00-18:00 gibi kliniğin kapalı olduğu saatlere aralık eklenebiliyordu; "eklendi" yazıyor ama o aralıktan hiç randevu alınamıyordu. Artık uyarı veriliyor (D2k, D2l). Kısmen taşan aralık eskisi gibi kabul ediliyor, çünkü boş saatler klinik saatleriyle kesişimden üretiliyor. 100/100. | `Services/VeterinerServisi.cs`, `tests/uc_durum_testleri.py`, `README.md` | `0391f51` |
 | 48 | 16.12: **MCP anahtarının "son kullanım" zamanı dakikada en fazla bir kez yazılıyor.** Asistan her araç çağrısında anahtarı gönderiyor ve her seferinde veritabanına bir UPDATE gidiyordu; profilde zaten dakika hassasiyetinde gösterildiği için daha sık yazmak bir şey kazandırmıyordu (H8b). 101/101. | `Services/McpAnahtarServisi.cs`, `tests/uc_durum_testleri.py`, `README.md` | `53b0a64` |
-| 49 | 17.12: **Son düzenleme.** Ana sayfadaki giriş sahnesinin köşesindeki "Fişler örnektir" notu, alt bilgideki "Web Programlama dersi projesi" yazısı ve "Geliştiriciler için REST API belgesi" bağlantısı kaldırıldı. API belgesi `/scalar` adresinden açılmaya devam ediyor (README §6). Teslim tarihi 18.12.2026 23:59 olarak düzeltildi. | `Views/Home/Index.cshtml`, `Views/Shared/_Layout.cshtml`, `wwwroot/css/giris-sahnesi.css` | bu commit |
+| 49 | 17.12: **Son düzenleme.** Ana sayfadaki giriş sahnesinin köşesindeki "Fişler örnektir" notu, alt bilgideki "Web Programlama dersi projesi" yazısı ve "Geliştiriciler için REST API belgesi" bağlantısı kaldırıldı. API belgesi `/scalar` adresinden açılmaya devam ediyor (README §6). Teslim tarihi 18.12.2026 23:59 olarak düzeltildi. | `Views/Home/Index.cshtml`, `Views/Shared/_Layout.cshtml`, `wwwroot/css/giris-sahnesi.css` | `460f941` |
+| 50 | 17.12: **Hayvan fotoğrafı kaldırıldı.** Ödevde isteğe bağlı olan fotoğraf yükleme projeden çıkarıldı: formdaki dosya alanı, kartlardaki/detaydaki/randevu formundaki görsel (yerine adın baş harfi), `/EvcilHayvan/Fotograf/{id}` action'ı ve `FotografServisi.cs`. `FotografDosyaAdi` sütunu `FotografKaldirildi` migration'ı ile silindi; `docs/veritabani-olusturma.sql` yeniden üretildi. Bilgisayardaki `Yuklemeler/hayvanlar` klasörü (depoya hiç girmemişti) silindi. | `Models/EvcilHayvan.cs`, `ViewModels/UyeVM.cs`, `Controllers/EvcilHayvanController.cs`, `Services/EvcilHayvanServisi.cs`, `Services/OzetServisi.cs`, `Program.cs`, `Views/*`, `wwwroot/css/site.css`, `Migrations/…FotografKaldirildi.cs`, `docs/veritabani-olusturma.sql` | bu commit |
 | 38 | 07.12: **Ders konuları (Hafta 9–11) projeyle karşılaştırıldı** (kullanıcı ders notlarını paylaştı). Konuların neredeyse tamamı zaten kullanılıyordu; eksik dört konu yerinde eklendi: hizmet raporuna ortalama ücret (`Average`) ve farklı hayvan sayısı (`Select(...).Distinct().Count()` → `COUNT(DISTINCT)`) — `7688b55`; hekim raporu sorgusu query syntax ile — `895171a`; MCP anahtarı aramasında `SingleOrDefaultAsync` (benzersiz hash), klinikte `SingleAsync` (tek klinik) — `5293a0f`. §1'e "Derste işlenen konular → projede nerede" tablosu, §4'e üç soru-cevap eklendi; plan maddesi 9 kapandı. Uç durum testleri 66/66 (D4a yeni). | `Services/RaporServisi.cs`, `Dtos/*`, `Areas/Admin/Views/Rapor/Index.cshtml`, `Services/McpAnahtarServisi.cs`, `Services/KlinikServisi.cs`, `README.md` | `7688b55`, `895171a`, `5293a0f` |
 | 37 | 06.12: **Üç iş kuralı** (her biri ayrı commit). (1) İleri tarihli bekleyen/onaylı randevusu olan hekim pasif yapılamıyor, uyarıda randevu sayısı yazıyor (`VeterinerServisi.GuncelleAsync`) — `61fe470`. (2) Aşı kaydına `EkleyenKullaniciId` eklendi (migration `AsiKaydiEkleyen`, ekleyen hesap silinirse `SetNull`); mevcut kayıtlar boş = klinik kaydı. Üye yalnızca kendi eklediği kaydı düzenleyip silebiliyor, diğerlerinde düğme yerine "Klinik kaydı" yazıyor, adresten zorlanırsa 404; hekim ve admin hepsini yönetiyor (`AsiServisi.YonetebilirMi`, `YonetilebilirGetirAsync`) — `fc2604b`. (3) İçinde ileri tarihli bekleyen/onaylı randevu kalan müsaitlik aralığı silinemiyor (`VeterinerServisi.MusaitlikSilAsync`); önceden controller hata olsa da "silindi" yazıyordu, o da düzeltildi — `b65a235`. Uç durum testleri 65/65 (D2b–D2d, F1–F9 yeni), uçtan uca deneme 159/159, `--demo-yenile` kopya veritabanında, iki migration boş veritabanında denendi. README §8'e kural tablosu, §4'e üç soru-cevap eklendi. | `Services/VeterinerServisi.cs`, `Services/AsiServisi.cs`, `Models/AsiKaydi.cs`, `Migrations/*AsiKaydiEkleyen*`, `Controllers/AsiKaydiController.cs`, `Views/EvcilHayvan/Detay.cshtml`, `tests/uc_durum_testleri.py` | `61fe470`, `fc2604b`, `b65a235` |
 | 36 | 06.12: **Red nedeni zorunlu, REST'te randevu oluşturma CSRF token'ı istiyor** (kullanıcı kararı). Red nedeni sahibin randevu detayında gösterildiği için boş bırakılamıyor; kural servis katmanında (`RandevuServisi.DurumDegistirAsync`), hem hekim hem admin paneli aynı kuralı kullanıyor, formdaki alan da `required`. 300 karakter sınırı da artık serviste kontrol ediliyor (önceden yalnızca formdaki `maxlength` vardı). `POST /api/randevular` oturum çereziyle çalıştığı için MVC formları gibi `[ValidateAntiForgeryToken]` aldı; token `RequestVerificationToken` başlığıyla gönderiliyor, yoksa 400. README'deki örnek istek ve uç tablosu güncellendi. Uç durum testlerine iki madde eklendi (53/53). | `Services/RandevuServisi.cs`, `ViewModels/AdminVM.cs`, `Areas/*/Views/Randevu/Detay.cshtml`, `Controllers/Api/RandevularApiController.cs`, `README.md`, `tests/uc_durum_testleri.py` | `13dbc7e` |
@@ -323,21 +324,17 @@ Kullanıcı Profil sayfasında `vk_...` anahtarı üretir; veritabanında yalnı
 gibi çalıştırır. Araçlar servise o kullanıcının `KullaniciBilgisi`'ni verir; servis sorguları `YetkiSorgulari` ile süzülür.
 Anahtarsız istek 401. İptal edilen anahtar anında geçersiz.
 
-**S: Yüklenen fotoğrafları nerede tutuyorsun?**
-Dosyanın kendisi **diskte**, `VeterinerKlinigi/Yuklemeler/hayvanlar/` klasöründe, `wwwroot` **dışında**. Veritabanında yalnızca
-dosya adı (`EvcilHayvanlar.FotografDosyaAdi`). Dosya adı rastgele GUID (`3f2a...b1.jpg`), kullanıcının verdiği ad kullanılmaz.
-- *Neden wwwroot dışı?* wwwroot'taki her dosya adresi bilen herkese açıktır. Bizde fotoğraf `/EvcilHayvan/Fotograf/{id}`
-  action'ından geçer: önce "bu hayvan bu kullanıcının mı?" kontrolü, sonra `PhysicalFile` (`EvcilHayvanController.cs:52`).
-- *Kontroller:* yalnız .jpg/.jpeg/.png, en fazla 2 MB, dosyanın ilk baytları gerçekten JPEG/PNG mi (`FotografServisi.cs:90-91`).
-- `Yuklemeler/` `.gitignore`'da → kullanıcı fotoğrafları depoya girmez. Hayvan silinince ya da fotoğraf değişince eski dosya silinir.
+**S: Hayvan fotoğrafı neden yok?**
+Ödevde fotoğraf "isteğe bağlı" olarak geçiyor. İlk sürümde vardı (dosya diskte, `wwwroot` dışında, yetki kontrollü bir action ile
+gösteriliyordu); teslimden önce kapsam dışı bırakıp kaldırdım. Sütunu yeni bir migration (`FotografKaldirildi`) siliyor; kartlarda
+fotoğraf yerine hayvanın adının baş harfi gösteriliyor.
 
 **S: DI yaşam döngüleri (Scoped / Singleton / Transient)?**
 - `AddDbContext` → **Scoped**: her HTTP isteğine bir DbContext.
 - Servisler → **Scoped**: DbContext'i kullandıkları için onunla aynı ömürde olmalılar. Singleton bir servis scoped DbContext'i
   tutsaydı farklı istekler aynı DbContext'i paylaşırdı (thread-safe değil, veri karışır); ASP.NET Core bunu açılışta hata olarak yakalar.
-- `FotografServisi` → **Singleton**: durum tutmaz, yalnızca klasör yolunu bilir.
 - Transient kullanmadık (her istendiğinde yeni nesne; hafif, durumsuz yardımcılar için).
-Kayıtlar: `Program.cs:104-123`.
+Kayıtlar: `Program.cs:103-120`.
 
 **S: Çakışmayı nasıl hesaplıyorsun?**
 Yeni randevu `[yeniBas, yeniBit)`, `yeniBit = yeniBas + hizmet.SureDakika`. Aynı hekimin "dolu sayılan" (Bekliyor, Onaylandi,

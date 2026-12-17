@@ -484,6 +484,4 @@ $RECYCLE.BIN/
 # ---- Proje özel ----
 # Docker için parola içeren ortam dosyası (örneği .env.example'da)
 .env
-# Kullanıcıların yüklediği hayvan fotoğrafları (wwwroot dışında, depoya girmez)
-VeterinerKlinigi/Yuklemeler/
 .DS_Store

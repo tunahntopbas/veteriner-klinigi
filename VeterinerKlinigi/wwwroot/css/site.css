@@ -449,7 +449,6 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 .hayvan-kart .stretched-link:focus { outline: none; }   /* odak çerçevesini kart çizer (focus-within) */
 
 .hayvan-gorsel { aspect-ratio: 16 / 10; background: radial-gradient(120% 90% at 30% 20%, rgba(47, 111, 168, .10), transparent 60%), var(--yuzey-2); display: grid; place-items: center; overflow: hidden; }
-.hayvan-gorsel img { width: 100%; height: 100%; object-fit: cover; }
 .hayvan-harf { font-family: var(--yazi-baslik); font-weight: 800; font-size: 4.6rem; line-height: 1; color: var(--mavi); letter-spacing: -0.05em; }
 
 .hayvan-govde { padding: var(--b4) var(--b6) var(--b6); display: flex; flex-direction: column; gap: var(--b2); flex: 1; }
@@ -611,7 +610,6 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 .serit-avatar { width: 3.5rem; height: 3.5rem; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
                 background: var(--yuzey-2); border: 2px solid var(--cizgi-guclu); font-family: var(--yazi-baslik); font-weight: 700; font-size: 1.3rem; color: var(--metin);
                 transition: transform .25s ease, border-color .25s ease; margin-bottom: var(--b1); }
-.serit-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .serit-avatar.yakin { border-color: var(--pirinc); }
 .hayvan-seridi a:hover .serit-avatar { transform: translateY(-2px); border-color: var(--metin); }
 .serit-ad { font-weight: 600; font-size: .92rem; }
@@ -728,7 +726,6 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 .secim-karti:has(input:focus-visible) { outline: 2px solid var(--safran); outline-offset: 2px; }
 .secim-avatar { width: 2.6rem; height: 2.6rem; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden;
                 background: var(--yuzey-2); font-family: var(--yazi-baslik); font-weight: 700; color: var(--metin); }
-.secim-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .secim-metin { display: flex; flex-direction: column; min-width: 0; }
 .secim-metin strong { color: var(--metin); font-weight: 600; }
 .secim-metin small { color: var(--soluk); }

@@ -41,7 +41,7 @@ Tek bir klinik ("Pati Veteriner Kliniği") için tasarlanmıştır.
   ayrıca hekime göre kırılım (randevu, tamamlanan, toplam süre, ciro) alınır.
 
 **Hayvan sahibi tarafı (Üye)**
-- Üye olur, birden fazla **evcil hayvan** kaydeder (tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf).
+- Üye olur, birden fazla **evcil hayvan** kaydeder (tür, ırk, doğum tarihi, kilo). Ödevde isteğe bağlı olan fotoğraf yükleme projeden çıkarıldı.
 - Her hayvanın **aşı kayıtlarını** (aşı adı, yapıldığı tarih, sonraki doz) tutar; yaklaşan aşıları görür.
 - Hayvanı, hizmeti ve **o gün o hizmet için boş olan hekimi/saati** seçerek **randevu alır**.
   Sistem; klinik saatini, hekimin müsaitliğini ve hekimin diğer randevularını (hizmet süresiyle birlikte) kontrol eder,
@@ -118,14 +118,15 @@ uygulama ilk açıldığında otomatik oluşturulur (parola hash'lenerek).
 
 ## 4. Veritabanı (ER Diyagramı)
 
-Veritabanı EF Core **Code-First** ile oluşturulur. İki migration var:
+Veritabanı EF Core **Code-First** ile oluşturulur. Üç migration var:
 
 | Migration | Tarih | Ne yapar |
 |---|---|---|
 | `20261117143347_IlkOlusturma` | 17.11 | Bütün tablolar, ilişkiler, indeksler (Identity tabloları dahil) |
 | `20261206204958_AsiKaydiEkleyen` | 06.12 | `AsiKayitlari.EkleyenKullaniciId` sütunu + `AspNetUsers`'a yabancı anahtar (kullanıcı silinirse `NULL`). Eski kayıtlar `NULL` kalır, yani "klinik kaydı" sayılır |
+| `20261217193625_FotografKaldirildi` | 17.12 | `EvcilHayvanlar.FotografDosyaAdi` sütunu kaldırıldı (hayvan fotoğrafı özelliği çıkarıldı) |
 
-İki migration'ın birlikte ürettiği SQL betiği: [docs/veritabani-olusturma.sql](docs/veritabani-olusturma.sql)
+Üç migration'ın birlikte ürettiği SQL betiği: [docs/veritabani-olusturma.sql](docs/veritabani-olusturma.sql)
 (`dotnet ef migrations script` ile üretildi; boş bir veritabanında çalıştırılınca uygulamanın oluşturduğu şemanın aynısı çıkar).
 
 ```mermaid
@@ -207,7 +208,6 @@ erDiagram
         string Irk
         date DogumTarihi
         decimal Kilo
-        string FotografDosyaAdi
     }
     AsiKayitlari {
         int Id PK
@@ -260,7 +260,7 @@ erDiagram
 | ![](docs/ekran-goruntuleri/18-giris-sahnesi.png) | ![](docs/ekran-goruntuleri/03-kayit-dogrulama.png) |
 | **Üye ana sayfası** (sıradaki randevu, aşılar, boş saatler API'den) | **Hekim ana sayfası** (günün programı) |
 | ![](docs/ekran-goruntuleri/01-ana-sayfa.png) | ![](docs/ekran-goruntuleri/19-hekim-ana-sayfa.png) |
-| **Hekimler** (liste jQuery ile REST API'den geliyor) | **Evcil hayvan ekleme** (fotoğraf yükleme) |
+| **Hekimler** (liste jQuery ile REST API'den geliyor) | **Evcil hayvan ekleme** |
 | ![](docs/ekran-goruntuleri/02-hekimler-api.png) | ![](docs/ekran-goruntuleri/04-hayvan-ekle-formu.png) |
 | **Hayvan detayı** (aşı takvimi REST API'den) | **Randevu alma** (4 adım; uygun hekim/saat API'den) |
 | ![](docs/ekran-goruntuleri/05-hayvan-detay-asi-takvimi.png) | ![](docs/ekran-goruntuleri/06-randevu-al-uygun-saatler.png) |
@@ -536,7 +536,6 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | ayse → `/EvcilHayvan/Detay/3` (Mehmet'in hayvanı) | 404 |
   | ayse → Mehmet'in randevusunun detayı | 404 |
   | ayse → `/api/evcil-hayvanlar/3/asilar` | 404 |
-  | ayse → `/EvcilHayvan/Fotograf/3` | 404 |
   | Hekim Can Demir → Elif Kaya'nın randevusu | 404 |
   | Üye → `/Admin/Panel` | 403 (Erişim engellendi sayfası) |
   | MCP: ayse'nin anahtarıyla `asi_takvimi(Karabaş)` | "bulunamadı" |
@@ -565,9 +564,6 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
 - **Parolalar:** Identity tarafından hash'lenerek saklanır; 5 hatalı girişte hesap 5 dakika kilitlenir.
 - **CSRF:** Tüm POST formlarında `[ValidateAntiForgeryToken]`; çerez `HttpOnly` + `SameSite=Lax`.
 - **Doğrulama:** ViewModel'lerde DataAnnotations; hem sunucuda (`ModelState`) hem tarayıcıda (jQuery Validation).
-- **Fotoğraflar:** `wwwroot` **dışında**, `VeterinerKlinigi/Yuklemeler/hayvanlar/` klasöründe, rastgele (GUID) dosya adıyla saklanır.
-  Yalnızca jpg/png ve en fazla 2 MB kabul edilir; dosyanın ilk baytları kontrol edilir. Fotoğraf `/EvcilHayvan/Fotograf/{id}`
-  action'ı ile, yetki kontrolünden sonra gönderilir.
 - **Gizli bilgiler depoda yok:** Veritabanı parolası yalnızca `.env` (git'e girmez) ve `dotnet user-secrets` içindedir.
   Depoda yalnızca örnek dosya `.env.example` vardır.
 
