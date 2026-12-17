@@ -1,0 +1,23 @@
+{
+  // VS Code (GitHub Copilot Chat - Agent modu) için MCP sunucu ayarı.
+  // Uygulama çalışırken (dotnet run) VS Code bu sunucuya bağlanır.
+  // Anahtar: sitede Profil > "MCP erişim anahtarı üret". Anahtar bu dosyaya YAZILMAZ;
+  // VS Code ilk bağlantıda sorar ve kendi güvenli deposunda saklar.
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "vk-mcp-anahtari",
+      "description": "Pati Veteriner Kliniği MCP erişim anahtarı (vk_ ile başlar)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "pati-veteriner-klinigi": {
+      "type": "http",
+      "url": "http://localhost:5078/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:vk-mcp-anahtari}"
+      }
+    }
+  }
+}
