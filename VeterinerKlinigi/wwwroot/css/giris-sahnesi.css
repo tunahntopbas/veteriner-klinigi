@@ -38,7 +38,7 @@
   padding: calc(var(--b24) + var(--b4)) max(var(--b4), 4vw) var(--b16);
   max-width: 46rem; margin-inline: auto; text-align: left;
 }
-.sahne-tuval, .fis-katmanlari, .kaydir-ipucu, .ilerleme-cubugu, .fis-notu { display: none; }
+.sahne-tuval, .fis-katmanlari, .kaydir-ipucu, .ilerleme-cubugu { display: none; }
 .sahne-yedek { width: min(20rem, 70vw); height: auto;
   /* Görüntünün kare kenarları zemindeki renk lekeleriyle çakışmasın: kenarları yumuşakça sil */
   -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); }
@@ -149,7 +149,6 @@
   background: var(--cizgi-guclu); border-radius: 2px; overflow: hidden;
 }
 .sahne-3d .ilerleme-cubugu span { display: block; height: 100%; background: var(--mavi); transform-origin: top; transform: scaleY(var(--ilerleme)); }
-.sahne-3d .fis-notu { display: block; position: absolute; left: max(var(--b6), 6vw); bottom: var(--b4); margin: 0; font-size: .75rem; color: var(--soluk-2); }
 
 /* ---- Mobil: daha az fiş (performans), metin ve kart altta ---- */
 @media (max-width: 767.98px) {
@@ -165,5 +164,4 @@
   .sahne-3d .son-kart { left: var(--b4); right: var(--b4); width: auto; top: auto; bottom: 8vh; padding: var(--b6);
     transform: translateY(30px) scale(.96); }
   .sahne-3d .giris-sahne[data-asama="3"] .son-kart { transform: none; }
-  .sahne-3d .fis-notu { display: none; }
 }
