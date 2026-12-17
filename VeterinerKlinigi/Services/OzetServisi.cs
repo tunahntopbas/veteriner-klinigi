@@ -25,7 +25,7 @@ public interface IOzetServisi
 /// <summary>Aşı çizelgesindeki bir satır: hangi hayvanın hangi aşısı, kaç gün sonra.</summary>
 public record YaklasanAsi(int HayvanId, string HayvanAdi, string AsiAdi, DateOnly Tarih, int KalanGun);
 
-/// <summary>Hayvan şeridindeki bir hayvan: fotoğraf var mı, sıradaki aşısına kaç gün var.</summary>
+/// <summary>Hayvan şeridindeki bir hayvan: adı, türü, sıradaki aşısına kaç gün var.</summary>
 public record HayvanOzeti(int Id, string Ad, string Tur, int? SiradakiAsiyaKalanGun);
 
 public record UyeOzeti(

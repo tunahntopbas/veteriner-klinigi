@@ -16,7 +16,6 @@ public interface IVeterinerServisi
 {
     Task<List<Veteriner>> ListeleAsync(bool sadeceAktifler);
     Task<Veteriner?> GetirAsync(int id);
-    Task<Veteriner?> KullaniciIleGetirAsync(string kullaniciId);
     Task<IslemSonucu<Veteriner>> EkleAsync(Veteriner veteriner, string eposta, string sifre, int[] uzmanlikIdleri, int[] hizmetIdleri);
     Task<IslemSonucu> GuncelleAsync(int id, Veteriner bilgiler, int[] uzmanlikIdleri, int[] hizmetIdleri);
     Task<IslemSonucu> SilAsync(int id);
@@ -54,9 +53,6 @@ public class VeterinerServisi : IVeterinerServisi
             .Include(v => v.Kullanici)
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id);
-
-    public async Task<Veteriner?> KullaniciIleGetirAsync(string kullaniciId) =>
-        await _db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == kullaniciId);
 
     public Task<IslemSonucu<Veteriner>> EkleAsync(Veteriner veteriner, string eposta, string sifre,
         int[] uzmanlikIdleri, int[] hizmetIdleri) =>

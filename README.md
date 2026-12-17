@@ -517,7 +517,7 @@ yazılır, sunucu anahtarı açılır (Connected), **Tools** sekmesinden araç s
 Aşağıdaki görüntüler `ayse@ornek.com` hesabının anahtarıyla 04.12'de, örnek veri yenilenmeden önce alındı (hayvan adları o zamanki verilerdir); anahtar görüntülerde yer almıyor ve sonra iptal edildi.
 (Inspector'ın eski 0.17 sürümünün arayüz proxy'si Node.js 25'te bağlantı sırasında çöküyor; arayüz için güncel sürüm kullanıldı.)
 
-| `asi_takvimi` (hayvanAdi = Boncuk) | `randevu_olustur` (Pamuk, Genel Muayene, Elif Kaya) |
+| `asi_takvimi` (hayvanAdi = Boncuk; 04.12, eski örnek veri) | `randevu_olustur` (Pamuk, Genel Muayene, Elif Kaya; 04.12, eski örnek veri) |
 |---|---|
 | ![](docs/ekran-goruntuleri/21-mcp-inspector-asi-takvimi.png) | ![](docs/ekran-goruntuleri/22-mcp-inspector-randevu-olustur.png) |
 

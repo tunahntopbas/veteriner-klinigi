@@ -10,7 +10,7 @@ namespace VeterinerKlinigi.ViewModels;
 // =====================================================================
 
 /// <summary>
-/// ÖDEV 3.2 — Evcil hayvan formu (tür, ırk, doğum tarihi, kilo, isteğe bağlı fotoğraf).
+/// ÖDEV 3.2 — Evcil hayvan formu (tür, ırk, doğum tarihi, kilo).
 /// DİKKAT: SahipId burada YOK. Sahip, giriş yapan kullanıcıdır; servis kendisi atar.
 /// Kullanıcı isteğe "SahipId=başkası" eklese bile bağlanacak alan olmadığı için düşer (over-posting koruması).
 /// </summary>
@@ -110,7 +110,7 @@ public class RandevuFormVM
 
     // Form seçenekleri (POST'ta gelmez, controller her seferinde yeniden doldurur).
     // 25.11: açılır liste yerine kartlarla seçim yapıldığı için entity listesi taşınıyor
-    // (hayvanın fotoğrafı/türü, hizmetin süresi ve ücreti kartta görünsün diye).
+    // (hayvanın adı/türü, hizmetin süresi ve ücreti kartta görünsün diye).
     public List<EvcilHayvan> Hayvanlar { get; set; } = [];
     public List<Hizmet> HizmetListesi { get; set; } = [];
 }

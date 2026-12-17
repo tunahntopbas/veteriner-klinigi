@@ -439,7 +439,7 @@ a.saat-cipi:hover { transform: translateY(-1px); }
 @media (max-width: 575.98px) { .hesap-kutusu .panel { padding: var(--b6); } }
 
 /* ---- Evcil hayvan kartı (Views/Shared/_HayvanKarti.cshtml) ----
-   Fotoğraf üstte, altında ad (başlık yazı tipi) ve iki ölçü (mono rakam).
+   Baş harf üstte, altında ad (başlık yazı tipi) ve iki ölçü (mono rakam).
    En altta "sıradaki aşı": 30 gün ve daha azsa safran nokta. */
 .hayvan-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: var(--b6); }
 .hayvan-kart { position: relative; display: flex; flex-direction: column; background: var(--yuzey); border: 0; box-shadow: var(--golge-1); border-radius: var(--kose-buyuk); overflow: hidden; transition: box-shadow .35s ease, transform .35s var(--egri); }
