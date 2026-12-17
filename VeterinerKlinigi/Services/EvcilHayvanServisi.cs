@@ -49,7 +49,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
             .AsSplitQuery()
             .FirstOrDefaultAsync(h => h.Id == id);
 
-    // MCP aracı asi_takvimi("Pamuk") için: isimle arama, yine sadece erişilebilir hayvanlar arasında.
+    // MCP aracı asi_takvimi("Lokum") için: isimle arama, yine sadece erişilebilir hayvanlar arasında.
     public async Task<List<EvcilHayvan>> AdIleBulAsync(string ad, KullaniciBilgisi kb) =>
         await _db.EvcilHayvanlar
             .ErisilebilirHayvanlar(kb)

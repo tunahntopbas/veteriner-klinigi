@@ -62,8 +62,8 @@ Tek bir klinik ("Pati Veteriner Kliniği") için tasarlanmıştır.
 **Ek olarak**
 - Uygulamanın verileri bir **REST API** ile dışarıya açılır (bkz. [Bölüm 6](#6-rest-api)).
 - Uygulama, yapay zekâ asistanlarının (Claude Desktop, VS Code, MCP Inspector) çağırabileceği bir **MCP sunucusu** içerir
-  (bkz. [Bölüm 7](#7-mcp-sunucusu-yapay-zekâ-entegrasyonu)). Örneğin asistana *"Pamuk'un bir sonraki aşısı ne zaman?"*
-  ya da *"Yarın sabah Pamuk için genel muayene randevusu al"* denebilir.
+  (bkz. [Bölüm 7](#7-mcp-sunucusu-yapay-zekâ-entegrasyonu)). Örneğin asistana *"Lokum'un bir sonraki aşısı ne zaman?"*
+  ya da *"Yarın sabah Lokum için genel muayene randevusu al"* denebilir.
 
 > Ödev maddelerinin kodda **tam olarak nerede** karşılandığı (dosya + satır) [docs/GELISTIRME_NOTLARI.md](docs/GELISTIRME_NOTLARI.md)
 > dosyasındaki kontrol listesindedir. Kod içinde de her madde `// ÖDEV 4.2 — ...` biçiminde yorumla işaretlidir.
@@ -356,7 +356,7 @@ Cookie: .AspNetCore.Identity.Application=...
 200 OK
 {
   "evcilHayvanId": 1,
-  "hayvanAdi": "Pamuk",
+  "hayvanAdi": "Lokum",
   "tur": "Kedi",
   "gecmis": [
     { "id": 2, "asiAdi": "Kuduz Aşısı", "yapildigiTarih": "2026-10-28", "sonrakiDozTarihi": "2027-10-28", "kalanGun": 345, "notlar": null },
@@ -402,7 +402,7 @@ RequestVerificationToken: <sayfadaki gizli __RequestVerificationToken alanının
 Location: /api/randevular/6
 
 {
-  "id": 6, "evcilHayvanId": 1, "hayvanAdi": "Pamuk", "hizmet": "Genel Muayene", "veteriner": "Elif Kaya",
+  "id": 6, "evcilHayvanId": 1, "hayvanAdi": "Lokum", "hizmet": "Genel Muayene", "veteriner": "Elif Kaya",
   "baslangic": "2026-12-01T10:30:00", "bitis": "2026-12-01T11:00:00",
   "sureDakika": 30, "ucret": 600.00, "durum": "Bekliyor", "sahipNotu": "Kontrol"
 }
@@ -462,7 +462,7 @@ ve randevu oluşturabilir. Asistan **istemci**, bizim uygulamamız **sunucu**dur
 | `hayvanlarim` | okuma | – | Kullanıcının evcil hayvanları |
 | `randevularim` | okuma | – | Kullanıcının randevuları ve durumları |
 | `uygun_saatler` | okuma | `hizmetId`, `tarih` | O gün o hizmet için boş hekimler ve saatler |
-| `asi_takvimi` | okuma | `hayvanAdi` | Hayvanın geçmiş ve yaklaşan aşıları ("Pamuk'un sonraki aşısı ne zaman?"); geciken aşı varsa sıradakiyle birlikte söylenir |
+| `asi_takvimi` | okuma | `hayvanAdi` | Hayvanın geçmiş ve yaklaşan aşıları ("Lokum'un sonraki aşısı ne zaman?"); geciken aşı varsa sıradakiyle birlikte söylenir |
 | `randevu_olustur` | **yazma** | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `tur` (isteğe bağlı, aynı adlı hayvanlar için), `not` (isteğe bağlı) | "Bekliyor" durumunda randevu oluşturur; uygun değilse nedenini yazar |
 
 Araçlar iş kuralını kendileri yazmaz: `randevu_olustur`, MVC formu ve `POST /api/randevular` ile **aynı**
@@ -488,7 +488,7 @@ npx @modelcontextprotocol/inspector@0.17.2 --cli http://localhost:5078/mcp --tra
 ```
 ```bash
 npx @modelcontextprotocol/inspector@0.17.2 --cli http://localhost:5078/mcp --transport http \
-  --header "Authorization: Bearer vk_ANAHTARINIZ" --method tools/call --tool-name asi_takvimi --tool-arg hayvanAdi=Pamuk
+  --header "Authorization: Bearer vk_ANAHTARINIZ" --method tools/call --tool-name asi_takvimi --tool-arg hayvanAdi=Lokum
 ```
 
 **VS Code (GitHub Copilot, Agent modu):** depodaki [.vscode/mcp.json](.vscode/mcp.json) hazırdır. VS Code sunucuyu başlatırken anahtarı sorar.
@@ -514,7 +514,7 @@ npx -y @modelcontextprotocol/inspector@latest
 Açılan sayfada **Add Servers → Add manually**: Server ID `pati-veteriner-klinigi`, Transport `streamable-http`,
 URL `http://localhost:5078/mcp`. Sunucunun **Settings → Custom Headers** bölümüne `Authorization` = `Bearer vk_...`
 yazılır, sunucu anahtarı açılır (Connected), **Tools** sekmesinden araç seçilip **Execute Tool** ile çağrılır.
-Aşağıdaki görüntüler `ayse@ornek.com` hesabının anahtarıyla alındı; anahtar görüntülerde yer almıyor ve sonra iptal edildi.
+Aşağıdaki görüntüler `ayse@ornek.com` hesabının anahtarıyla 04.12'de, örnek veri yenilenmeden önce alındı (hayvan adları o zamanki verilerdir); anahtar görüntülerde yer almıyor ve sonra iptal edildi.
 (Inspector'ın eski 0.17 sürümünün arayüz proxy'si Node.js 25'te bağlantı sırasında çöküyor; arayüz için güncel sürüm kullanıldı.)
 
 | `asi_takvimi` (hayvanAdi = Boncuk) | `randevu_olustur` (Pamuk, Genel Muayene, Elif Kaya) |
@@ -538,7 +538,7 @@ aynı `RandevuServisi.OlusturAsync` metodunu çağırır.
   | ayse → `/api/evcil-hayvanlar/3/asilar` | 404 |
   | Hekim Can Demir → Elif Kaya'nın randevusu | 404 |
   | Üye → `/Admin/Panel` | 403 (Erişim engellendi sayfası) |
-  | MCP: ayse'nin anahtarıyla `asi_takvimi(Karabaş)` | "bulunamadı" |
+  | MCP: ayse'nin anahtarıyla `asi_takvimi(Kehribar)` | "bulunamadı" |
 
 - **XSS:** Razor `@` ile yazılan her değer HTML olarak kodlanır; API'den gelen veriyi sayfaya basan JavaScript `guvenli()` ile kodlar.
   Bir değer `onsubmit="return confirm('…')"` gibi bir JavaScript dizesinin içine yazılıyorsa HTML kodlaması yetmez (tarayıcı `&#x27;`'i
@@ -615,9 +615,9 @@ Tarayıcıda **http://localhost:5078** · REST API arayüzü **http://localhost:
 cd VeterinerKlinigi
 dotnet run -- --demo-yenile
 ```
-Örnek randevular, aşılar ve muayene notları **bugüne göre** yeniden yazılır: bugün 4 randevu (onaylı ve bekleyen),
-bu aydan tamamlanmış randevular ve muayene notları (ciro ve rapor dolu), ileriki günlerde randevular,
-Boncuk'ta 1 gecikmiş aşı. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları **kalır**;
+Örnek randevular, aşılar ve muayene notları **bugüne göre** yeniden yazılır: bugün 5 randevu (onaylı ve bekleyen),
+yakın geçmişte tamamlanmış randevular ve muayene notları (ciro ve rapor dolu), birer reddedilmiş ve iptal edilmiş randevu,
+ileriki günlerde randevular, Kont'ta 1 gecikmiş aşı. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları **kalır**;
 **tüm randevular** silinip yeniden oluşturulur. Konsolda `demo-yenile: ... yeniden yazıldı` satırı görünür,
 uygulama normal şekilde çalışmaya devam eder. Kod: `Data/DemoVerisi.cs`.
 
@@ -651,8 +651,12 @@ sonraki bir Pazartesiye açar ve bitince siler; mevcut verilere dokunmaz.
 | Veteriner | `elif.kaya@patiklinik.com` | `Veteriner1!` |
 | Veteriner | `can.demir@patiklinik.com` | `Veteriner1!` |
 | Veteriner | `zeynep.arslan@patiklinik.com` | `Veteriner1!` |
-| Üye | `ayse@ornek.com` (Pamuk, Boncuk) | `Uye12345!` |
-| Üye | `mehmet@ornek.com` (Karabaş) | `Uye12345!` |
+| Veteriner | `burak.sahin@patiklinik.com` | `Veteriner1!` |
+| Veteriner | `selin.aydin@patiklinik.com` | `Veteriner1!` |
+| Veteriner | `mert.yildiz@patiklinik.com` | `Veteriner1!` |
+| Üye | `ayse@ornek.com` (Lokum, Kont) | `Uye12345!` |
+| Üye | `mehmet@ornek.com` (Kehribar) | `Uye12345!` |
+| Üye | `deniz@ornek.com` (Mango) | `Uye12345!` |
 
 ---
 

@@ -9,7 +9,7 @@ namespace VeterinerKlinigi.Data;
 ///   1) Bekleyen migration'ları uygular (tablolar yoksa oluşturur)
 ///   2) Üç rolü oluşturur (Admin, Veteriner, Uye)
 ///   3) Admin hesabını oluşturur
-///   4) Örnek klinik, hizmet, uzmanlık, hekim, üye, hayvan, aşı ve randevu ekler
+///   4) Örnek klinik, hizmet, uzmanlık, 6 hekim, 3 üye ve 4 hayvan ekler; aşı ve randevuları DemoVerisi yazar
 ///
 /// Her adım "zaten var mı?" diye bakar → uygulama her açıldığında güvenle çalışır,
 /// kayıtları ikinci kez eklemez.
@@ -168,83 +168,57 @@ public static class VeriTohumlayici
             zeynep.Musaitlikler.Add(new VeterinerMusaitlik { Gun = gun, BaslangicSaati = new(9, 0), BitisSaati = new(18, 0) });
         zeynep.Musaitlikler.Add(new VeterinerMusaitlik { Gun = DayOfWeek.Saturday, BaslangicSaati = new(10, 0), BitisSaati = new(14, 0) });
 
-        db.Veterinerler.AddRange(elif, can, zeynep);
+        // Burak Şahin: cerrahi ağırlıklı, Pzt/Çar/Cum 09-17
+        var burak = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "burak.sahin@patiklinik.com", "Burak Şahin", "Uzm. Vet. Hek.",
+            [cerrahi, kucukHayvan], [muayene, kisirDisi, kisirErkek],
+            (DayOfWeek.Monday, 9, 17), (DayOfWeek.Wednesday, 9, 17), (DayOfWeek.Friday, 9, 17));
+        // Selin Aydın: deri ve egzotik hastalar, Sal/Per 09-17, Cmt 10-16
+        var selin = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "selin.aydin@patiklinik.com", "Selin Aydın", "Vet. Hek.",
+            [dermatoloji, egzotikU], [muayene, derma, egzotik],
+            (DayOfWeek.Tuesday, 9, 17), (DayOfWeek.Thursday, 9, 17), (DayOfWeek.Saturday, 10, 16));
+        // Mert Yıldız: diş ve bakım, Sal/Çar/Per 10-18
+        var mert = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "mert.yildiz@patiklinik.com", "Mert Yıldız", "Vet. Hek.",
+            [disHekimligi, kucukHayvan], [muayene, dis, tiras, karmaAsi],
+            (DayOfWeek.Tuesday, 10, 18), (DayOfWeek.Wednesday, 10, 18), (DayOfWeek.Thursday, 10, 18));
 
-        // ---------------- ÖDEV 3.1 / 3.2 / 3.3 — Üyeler, hayvanlar, aşılar ----------------
+        db.Veterinerler.AddRange(elif, can, zeynep, burak, selin, mert);
+
+        // ---------------- ÖDEV 3.1 / 3.2 — Üyeler ve hayvanlar ----------------
         var ayse = await KullaniciOlusturAsync(kullaniciYoneticisi, "ayse@ornek.com", "Ayşe Yılmaz", UyeSifre, Roller.Uye);
         var mehmet = await KullaniciOlusturAsync(kullaniciYoneticisi, "mehmet@ornek.com", "Mehmet Öz", UyeSifre, Roller.Uye);
+        var deniz = await KullaniciOlusturAsync(kullaniciYoneticisi, "deniz@ornek.com", "Deniz Kara", UyeSifre, Roller.Uye);
 
-        var bugun = DateOnly.FromDateTime(DateTime.Today);
         var simdi = DateTime.Now;
+        EvcilHayvan Hayvan(Kullanici sahip, string ad, string tur, string irk, DateOnly dogum, decimal kilo) =>
+            new() { SahipId = sahip.Id, Ad = ad, Tur = tur, Irk = irk, DogumTarihi = dogum, Kilo = kilo, KayitZamani = simdi };
 
-        var pamuk = new EvcilHayvan
-        {
-            SahipId = ayse.Id, Ad = "Pamuk", Tur = "Kedi", Irk = "Tekir",
-            DogumTarihi = new DateOnly(2022, 4, 10), Kilo = 4.2m, KayitZamani = simdi,
-            AsiKayitlari =
-            [
-                new AsiKaydi { AsiAdi = "Karma Aşı", YapildigiTarih = bugun.AddDays(-60), SonrakiDozTarihi = bugun.AddDays(305) },
-                new AsiKaydi { AsiAdi = "Kuduz Aşısı", YapildigiTarih = bugun.AddDays(-20), SonrakiDozTarihi = bugun.AddDays(345) },
-                new AsiKaydi { AsiAdi = "İç Parazit", YapildigiTarih = bugun.AddDays(-70), SonrakiDozTarihi = bugun.AddDays(20), Notlar = "3 ayda bir tekrar" }
-            ]
-        };
-        var boncuk = new EvcilHayvan
-        {
-            SahipId = ayse.Id, Ad = "Boncuk", Tur = "Köpek", Irk = "Golden Retriever",
-            DogumTarihi = new DateOnly(2020, 9, 1), Kilo = 28.5m, KayitZamani = simdi,
-            AsiKayitlari = [new AsiKaydi { AsiAdi = "Karma Aşı", YapildigiTarih = bugun.AddDays(-340), SonrakiDozTarihi = bugun.AddDays(25) }]
-        };
-        var karabas = new EvcilHayvan
-        {
-            SahipId = mehmet.Id, Ad = "Karabaş", Tur = "Köpek", Irk = "Kangal",
-            DogumTarihi = new DateOnly(2019, 1, 15), Kilo = 45m, KayitZamani = simdi,
-            AsiKayitlari = [new AsiKaydi { AsiAdi = "Kuduz Aşısı", YapildigiTarih = bugun.AddDays(-100), SonrakiDozTarihi = bugun.AddDays(265) }]
-        };
-        db.EvcilHayvanlar.AddRange(pamuk, boncuk, karabas);
-
-        // ---------------- ÖDEV 4.x / 3.4 — Örnek randevular ----------------
-        // Geçmişte tamamlanmış bir randevu + muayene notu
-        var gecmisGun = GunBul(DateTime.Today.AddDays(-7), DayOfWeek.Monday, geriye: true);
-        var gecmis = RandevuYap(pamuk, muayene, elif, gecmisGun.AddHours(10), RandevuDurumu.Tamamlandi, simdi);
-        gecmis.MuayeneNotu = new MuayeneNotu
-        {
-            Teshis = "Genel durumu iyi",
-            Tedavi = "Diyet mamasına geçiş önerildi",
-            Notlar = "Kilo takibi yapılmalı. 6 ay sonra kontrol.",
-            YazilmaZamani = gecmisGun.AddHours(11)
-        };
-
-        // Gelecekte onay bekleyen ve onaylanmış randevular
-        var ileriCarsamba = GunBul(DateTime.Today.AddDays(1), DayOfWeek.Wednesday, geriye: false);
-        var ileriSali = GunBul(DateTime.Today.AddDays(1), DayOfWeek.Tuesday, geriye: false);
-        var bekleyen = RandevuYap(boncuk, dis, zeynep, ileriCarsamba.AddHours(11), RandevuDurumu.Bekliyor, simdi);
-        bekleyen.SahipNotu = "Ağız kokusu var.";
-        var onayli = RandevuYap(karabas, muayene, elif, ileriSali.AddHours(14), RandevuDurumu.Onaylandi, simdi);
-
-        db.Randevular.AddRange(gecmis, bekleyen, onayli);
+        // Ayşe'nin iki hayvanı (sunumda üye olarak bu hesapla girilir)
+        db.EvcilHayvanlar.AddRange(
+            Hayvan(ayse, "Lokum", "Kedi", "British Shorthair", new DateOnly(2021, 6, 14), 4.8m),
+            Hayvan(ayse, "Kont", "Köpek", "Beagle", new DateOnly(2019, 3, 22), 12.4m),
+            Hayvan(mehmet, "Kehribar", "Köpek", "Kangal", new DateOnly(2018, 11, 5), 46m),
+            Hayvan(deniz, "Mango", "Kuş", "Muhabbet Kuşu", new DateOnly(2023, 5, 2), 0.04m));
 
         await db.SaveChangesAsync();
+
+        // ---------------- ÖDEV 3.3 / 3.4 / 4.x — Aşılar, randevular, muayene notları ----------------
+        // Bugünün tarihine göre yazılır; sunumdan önce "dotnet run -- --demo-yenile" ile yenilenebilir.
+        await DemoVerisi.OrnekKayitlariYazAsync(db);
     }
 
-    // Randevu oluştururken süre ve ücret hizmetten KOPYALANIR (ÖDEV 4.3).
-    private static Randevu RandevuYap(EvcilHayvan hayvan, Hizmet hizmet, Veteriner hekim,
-        DateTime baslangic, RandevuDurumu durum, DateTime simdi) => new()
+    // Hekim + giriş hesabı + haftalık müsaitlik (gün, başlangıç saati, bitiş saati).
+    private static async Task<Veteriner> HekimOlusturAsync(UserManager<Kullanici> kullaniciYoneticisi, Klinik klinik,
+        string eposta, string adSoyad, string unvan, List<Uzmanlik> uzmanliklar, List<Hizmet> hizmetler,
+        params (DayOfWeek Gun, int Bas, int Bit)[] araliklar)
     {
-        EvcilHayvan = hayvan, Hizmet = hizmet, Veteriner = hekim,
-        BaslangicZamani = baslangic,
-        BitisZamani = baslangic.AddMinutes(hizmet.SureDakika),
-        SureDakika = hizmet.SureDakika,
-        Ucret = hizmet.Ucret,
-        Durum = durum,
-        OlusturmaZamani = simdi
-    };
-
-    // Verilen tarihten başlayıp istenen haftanın gününe denk gelen ilk tarihi bulur.
-    private static DateTime GunBul(DateTime baslangic, DayOfWeek gun, bool geriye)
-    {
-        var tarih = baslangic.Date;
-        while (tarih.DayOfWeek != gun)
-            tarih = tarih.AddDays(geriye ? -1 : 1);
-        return tarih;
+        var hesap = await KullaniciOlusturAsync(kullaniciYoneticisi, eposta, adSoyad, VeterinerSifre, Roller.Veteriner);
+        var hekim = new Veteriner
+        {
+            Klinik = klinik, KullaniciId = hesap.Id, AdSoyad = adSoyad, Unvan = unvan,
+            Uzmanliklar = uzmanliklar, Hizmetler = hizmetler
+        };
+        foreach (var (gun, bas, bit) in araliklar)
+            hekim.Musaitlikler.Add(new VeterinerMusaitlik { Gun = gun, BaslangicSaati = new(bas, 0), BitisSaati = new(bit, 0) });
+        return hekim;
     }
 }

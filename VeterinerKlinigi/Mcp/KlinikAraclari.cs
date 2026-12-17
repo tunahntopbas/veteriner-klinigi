@@ -130,11 +130,11 @@ public class KlinikAraclari
     // ---------------------------------------------------------------
     [McpServerTool(Name = "asi_takvimi", ReadOnly = true, Title = "Aşı takvimi")]
     [Description("Kullanıcının hayvanlarından adı verilenin geçmiş aşılarını ve yaklaşan (sonraki doz) aşılarını, " +
-                 "kalan gün sayısıyla birlikte döner. Örnek soru: 'Pamuk'un bir sonraki aşısı ne zaman?'")]
+                 "kalan gün sayısıyla birlikte döner. Örnek soru: 'Lokum'un bir sonraki aşısı ne zaman?'")]
     public async Task<string> AsiTakvimi(
-        [Description("Evcil hayvanın adı (örn. Pamuk)")] string hayvanAdi)
+        [Description("Evcil hayvanın adı (örn. Lokum)")] string hayvanAdi)
     {
-        // DİKKAT: İsimle arama da kullanıcıya göre filtrelenir; başka üyenin "Pamuk"u bulunmaz.
+        // DİKKAT: İsimle arama da kullanıcıya göre filtrelenir; başka üyenin "Lokum"u bulunmaz.
         var hayvanlar = await _hayvanlar.AdIleBulAsync(hayvanAdi, Kullanici);
         if (hayvanlar.Count == 0)
             return $"'{hayvanAdi}' adında bir hayvanınız bulunamadı. 'hayvanlarim' aracıyla kayıtlı hayvanlarınızı görebilirsiniz.";
@@ -179,7 +179,7 @@ public class KlinikAraclari
                  "Saat uygun değilse (klinik kapalı, hekim müsait değil, başka randevuyla çakışma) nedenini açıklar. " +
                  "Önce uygun_saatler ile boş saatleri kontrol etmek önerilir.")]
     public async Task<string> RandevuOlustur(
-        [Description("Evcil hayvanın adı (örn. Pamuk)")] string hayvanAdi,
+        [Description("Evcil hayvanın adı (örn. Lokum)")] string hayvanAdi,
         [Description("Hizmet id'si")] int hizmetId,
         [Description("Veteriner hekim id'si (uygun_saatler cevabındaki veterinerId)")] int veterinerId,
         [Description("Tarih, yyyy-MM-dd")] string tarih,

@@ -324,16 +324,16 @@ yazan = [ad for ad, a in araclar.items() if not a.get("annotations", {}).get("re
 kontrol("H3 MCP: ödevdeki üç araç listede, veri yazan araç randevu_olustur", {"uygun_saatler", "asi_takvimi", "randevu_olustur"} <= set(araclar) and yazan == ["randevu_olustur"], f"{sorted(araclar)} yazan={yazan}")
 kodlar = mcp_istek("tools/list", anahtar="")[0], mcp_istek("tools/list", anahtar="vk_" + "x" * 43)[0]
 kontrol("H4 MCP: anahtarsız ve geçersiz anahtarlı istek -> 401", kodlar == (401, 401), str(kodlar))
-kendi, baskasi = mcp_arac("asi_takvimi", {"hayvanAdi": "Karabaş"}), mcp_arac("asi_takvimi", {"hayvanAdi": "Pamuk"})
-kontrol("H5 MCP: kendi hayvanının aşıları gelir, başkasınınki bulunamaz", "Karabaş" in kendi and "bulunamadı" not in kendi and "bulunamadı" in baskasi, f"{kendi[:60]} | {baskasi[:60]}")
+kendi, baskasi = mcp_arac("asi_takvimi", {"hayvanAdi": "Kehribar"}), mcp_arac("asi_takvimi", {"hayvanAdi": "Lokum"})
+kontrol("H5 MCP: kendi hayvanının aşıları gelir, başkasınınki bulunamaz", "Kehribar" in kendi and "bulunamadı" not in kendi and "bulunamadı" in baskasi, f"{kendi[:60]} | {baskasi[:60]}")
 for ad, gun in (("Uç Geciken", -10), ("Uç Sıradaki", 20)):
     sql(f"""insert into "AsiKayitlari" ("EvcilHayvanId", "AsiAdi", "YapildigiTarih", "SonrakiDozTarihi") values (3, '{ad}', '{date.today() - timedelta(days=60)}', '{date.today() + timedelta(days=gun)}')""")
-ozet = mcp_arac("asi_takvimi", {"hayvanAdi": "Karabaş"}).split("Ayrıntı")[0]
+ozet = mcp_arac("asi_takvimi", {"hayvanAdi": "Kehribar"}).split("Ayrıntı")[0]
 kontrol("H5b MCP: geciken aşı varken sıradaki aşı da söylenir", "Uç Geciken GECİKTİ" in ozet and "Bir sonraki aşı Uç Sıradaki" in ozet and "20 gün sonra" in ozet, ozet[:200])
 sql("""delete from "AsiKayitlari" where "AsiAdi" like 'Uç %'""")
 cevap = mcp_arac("uygun_saatler", {"hizmetId": 1, "tarih": GUN}); _, g, _ = mehmet.istek("GET", f"/api/veterinerler/uygun?hizmetId=1&tarih={GUN}")
 kontrol("H6 MCP: uygun_saatler REST API ile aynı listeyi döner", json.loads(cevap[cevap.index("\n"):]) == json.loads(g), cevap[:80])
-talep = {"hayvanAdi": "Karabaş", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "16:00"}
+talep = {"hayvanAdi": "Kehribar", "hizmetId": 1, "veterinerId": 1, "tarih": GUN, "saat": "16:00"}
 cevap = mcp_arac("randevu_olustur", talep); MR = (re.search(r"#(\d+)", cevap) or [None, ""])[1]
 kontrol("H7 MCP: randevu 'Bekliyor' durumunda oluşur", MR != "" and sql_deger(f'select "Durum" from "Randevular" where "Id" = {MR or 0}') == "0", cevap[:120])
 cevap = mcp_arac("randevu_olustur", talep); kontrol("H8 MCP: dolu saatte randevu açılmaz, çakışma nedeni yazılır", "oluşturulamadı" in cevap and "16:00" in cevap and "başka" in cevap, cevap[:120])
