@@ -4,11 +4,9 @@ namespace VeterinerKlinigi.Models;
 
 /// <summary>
 /// Kliniğin kendisi: adı, adresi, telefonu, çalışma saatleri ve sunduğu hizmetler.
-///
-/// ÖDEV 1.1 — Klinik tanımlama. Ödevde "farklı klinikler tanımlanabilir" deniyor;
-/// biz TEK klinikle başladık ama tablo yapısı birden fazla kliniğe hazırdır
+/// Şu an tek klinik var ama tablolar birden fazla kliniğe uygun
 /// (Hizmet ve Veteriner kayıtları KlinikId ile bir kliniğe bağlı).
-/// Kliniği yalnızca Admin düzenleyebilir ("yetki çerçevesinde").
+/// Kliniği sadece admin düzenleyebilir.
 /// </summary>
 public class Klinik
 {
@@ -23,13 +21,13 @@ public class Klinik
     [StringLength(30)]
     public string? Telefon { get; set; }
 
-    // ---- İlişkiler (navigation property) ----
-    // Bir kliniğin haftanın her günü için bir çalışma saati kaydı vardır (1 → çok).
+    // İlişkiler
+    // Kliniğin haftanın her günü için bir çalışma saati kaydı var (bire çok).
     public List<CalismaSaati> CalismaSaatleri { get; set; } = [];
 
-    // Kliniğin sunduğu hizmetler (1 → çok).
+    // Kliniğin sunduğu hizmetler (bire çok).
     public List<Hizmet> Hizmetler { get; set; } = [];
 
-    // Klinikte çalışan hekimler (1 → çok).
+    // Klinikte çalışan hekimler (bire çok).
     public List<Veteriner> Veterinerler { get; set; } = [];
 }

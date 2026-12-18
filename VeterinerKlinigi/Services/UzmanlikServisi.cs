@@ -5,8 +5,7 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Uzmanlık alanı CRUD işlemleri (küçük hayvan, egzotik, cerrahi, dermatoloji...).
-/// ÖDEV 2.2 — Hekimlerin uzmanlık alanları.
+/// Uzmanlık alanı ekleme, listeleme, güncelleme ve silme (küçük hayvan, egzotik, cerrahi, dermatoloji gibi).
 /// </summary>
 public interface IUzmanlikServisi
 {
@@ -58,7 +57,7 @@ public class UzmanlikServisi : IUzmanlikServisi
         var uzmanlik = await _db.Uzmanliklar.FindAsync(id);
         if (uzmanlik is null)
             return IslemSonucu.KayitYok();
-        // Çok ↔ çok ara tablodaki (VeterinerUzmanliklari) satırlar EF tarafından otomatik silinir.
+        // Çoka çok ara tablodaki (VeterinerUzmanliklari) satırları EF kendisi siler.
         _db.Uzmanliklar.Remove(uzmanlik);
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

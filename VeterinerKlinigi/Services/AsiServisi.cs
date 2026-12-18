@@ -5,16 +5,12 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Aşı kayıtları.
-/// ÖDEV 3.3 — Aşı adı, yapıldığı tarih, bir sonraki doz tarihi.
-/// ÖDEV Beklenen-CRUD — Aşı Kaydı için tam CRUD.
-///
-/// AsiTakvimiAsync: hem REST API (GET /api/evcil-hayvanlar/{id}/asilar)
-/// hem MCP aracı (asi_takvimi) bu TEK metodu çağırır (ÖDEV 6.3).
-///
-/// Yetki: Aşı kaydını hayvanın sahibi, o hayvana bakan hekim ve Admin ekleyebilir.
-/// Düzenleme/silme: hekim ve Admin erişebildikleri bütün kayıtları; üye yalnızca KENDİ eklediği kayıtları
-/// (EkleyenKullaniciId). Hekimin/kliniğin girdiği kayıtlar üye için salt okunurdur; adresten zorlanırsa 404.
+/// Aşı kayıtları: aşı adı, yapıldığı tarih ve sonraki doz tarihi.
+/// AsiTakvimiAsync metodunu hem REST API (GET /api/evcil-hayvanlar/{id}/asilar)
+/// hem de MCP aracı (asi_takvimi) kullanır.
+/// Aşı kaydını hayvanın sahibi, hayvana bakan hekim ve admin ekleyebilir.
+/// Hekim ve admin görebildikleri her kaydı düzenleyip silebilir. Üye sadece kendi eklediği kaydı değiştirebilir,
+/// hekimin ya da kliniğin girdiği kayıtlar üye için salt okunurdur. Adresten zorlanırsa 404 döner.
 /// </summary>
 public interface IAsiServisi
 {
@@ -26,7 +22,7 @@ public interface IAsiServisi
     Task<IslemSonucu> SilAsync(int id, KullaniciBilgisi kb);
 }
 
-/// <summary>Bir hayvanın aşı durumu: yapılmış aşılar + yaklaşan dozlar.</summary>
+/// <summary>Bir hayvanın aşı durumu: yapılmış aşılar ve yaklaşan dozlar.</summary>
 public record AsiTakvimi(EvcilHayvan Hayvan, List<AsiKaydi> Gecmis, List<AsiKaydi> Yaklasan);
 
 public class AsiServisi : IAsiServisi
@@ -45,11 +41,11 @@ public class AsiServisi : IAsiServisi
             .Where(a => _db.EvcilHayvanlar.ErisilebilirHayvanlar(kb).Any(h => h.Id == a.EvcilHayvanId))
             .FirstOrDefaultAsync(a => a.Id == id);
 
-    /// <summary>Admin ve hekim her kaydı, üye yalnızca kendi eklediği kaydı yönetir (eski kayıtlarda ekleyen boş = klinik kaydı).</summary>
+    /// <summary>Admin ve hekim her kaydı, üye sadece kendi eklediği kaydı yönetir. Ekleyeni boş olan eski kayıtlar klinik kaydı sayılır.</summary>
     public static bool YonetebilirMi(AsiKaydi asi, KullaniciBilgisi kb) =>
         kb.AdminMi || kb.VeterinerMi || (asi.EkleyenKullaniciId is not null && asi.EkleyenKullaniciId == kb.Id);
 
-    /// <summary>Düzenlenecek/silinecek kayıt: görülebilir VE bu kullanıcı yönetebilir; değilse null (→ 404).</summary>
+    /// <summary>Düzenlenecek ya da silinecek kayıt. Kullanıcı kaydı göremiyorsa veya yönetemiyorsa null döner (404).</summary>
     public async Task<AsiKaydi?> YonetilebilirGetirAsync(int id, KullaniciBilgisi kb)
     {
         var asi = await GetirAsync(id, kb);
@@ -58,10 +54,10 @@ public class AsiServisi : IAsiServisi
 
     /// <summary>
     /// Bir hayvanın henüz yapılmamış sonraki dozları, tarihe göre sıralı.
-    /// Sonraki doz tarihi GEÇMİŞ olsa da listede kalır (gecikmiş aşı), ancak aynı aşı o kayıttan sonra
-    /// yeniden yapılmışsa (daha yeni bir kayıt varsa) eski kaydın "sonraki dozu" artık beklenmez.
-    /// Örnek: Kuduz 01.11.2025 yapıldı, sonraki 01.11.2026 → 01.11.2026 geçtiyse ve yeni kuduz kaydı yoksa gecikmiş.
-    /// Ana sayfa özeti, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
+    /// Sonraki doz tarihi geçmiş olsa da listede kalır (gecikmiş aşı). Ama aynı aşı daha sonra
+    /// tekrar yapılmışsa eski kaydın sonraki dozu artık beklenmez.
+    /// Örnek: Kuduz 01.11.2025'te yapıldı, sonraki doz 01.11.2026. Bu tarih geçtiyse ve yeni kuduz kaydı yoksa aşı gecikmiştir.
+    /// Ana sayfa, hayvan kartı, REST API ve MCP aynı kuralı buradan kullanır.
     /// </summary>
     public static IEnumerable<AsiKaydi> BekleyenDozlar(IEnumerable<AsiKaydi> asilar)
     {
@@ -81,9 +77,9 @@ public class AsiServisi : IAsiServisi
 
         var bugun = DateOnly.FromDateTime(DateTime.Today);
 
-        // ÖDEV 5.2 — LINQ ile filtreleme: geçmiş = yapılmış tüm aşılar (yeniden eskiye),
-        // yaklaşan = henüz yapılmamış sonraki dozlar (yakından uzağa). Tarihi geçmiş ama yapılmamış doz
-        // da burada kalır (gecikmiş; kalanGun eksi çıkar). Bkz. BekleyenDozlar.
+        // Geçmiş: yapılmış bütün aşılar (yeniden eskiye).
+        // Yaklaşan: henüz yapılmamış sonraki dozlar (yakından uzağa). Tarihi geçmiş ama yapılmamış doz
+        // da burada kalır, kalan gün sayısı eksi çıkar. Bkz. BekleyenDozlar.
         var asilar = await _db.AsiKayitlari
             .Where(a => a.EvcilHayvanId == evcilHayvanId)
             .AsNoTracking()
@@ -108,7 +104,7 @@ public class AsiServisi : IAsiServisi
         if (hata is not null)
             return IslemSonucu<AsiKaydi>.Basarisiz(hata);
 
-        asi.EkleyenKullaniciId = kb.Id;     // formdan gelmez; her zaman giriş yapan kullanıcı
+        asi.EkleyenKullaniciId = kb.Id;     // formdan alınmaz, her zaman giriş yapan kullanıcıdır
         _db.AsiKayitlari.Add(asi);
         await _db.SaveChangesAsync();
         return IslemSonucu<AsiKaydi>.Tamam(asi);

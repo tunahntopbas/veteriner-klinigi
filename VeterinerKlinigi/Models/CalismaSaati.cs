@@ -3,10 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace VeterinerKlinigi.Models;
 
 /// <summary>
-/// Kliniğin haftanın bir günündeki açılış–kapanış saati.
-///
-/// ÖDEV 1.2 — Kliniğin çalışma saatleri. Her gün için bir satır tutulur
-/// (Pazartesi 09:00–18:00, Pazar kapalı gibi).
+/// Kliniğin haftanın bir günündeki açılış ve kapanış saati.
+/// Her gün için bir satır tutulur (Pazartesi 09:00-18:00, Pazar kapalı gibi).
 /// Randevu kontrolünde "klinik o saatte açık mı?" sorusu bu tablodan cevaplanır.
 /// </summary>
 public class CalismaSaati
@@ -16,7 +14,7 @@ public class CalismaSaati
     public int KlinikId { get; set; }
     public Klinik? Klinik { get; set; }
 
-    // DayOfWeek: .NET'in hazır enum'u (Sunday = 0, Monday = 1 ...).
+    // DayOfWeek .NET'in hazır enum'u (Sunday = 0, Monday = 1 ...).
     // Veritabanında sayı olarak saklanır.
     public DayOfWeek Gun { get; set; }
 

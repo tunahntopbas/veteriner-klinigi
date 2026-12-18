@@ -1,8 +1,8 @@
 @*
-    ÜYE ÖZETİ (ana sayfa) — OzetServisi.UyeOzetiAsync
-    Sol: sıradaki randevu (geri sayımlı) + tüm hayvanların yaklaşan aşıları tek çizelgede.
-    Sağ: hızlı randevu (REST API, jQuery) + hayvan şeridi + son muayene notu.
-    Kartlar "ozet-kart" sınıfıyla açılışta sırayla gelir (--i = sıra).
+    Üye özeti (ana sayfa), veriler OzetServisi.UyeOzetiAsync'ten gelir.
+    Sol: sıradaki randevu (geri sayımlı) ve bütün hayvanların yaklaşan aşıları tek listede.
+    Sağ: hızlı randevu (REST API, jQuery), hayvanlar ve son muayene notu.
+    Kartlar "ozet-kart" sınıfıyla açılışta sırayla görünür (--i sırayı verir).
 *@
 @model AnaSayfaVM
 @{
@@ -21,7 +21,7 @@
 <div class="ozet-izgara">
     <div class="ozet-sol">
 
-        @* ---- Sıradaki randevu ---- *@
+        @* Sıradaki randevu *@
         <section class="ozet-kart siradaki" style="--i:0" aria-labelledby="siradakiBaslik">
             <h2 id="siradakiBaslik" class="kart-etiket">Sıradaki randevu</h2>
             @if (r is null)
@@ -56,10 +56,10 @@
             }
         </section>
 
-        @* ---- Yaklaşan aşılar: tüm hayvanlar tek çizelgede ---- *@
+        @* Yaklaşan aşılar: bütün hayvanlar tek listede *@
         <section class="ozet-kart" style="--i:1" aria-labelledby="asilarBaslik">
             <h2 id="asilarBaslik" class="kart-etiket">Önümüzdeki 60 günün aşıları</h2>
-            @* Gecikmiş doz (tarihi geçmiş, yapılmamış) en üstte kırmızı: "6 gün gecikti" *@
+            @* Gecikmiş doz (tarihi geçmiş ama yapılmamış) en üstte kırmızı görünür: "6 gün gecikti" *@
             @if (o.YaklasanAsilar.Count == 0)
             {
                 <p class="text-body-secondary mb-0">Önümüzdeki 60 günde planlı aşı yok.</p>
@@ -82,7 +82,7 @@
 
     <div class="ozet-sag">
 
-        @* ---- Hızlı randevu (ÖDEV 5.1: jQuery → REST API) ---- *@
+        @* Hızlı randevu (jQuery ile REST API) *@
         @if (muayene is not null && Model.AcikGunler.Count > 0)
         {
             <section class="randevu-fisi isikli ozet-kart" style="--i:2" id="hizliRandevu" aria-labelledby="hizliBaslik">
@@ -115,7 +115,7 @@
             </section>
         }
 
-        @* ---- Hayvan şeridi ---- *@
+        @* Hayvanlar *@
         <section class="ozet-kart" style="--i:3" aria-labelledby="hayvanlarBaslik">
             <div class="kart-ust">
                 <h2 id="hayvanlarBaslik" class="kart-etiket">Hayvanlarım</h2>
@@ -147,7 +147,7 @@
             }
         </section>
 
-        @* ---- Son muayene notu ---- *@
+        @* Son muayene notu *@
         @if (o.SonMuayene?.MuayeneNotu is { } not)
         {
             <section class="ozet-kart" style="--i:4" aria-labelledby="notBaslik">

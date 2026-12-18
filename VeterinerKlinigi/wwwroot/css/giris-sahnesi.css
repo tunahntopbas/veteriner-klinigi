@@ -1,17 +1,17 @@
 /* ==================================================================
-   GİRİŞ SAHNESİ ("/") — Views/Home/Index.cshtml + wwwroot/js/giris-sahnesi.js
+   Giriş sahnesi ("/"): Views/Home/Index.cshtml ve wwwroot/js/giris-sahnesi.js
    ------------------------------------------------------------------
    İki hâl var:
-   A) VARSAYILAN (durağan): <html> üzerinde "sahne-3d" sınıfı YOKSA.
-      WebGL yok, "hareketi azalt" açık ya da JS çalışmadı → modelin görüntüsü,
-      üç cümle ve "Kliniğe gir" kartı alt alta, normal sayfa gibi.
-   B) 3D: <html class="sahne-3d"> → uzun kaydırma yolu + yapışık sahne.
-      Tek giriş değişkeni: --ilerleme (0 → 1). JS her karede sahneye yazar.
+   A) Varsayılan (durağan): <html> üzerinde "sahne-3d" sınıfı yoksa.
+      WebGL yoksa, "hareketi azalt" açıksa ya da JavaScript çalışmadıysa modelin resmi,
+      üç cümle ve "Kliniğe gir" kartı normal bir sayfa gibi alt alta görünür.
+   B) 3D: <html class="sahne-3d"> varsa uzun kaydırma yolu ve ekrana yapışık sahne.
+      Tek giriş değişkeni --ilerleme (0 ile 1 arası). JavaScript her karede bunu sahneye yazar.
    ================================================================== */
 
 .giris-sayfasi { min-height: 100vh; background: radial-gradient(60rem 40rem at 70% 20%, #FFFFFF, transparent 70%), var(--zemin); }
 
-/* Üst şerit: yalnızca marka. Her iki hâlde de görünür. ("Atla" 25.11'de kaldırıldı; tek çıkış "Kliniğe gir".) */
+/* Üst şerit: sadece logo. İki hâlde de görünür. */
 .giris-ust {
   position: fixed; top: 0; left: 0; right: 0; z-index: 20;
   display: flex; justify-content: space-between; align-items: center;
@@ -19,7 +19,7 @@
 }
 .giris-ust .marka-ad { font-size: 1.5rem; }
 
-/* Cam yüzey tarifi (fişler + son kart). Bulanıklık desteklenmezse düz yarı opak yüzey. */
+/* Cam yüzey (fişler ve son kart). Bulanıklık desteklenmezse düz yarı saydam yüzey. */
 .cam-fis, .son-kart {
   background: var(--cam-zemin); border: 1px solid var(--cam-cizgi);
   -webkit-backdrop-filter: var(--cam-bulanik); backdrop-filter: var(--cam-bulanik);
@@ -31,7 +31,7 @@
 
 
 /* ------------------------------------------------------------------
-   A) DURAĞAN HÂL (varsayılan)
+   A) Durağan hâl (varsayılan)
    ------------------------------------------------------------------ */
 .giris-sahne {
   display: grid; justify-items: center; gap: var(--b8);
@@ -40,7 +40,7 @@
 }
 .sahne-tuval, .fis-katmanlari, .kaydir-ipucu, .ilerleme-cubugu { display: none; }
 .sahne-yedek { width: min(20rem, 70vw); height: auto;
-  /* Görüntünün kare kenarları zemindeki renk lekeleriyle çakışmasın: kenarları yumuşakça sil */
+  /* Resmin köşeleri zemindeki renklerle çakışmasın diye kenarları yumuşakça siliniyor */
   -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); }
 .giris-metinleri { display: grid; gap: var(--b6); width: 100%; }
 .giris-metni h1, .giris-metni h2 { font-weight: 800; font-size: clamp(2.1rem, 5vw, 4rem); letter-spacing: -0.028em; line-height: 1.02; color: var(--metin); margin-bottom: var(--b3); }
@@ -51,11 +51,11 @@
 
 
 /* ------------------------------------------------------------------
-   B) 3D HÂL
+   B) 3D hâl
    ------------------------------------------------------------------ */
 
-/* Kaydırma yolu: 5 ekran boyu. Sahne bu yol boyunca ekrana yapışık kalır; kullanıcı
-   kaydırdıkça sahne yerinde durur, sadece --ilerleme değişir. */
+/* Kaydırma yolu 5 ekran boyu. Sahne bu yol boyunca ekrana yapışık kalır,
+   kullanıcı kaydırdıkça sahne yerinde durur, sadece --ilerleme değişir. */
 .sahne-3d .giris-yolu { height: 500vh; height: 500svh; }
 
 .sahne-3d .giris-sahne {
@@ -64,32 +64,32 @@
   height: 100vh; height: 100svh;       /* svh: mobilde adres çubuğu açık/kapalıyken zıplamaz */
   max-width: none; margin: 0; padding: 0;
   display: block; overflow: hidden;
-  /* perspective: izleyicinin ekrana uzaklığı (px). 900px → translateZ(-900px) olan bir öğe
-     yarı boyutta görünür; translateZ(+900px)'e yaklaştıkça sonsuz büyür (kameranın içine girer).
-     Küçük değer = güçlü derinlik hissi, büyük değer = daha düz görüntü. */
+  /* perspective: izleyicinin ekrana uzaklığı (px). 900px olunca translateZ(-900px) olan bir öğe
+     yarı boyutta görünür, translateZ(+900px)'e yaklaştıkça çok büyür (kameranın içine girer).
+     Küçük değer derinliği artırır, büyük değer daha düz bir görüntü verir. */
   perspective: 900px;
   perspective-origin: 50% 45%;
 }
 .sahne-3d .sahne-tuval { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .sahne-3d .sahne-yedek { display: none; }
 
-/* ---- Cam randevu fişleri ----
-   Hepsi ekranın ortasına sabitlenir, sonra kendi --x/--y/--z değerleriyle 3D uzayda yerleşir.
-   KAMERA HAREKETİ: gerçekte kamera değil fişler bize doğru gelir. --kamera, ilerleme 0 → 0,8 iken
-   0 → 3400px büyür ve her fişin derinliğine eklenir: z = --z + --kamera. En uzaktaki fiş (-2500)
-   bile sonda +900'e gelir; yani son kart açıldığında bütün fişler kameranın arkasında kalmıştır.
-     z ≈ -2500  → uzakta, küçük ve soluk
-     z ≈ 0      → ekran düzleminde, gerçek boyutunda
-     z > 200    → kameranın çok yakınında; burada hızla saydamlaşır ki "içinden geçtik" hissi olsun
-   Opaklık iki sınırın küçüğüdür (min):
-     uzaktan gelirken açılma:  (z + 2700) / 600  → 0..1
-     yakına gelince kaybolma:  (600 - z) / 400   → 1..0 (z = 600'de tamamen görünmez)
-   clamp(0, x, 1) değerleri 0 ile 1 arasında tutar. */
+/* Cam randevu fişleri
+   Hepsi ekranın ortasına sabitlenir, sonra kendi --x, --y ve --z değerleriyle 3D uzayda yerleşir.
+   Aslında kamera değil fişler bize doğru gelir. --kamera, ilerleme 0'dan 0,8'e giderken
+   0'dan 3400px'e büyür ve her fişin derinliğine eklenir: z = --z + --kamera. En uzaktaki fiş (-2500)
+   bile sonda +900'e gelir, yani son kart açıldığında bütün fişler kameranın arkasında kalmış olur.
+     z yaklaşık -2500: uzakta, küçük ve soluk
+     z yaklaşık 0: ekran düzleminde, gerçek boyutunda
+     z > 200: kameraya çok yakın, burada hızla saydamlaşır ve "içinden geçtik" gibi görünür
+   Opaklık iki değerin küçüğüdür (min):
+     uzaktan gelirken görünür olma: (z + 2700) / 600, 0'dan 1'e
+     yaklaşınca kaybolma: (600 - z) / 400, 1'den 0'a (z = 600'de tamamen görünmez)
+   clamp(0, x, 1) değeri 0 ile 1 arasında tutar. */
 .sahne-3d .fis-katmanlari {
   --kamera: calc(clamp(0, var(--ilerleme) / .8, 1) * 3400);
   display: block; position: absolute; left: 50%; top: 45%; width: 0; height: 0;
   transform-style: preserve-3d;
-  /* Bütün fiş grubu kaydırdıkça hafifçe kendi etrafında döner → "dağılma" hissi */
+  /* Bütün fiş grubu kaydırdıkça biraz kendi etrafında döner, dağılıyormuş gibi görünür */
   transform: rotateZ(calc(var(--ilerleme) * 14deg));
   pointer-events: none;
 }
@@ -110,8 +110,8 @@
 .sahne-3d .cam-fis .veri { color: var(--mavi); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sahne-3d .cam-fis small { color: var(--soluk); font-weight: 500; font-size: .85em; }
 
-/* ---- Üç aşamalı metin ----
-   JS sahneye data-asama="0..3" yazar; eşleşen metin görünür. Geçiş CSS'te (opacity + kayma). */
+/* Üç aşamalı metin
+   JavaScript sahneye data-asama="0..3" yazar, eşleşen metin görünür. Geçiş CSS'te (opacity ve kayma). */
 .sahne-3d .giris-metinleri {
   position: absolute; left: max(var(--b6), 6vw); bottom: 12vh; width: min(34rem, 88vw);
   display: block; z-index: 5;
@@ -127,7 +127,7 @@
   opacity: 1; transform: none; visibility: visible; transition-delay: 0s;
 }
 
-/* ---- Son kart: dördüncü aşamada sağda belirir (model sola kayar) ---- */
+/* Son kart: dördüncü aşamada sağda görünür (model sola kayar) */
 .sahne-3d .son-kart {
   position: absolute; right: max(var(--b6), 7vw); top: 50%; width: min(28rem, 88vw); z-index: 6;
   opacity: 0; visibility: hidden; transform: translateY(-50%) translateZ(-200px) scale(.94);
@@ -137,7 +137,7 @@
   opacity: 1; visibility: visible; transform: translateY(-50%); transition-delay: 0s;
 }
 
-/* ---- Küçük göstergeler ---- */
+/* Küçük göstergeler */
 .sahne-3d .kaydir-ipucu {
   display: block; position: absolute; left: 50%; bottom: var(--b6); transform: translateX(-50%);
   margin: 0; font-size: .85rem; color: var(--soluk); letter-spacing: .02em;
@@ -150,7 +150,7 @@
 }
 .sahne-3d .ilerleme-cubugu span { display: block; height: 100%; background: var(--mavi); transform-origin: top; transform: scaleY(var(--ilerleme)); }
 
-/* ---- Mobil: daha az fiş (performans), metin ve kart altta ---- */
+/* Telefon: daha az fiş (performans için), metin ve kart altta */
 @media (max-width: 767.98px) {
   .sahne-3d .cam-fis.ek { display: none; }
   .sahne-3d .cam-fis { font-size: .8rem; padding: var(--b2) var(--b3);

@@ -9,7 +9,7 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
-/// Giriş sahnesi ("/"), kişisel ana sayfa (giriş gerekir), hizmetler ve hekimler (herkese açık).
+/// Giriş sahnesi ("/"), kişisel ana sayfa (giriş gerekir), hizmetler ve hekimler sayfaları (herkese açık).
 /// </summary>
 public class HomeController : Controller
 {
@@ -30,9 +30,9 @@ public class HomeController : Controller
     }
 
     // GET /
-    // GİRİŞ SAHNESİ: 3D köpek modeli + kaydırmayla ilerleyen tanıtım (Views/Home/Index.cshtml,
-    // ayrı sade layout: _GirisLayout). Sonundaki "Kliniğe gir" giriş sayfasına, "Üye ol" kayıt sayfasına götürür.
-    // Sayılar veritabanından gelir; sahnede uydurma rakam olmasın.
+    // Giriş sahnesi: 3D köpek modeli ve kaydırdıkça ilerleyen tanıtım (Views/Home/Index.cshtml,
+    // kendi sade layout'u _GirisLayout). Sonda "Kliniğe gir" giriş sayfasını, "Üye ol" kayıt sayfasını açar.
+    // Sahnedeki sayılar veritabanından gelir.
     public async Task<IActionResult> Index()
     {
         ViewData["Title"] = "Hoş geldiniz";
@@ -45,9 +45,9 @@ public class HomeController : Controller
     }
 
     // GET /Home/AnaSayfa
-    // KİŞİSEL ÖZET (25.11): giriş yapan kişinin rolüne göre üye, hekim veya admin özeti.
-    // Giriş gerekir: "/" → Kliniğe gir → Giriş → buraya. Liste sayfalarının (Hayvanlarım, Randevularım...)
-    // tekrarı değil; "şu an benim için ne önemli?" sorusunun cevabı. Veri: OzetServisi.
+    // Giriş yapan kişinin rolüne göre üye, hekim ya da admin özeti gösterilir.
+    // Liste sayfalarını tekrar etmez, kişinin o an bakması gereken bilgileri toplar.
+    // Veriler OzetServisi'nden gelir.
     [Authorize]
     public async Task<IActionResult> AnaSayfa()
     {
@@ -56,9 +56,9 @@ public class HomeController : Controller
         var klinik = await _klinik.GetirAsync();
         var simdi = DateTime.Now;
 
-        // Selamlama: saate göre, yalnızca ad (soyad değil)
+        // Saate göre selamlama, sadece ad yazılır
         var kullanici = await _kullanicilar.GetUserAsync(User);
-        // Admin hesabının adı bir unvan ("Klinik Yöneticisi"); ilk kelimesi tek başına anlamsız, tamamı yazılır.
+        // Admin hesabının adı bir unvan ("Klinik Yöneticisi"), bu yüzden tamamı yazılır.
         var ad = kb.AdminMi ? kullanici?.AdSoyad ?? ""
                             : kullanici?.AdSoyad.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
         var selam = simdi.Hour switch { >= 5 and < 12 => "Günaydın", >= 12 and < 18 => "İyi günler", _ => "İyi akşamlar" };
@@ -82,9 +82,9 @@ public class HomeController : Controller
         return View(model);
     }
 
-    // "Klinik şu an açık, kapanış saati 18:00." / "Klinik şu an kapalı, açılış yarın 09:00."
-    // (Saatin arkasına ek getirmiyoruz: 18:00'de ama 09:00'da; ses uyumu saate göre değişir.)
-    // Saatler veritabanından (admin değiştirirse burası da değişir).
+    // Örnek: "Klinik şu an açık, kapanış saati 18:00." ya da "Klinik şu an kapalı, açılış yarın 09:00."
+    // Saatin sonuna ek getirmiyoruz, çünkü "18:00'de" ve "09:00'da" gibi ek saate göre değişir.
+    // Saatler veritabanından okunur, admin değiştirirse burası da değişir.
     private static (string Metin, bool Acik) KlinikDurumu(Klinik klinik, DateTime simdi)
     {
         var saat = TimeOnly.FromDateTime(simdi);
@@ -92,7 +92,7 @@ public class HomeController : Controller
         if (bugun is not null && saat >= bugun.AcilisSaati && saat < bugun.KapanisSaati)
             return ($"Klinik şu an açık, kapanış saati {bugun.KapanisSaati.ToString("HH:mm")}.", true);
 
-        // Sonraki açılış: bugün henüz açılmadıysa bugün, değilse sonraki açık gün
+        // Sonraki açılış: bugün daha açılmadıysa bugün, açıldıysa bir sonraki açık gün
         for (var i = 0; i < 8; i++)
         {
             var gun = simdi.Date.AddDays(i);
@@ -104,8 +104,8 @@ public class HomeController : Controller
         return ("Klinik şu an kapalı.", false);
     }
 
-    // Hızlı randevu kartındaki gün çipleri: bugünden itibaren ilk N açık gün.
-    // Bugün, kapanışa 30 dakikadan az kaldıysa atlanır (zaten boş saat çıkmaz).
+    // Hızlı randevu kartındaki gün düğmeleri: bugünden başlayarak ilk N açık gün.
+    // Kapanışa 30 dakikadan az kaldıysa bugün atlanır, çünkü boş saat çıkmaz.
     private static List<DateOnly> AcikGunler(Klinik klinik, DateTime simdi, int adet)
     {
         var sonuc = new List<DateOnly>();
@@ -120,7 +120,7 @@ public class HomeController : Controller
         return sonuc;
     }
 
-    // GET /Home/Hizmetler — ÖDEV 1.2: hizmetler, süre ve ücretleriyle
+    // GET /Home/Hizmetler  (hizmetler, süre ve ücretleriyle)
     public async Task<IActionResult> Hizmetler()
     {
         ViewData["Title"] = "Hizmetlerimiz";
@@ -128,18 +128,18 @@ public class HomeController : Controller
     }
 
     // GET /Home/Hekimler
-    // DİKKAT: Bu action veri GÖNDERMEZ. Liste tarayıcıda jQuery ile REST API'den
-    // (GET /api/veterinerler?uzmanlik=...) çekilir — ÖDEV 5.1 / 5.2 tüketim örneği.
+    // Bu action sayfaya veri göndermez. Hekim listesi tarayıcıda jQuery ile
+    // REST API'den alınır (GET /api/veterinerler?uzmanlik=...).
     public IActionResult Hekimler()
     {
         ViewData["Title"] = "Hekimlerimiz";
         return View();
     }
 
-    // GET /Home/Durum/404 — Program.cs'teki UseStatusCodePagesWithReExecute buraya yönlendirir.
-    // DİKKAT: Durum kodu korunur (404 hâlâ 404); sadece gövdeye anlaşılır bir sayfa yazılır.
-    // [FromRoute]: POST isteği 404 dönerse sayfa aynı form gövdesiyle yeniden çalışır;
-    // formdaki "Id" alanı rotadaki koddan önce bağlanıp durum kodunu bozmasın.
+    // GET /Home/Durum/404  (Program.cs'teki UseStatusCodePagesWithReExecute buraya gönderir)
+    // Durum kodu değişmez, 404 yine 404 olarak döner. Sadece anlaşılır bir sayfa gösterilir.
+    // [FromRoute]: POST isteği 404 dönerse bu sayfa aynı form verisiyle çalışır.
+    // Formdaki "Id" alanı rotadaki durum kodunun yerine geçmesin diye rotadan okunuyor.
     public IActionResult Durum([FromRoute] int id)
     {
         if (id < 400 || id > 599) id = 404;

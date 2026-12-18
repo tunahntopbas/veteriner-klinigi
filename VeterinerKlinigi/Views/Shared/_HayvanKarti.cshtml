@@ -1,13 +1,13 @@
 @*
-    PARTIAL VIEW — evcil hayvan kartı (Views/EvcilHayvan/Index.cshtml).
-    Veriyi kendisi getirmez; çağıran ne verirse onu gösterir.
-    - Görsel yerine hayvanın adının baş harfi gösterilir (emoji yerine; her platformda aynı görünür).
-    - "Sıradaki aşı": AsiKayitlari yüklendiyse (EvcilHayvanServisi.ListeleAsync yükler) en yakın sonraki doz.
-    - Kartın tamamı tıklanır: başlıktaki bağlantı Bootstrap'in "stretched-link" sınıfıyla kartı kaplar.
+    Partial view: evcil hayvan kartı (Views/EvcilHayvan/Index.cshtml).
+    Veriyi kendisi almaz, çağıran sayfa ne verirse onu gösterir.
+    - Resim yerine hayvanın adının baş harfi gösterilir (her cihazda aynı görünür).
+    - "Sıradaki aşı": AsiKayitlari yüklendiyse (EvcilHayvanServisi.ListeleAsync yüklüyor) en yakın sonraki doz.
+    - Kartın her yerine tıklanabilir, başlıktaki bağlantı Bootstrap'in "stretched-link" sınıfıyla kartı kaplar.
 *@
 @model EvcilHayvan
 @{
-    var TurkceKultur = new System.Globalization.CultureInfo("tr-TR");   // 4,2 kg (virgüllü)
+    var TurkceKultur = new System.Globalization.CultureInfo("tr-TR");   // 4,2 kg gibi virgüllü yazmak için
     var bugun = DateOnly.FromDateTime(DateTime.Today);
 
     // Yaş: doğum günü bu yıl henüz gelmediyse bir eksik. 1 yaşından küçükse ay olarak yazılır.
@@ -15,12 +15,12 @@
     var ay = (bugun.Year - Model.DogumTarihi.Year) * 12 + bugun.Month - Model.DogumTarihi.Month - (bugun.Day < Model.DogumTarihi.Day ? 1 : 0);
     var yasYazi = yil >= 1 ? $"{yil} yaş" : $"{Math.Max(ay, 0)} aylık";
 
-    // Sıradaki doz: gecikmiş olan varsa o (AsiServisi.BekleyenDozlar, tarihe göre sıralı)
+    // Sıradaki doz: gecikmiş doz varsa o gösterilir (AsiServisi.BekleyenDozlar, tarihe göre sıralı)
     var siradaki = AsiServisi.BekleyenDozlar(Model.AsiKayitlari).FirstOrDefault();
     var kalanGun = siradaki is null ? 0 : siradaki.SonrakiDozTarihi!.Value.DayNumber - bugun.DayNumber;
 }
 <article class="hayvan-kart">
-    @* view-transition-name: detay sayfasındaki büyük görselle aynı ad → tıklayınca kart detaya "dönüşür" (site.css §13) *@
+    @* view-transition-name detay sayfasındaki büyük harfle aynı, böylece tıklayınca kart detay sayfasına geçiş efektiyle dönüşür (site.css) *@
     <div class="hayvan-gorsel" style="view-transition-name: hayvan-gorsel-@Model.Id">
         <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
     </div>
@@ -40,7 +40,7 @@
             <p class="hayvan-sahip">Sahibi: @Model.Sahip.AdSoyad</p>
         }
 
-        @* Tarihi geçtiyse kırmızı (gecikti), 30 gün ve daha az kaldıysa pirinç (yaklaşıyor), değilse soluk *@
+        @* Tarihi geçtiyse kırmızı (gecikti), 30 gün ya da daha az kaldıysa sarı (yaklaşıyor), değilse soluk *@
         <p class="hayvan-asi @(siradaki is null ? "" : kalanGun < 0 ? "gecikti" : kalanGun <= 30 ? "yakin" : "")">
             @if (siradaki is null)
             {

@@ -7,10 +7,9 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
-/// Aşı kayıtları.
-/// ÖDEV 3.3 — Aşı adı, yapıldığı tarih, sonraki doz tarihi.
-/// ÖDEV Beklenen-CRUD — Ekle · Duzenle · Sil (listeleme/detay hayvanın detay sayfasında).
-/// Yetki AsiServisi'nde: hayvanın sahibi, o hayvana bakan hekim ve Admin.
+/// Evcil hayvanların aşı kayıtları: aşı adı, yapıldığı tarih ve sonraki doz tarihi.
+/// Kayıtlar hayvanın detay sayfasında listelenir, burada ekleme, düzenleme ve silme yapılır.
+/// Kimin hangi kaydı görebileceğini AsiServisi kontrol eder: hayvanın sahibi, hayvana bakan hekim ve admin.
 /// </summary>
 [Authorize]
 public class AsiKaydiController : Controller
@@ -46,7 +45,7 @@ public class AsiKaydiController : Controller
 
         var sonuc = await _asilar.EkleAsync(VmdenEntity(girdi), User.Bilgi());
         if (sonuc.Bulunamadi)
-            return NotFound();      // hayvanId başkasının hayvanı → 404
+            return NotFound();      // başkasının hayvanıysa 404
         if (!sonuc.Basarili)
         {
             ModelState.AddModelError(string.Empty, sonuc.Hata!);
@@ -61,7 +60,7 @@ public class AsiKaydiController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        // Üye yalnızca kendi eklediği kaydı açabilir; hekimin girdiği kayıt → 404
+        // Üye sadece kendi eklediği kaydı açabilir, hekimin girdiği kayıt için 404 döner
         var a = await _asilar.YonetilebilirGetirAsync(id, User.Bilgi());
         if (a is null)
             return NotFound();

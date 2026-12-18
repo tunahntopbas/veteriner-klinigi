@@ -1,8 +1,8 @@
 @*
-    PARTIAL VIEW — randevu durumunu renkli rozet olarak gösterir.
-    Üye, hekim ve admin sayfalarında aynı rozet kullanılır → tek dosya.
+    Partial view: randevu durumunu renkli bir etiketle gösterir.
+    Üye, hekim ve admin sayfalarında aynı etiket kullanıldığı için tek dosyada.
     Kullanım: <partial name="_DurumRozeti" model="r.Durum" />
-    Renkler site.css'teki --durum-* token'larından gelir (koyu zeminde okunur kontrast).
+    Renkler site.css'teki --durum-* değişkenlerinden gelir.
 *@
 @model RandevuDurumu
 @{

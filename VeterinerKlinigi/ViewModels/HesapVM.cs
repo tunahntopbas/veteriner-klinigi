@@ -3,16 +3,15 @@ using System.ComponentModel.DataAnnotations;
 namespace VeterinerKlinigi.ViewModels;
 
 /// <summary>
-/// Kayıt formunun alabileceği alanlar.
+/// Kayıt (üye olma) formunun alanları.
 ///
-/// ÖDEV Beklenen-Kayit — Üye olma sayfası.
-/// ÖDEV Beklenen-Validation — Buradaki attribute'ler İKİ yerde çalışır:
-///   - Sunucu: model binding sonrası ModelState.IsValid
-///   - İstemci: jquery.validate, Tag Helper'ların ürettiği data-val-* attribute'lerini okur
+/// Buradaki attribute'ler iki yerde çalışır:
+///   - Sunucuda: model binding sonrası ModelState.IsValid
+///   - Tarayıcıda: jquery.validate, Tag Helper'ların ürettiği data-val-* attribute'lerini okur
 ///     (sayfada _ValidationScriptsPartial yüklü olmalı)
 ///
-/// Entity (Kullanici) yerine ViewModel: kullanıcı "rol=Admin" gibi formda olmayan
-/// bir alan gönderse bile bağlanacak özellik yok (over-posting koruması).
+/// Entity (Kullanici) yerine ViewModel kullanıyoruz. Kullanıcı formda olmayan "rol=Admin" gibi
+/// bir alan gönderse bile bağlanacak bir özellik olmadığı için işe yaramaz (over-posting koruması).
 /// </summary>
 public class KayitVM
 {
@@ -36,7 +35,7 @@ public class KayitVM
     [Display(Name = "Parola")]
     public string Sifre { get; set; } = "";
 
-    // [Compare] → iki alan aynı değilse hata. İstemci tarafında da çalışır.
+    // [Compare] iki alan aynı değilse hata verir. Tarayıcıda da çalışır.
     [Required(ErrorMessage = "Parola tekrarı zorunludur.")]
     [Compare(nameof(Sifre), ErrorMessage = "Parolalar eşleşmiyor.")]
     [DataType(DataType.Password)]
@@ -60,6 +59,6 @@ public class GirisVM
     [Display(Name = "Beni hatırla")]
     public bool BeniHatirla { get; set; }
 
-    // Giriş sonrası dönülecek adres (korumalı bir sayfaya girmeye çalışınca gelir).
+    // Giriş sonrası dönülecek adres (korumalı bir sayfaya girmeye çalışınca dolar).
     public string? DonusAdresi { get; set; }
 }

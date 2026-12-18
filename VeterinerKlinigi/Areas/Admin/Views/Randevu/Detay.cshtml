@@ -1,7 +1,7 @@
 @*
-    ÖDEV 4.4 — Admin onay / red / tamamla / iptal / sil.
-    Düğmeler sadece durum makinesinin izin verdiği geçişler için görünür;
-    yine de asıl kontrol RandevuServisi.GecisGecerliMi'de (düğme gizlemek güvenlik değildir).
+    Admin randevuyu onaylar, reddeder, tamamlar, iptal eder ya da siler.
+    Düğmeler sadece izin verilen durum geçişleri için görünür. Asıl kontrol yine
+    RandevuServisi.GecisGecerliMi içinde yapılır, çünkü düğmeyi gizlemek tek başına güvenlik sağlamaz.
 *@
 @model Randevu
 
@@ -38,7 +38,7 @@
                         <button type="submit" class="btn btn-outline-secondary">İptal et</button>
                     </form>
                 }
-                @* Tamamlanmış randevu muayene geçmişidir; kalıcı silme yalnızca diğer durumlarda (RandevuServisi.SilAsync). *@
+                @* Tamamlanmış randevu muayene geçmişidir, bu yüzden kalıcı silme sadece diğer durumlarda var (RandevuServisi.SilAsync). *@
                 @if (Model.Durum != RandevuDurumu.Tamamlandi)
                 {
                     <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-grid" onsubmit="return confirm('Randevu KALICI olarak silinsin mi?');">

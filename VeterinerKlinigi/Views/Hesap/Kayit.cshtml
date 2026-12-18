@@ -1,9 +1,9 @@
 @*
-    ÖDEV Beklenen-Kayit — Üye olma sayfası.
-    ÖDEV Beklenen-Validation — asp-for / asp-validation-for Tag Helper'ları:
-      - input'a name, id, value ve data-val-* attribute'lerini üretir
-      - data-val-* attribute'lerini jquery.validate okur → İSTEMCİ tarafı doğrulama
-      - Sunucu tarafında aynı kurallar ModelState ile tekrar kontrol edilir
+    Üye olma sayfası.
+    asp-for ve asp-validation-for Tag Helper'ları:
+      - input için name, id, value ve data-val-* attribute'lerini üretir
+      - data-val-* attribute'lerini jquery.validate okur, böylece tarayıcıda doğrulama yapılır
+      - Sunucuda aynı kurallar ModelState ile tekrar kontrol edilir
 *@
 @model KayitVM
 
@@ -15,7 +15,7 @@
                 <p class="sayfa-alt mb-4">Hayvanınızı ekleyip randevu almak için bir hesap oluşturun.</p>
 
                 <form asp-action="Kayit" method="post">
-                    @* ModelOnly: alana bağlı olmayan hatalar (ör. "bu e-posta kullanılıyor") *@
+                    @* ModelOnly: bir alana bağlı olmayan hatalar ("bu e-posta kullanılıyor" gibi) *@
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <div class="mb-3">
@@ -57,6 +57,6 @@
 </div>
 
 @section Scripts {
-    @* İstemci tarafı doğrulama betikleri (jquery.validate + unobtrusive) *@
+    @* Tarayıcı tarafı doğrulama betikleri (jquery.validate ve unobtrusive) *@
     <partial name="_ValidationScriptsPartial" />
 }

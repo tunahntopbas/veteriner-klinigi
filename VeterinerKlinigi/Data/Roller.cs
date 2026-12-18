@@ -1,13 +1,13 @@
 namespace VeterinerKlinigi.Data;
 
 /// <summary>
-/// Sistemdeki üç rolün adı. Tek bir yerde sabit (const) olarak tutuluyor ki
+/// Sistemdeki üç rolün adı. Tek yerde sabit olarak tutuluyor, böylece
 /// [Authorize(Roles = Roller.Admin)] gibi kullanımlarda yazım hatası yapılmasın.
 ///
-/// ÖDEV Beklenen-Roller — En az 3 rol:
-///   Admin     → her şeyi yönetir (klinik, hizmet, hekim, tüm randevular, rapor)
-///   Veteriner → kendi randevularını onaylar/reddeder, muayene notu girer
-///   Uye       → hayvan sahibi; kendi hayvanları, aşıları ve randevuları
+/// Roller:
+///   Admin: her şeyi yönetir (klinik, hizmet, hekim, bütün randevular, rapor)
+///   Veteriner: kendi randevularını onaylar ya da reddeder, muayene notu girer
+///   Uye: hayvan sahibi, kendi hayvanlarını, aşılarını ve randevularını yönetir
 /// </summary>
 public static class Roller
 {
@@ -15,6 +15,6 @@ public static class Roller
     public const string Veteriner = "Veteriner";
     public const string Uye = "Uye";
 
-    // Admin + Veteriner birlikte yetkili olduğunda: [Authorize(Roles = Roller.AdminVeyaVeteriner)]
+    // Admin ve veterinerin birlikte yetkili olduğu yerler için: [Authorize(Roles = Roller.AdminVeyaVeteriner)]
     public const string AdminVeyaVeteriner = Admin + "," + Veteriner;
 }

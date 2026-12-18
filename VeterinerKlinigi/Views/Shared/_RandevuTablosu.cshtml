@@ -1,9 +1,9 @@
 @*
-    PARTIAL VIEW — randevu listesi tablosu. Admin, Hekim ve Üye sayfaları aynı tabloyu kullanır.
-    "Detay" bağlantısı hangi alanda (area) olunduğuna göre o alanın Detay action'ına gider
-    (asp-action tek başına verilince mevcut area/controller korunur).
-    Dar ekranda satırlar alt alta bloklara dönüşür (.yigin-tablo, site.css §9).
-    Satırın tamamı tıklanır (stretched-link), "Detay" bağlantısı yine erişilebilir metin olarak durur.
+    Partial view: randevu listesi tablosu. Admin, hekim ve üye sayfaları aynı tabloyu kullanır.
+    "Detay" bağlantısı hangi area'da olunduğuna göre o area'nın Detay action'ına gider
+    (asp-action tek başına verilince mevcut area ve controller korunur).
+    Dar ekranda satırlar alt alta bloklar hâline gelir (.yigin-tablo, site.css).
+    Satırın her yerine tıklanabilir (stretched-link), "Detay" bağlantısı da metin olarak duruyor.
 *@
 @model List<Randevu>
 

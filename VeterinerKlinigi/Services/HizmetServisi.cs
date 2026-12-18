@@ -5,9 +5,8 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Hizmet CRUD işlemleri.
-/// ÖDEV 1.2 — Hizmetlerin süre ve ücretleri.
-/// ÖDEV Beklenen-CRUD — Hizmet için tam CRUD (Admin paneli bu servisi kullanır).
+/// Hizmet ekleme, listeleme, güncelleme ve silme (süre ve ücretleriyle).
+/// Admin paneli bu servisi kullanır.
 /// </summary>
 public interface IHizmetServisi
 {
@@ -31,7 +30,7 @@ public class HizmetServisi : IHizmetServisi
         await _db.Hizmetler
             .Where(h => !sadeceAktifler || h.Aktif)
             .OrderBy(h => h.Ad)
-            .AsNoTracking()                 // sadece okuyacağız → EF değişiklik takibi yapmasın (hızlı)
+            .AsNoTracking()                 // sadece okuyoruz, EF değişiklikleri takip etmesin
             .ToListAsync();
 
     public async Task<Hizmet?> GetirAsync(int id) =>
@@ -44,7 +43,7 @@ public class HizmetServisi : IHizmetServisi
         if (await AyniAdVarMiAsync(hizmet.Ad, haricId: null))
             return IslemSonucu<Hizmet>.Basarisiz("Bu adla bir hizmet zaten var.");
 
-        // Tek klinik: hizmet sistemdeki kliniğe bağlanır.
+        // Tek klinik olduğu için hizmet sistemdeki kliniğe bağlanır.
         hizmet.KlinikId = await _db.Klinikler.OrderBy(k => k.Id).Select(k => k.Id).FirstAsync();
         _db.Hizmetler.Add(hizmet);
         await _db.SaveChangesAsync();
@@ -64,7 +63,7 @@ public class HizmetServisi : IHizmetServisi
         hizmet.SureDakika = bilgiler.SureDakika;
         hizmet.Ucret = bilgiler.Ucret;
         hizmet.Aktif = bilgiler.Aktif;
-        // DİKKAT: Mevcut randevuların süre/ücreti DEĞİŞMEZ; onlar kendi kopyalarını tutuyor (ÖDEV 4.3).
+        // Mevcut randevuların süresi ve ücreti değişmez, çünkü her randevu kendi kopyasını tutuyor.
 
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

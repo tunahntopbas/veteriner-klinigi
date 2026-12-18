@@ -3,10 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace VeterinerKlinigi.Models;
 
 /// <summary>
-/// Bir hayvana yapılan aşı.
-///
-/// ÖDEV 3.3 — Aşı adı, yapıldığı tarih ve bir sonraki doz tarihi.
-/// "Yaklaşan aşılar" = SonrakiDozTarihi bugünden sonra olan kayıtlar
+/// Bir hayvana yapılan aşı: aşı adı, yapıldığı tarih ve sonraki doz tarihi.
+/// Yaklaşan aşılar, sonraki doz tarihi henüz gelmemiş kayıtlardır
 /// (REST API: GET /api/evcil-hayvanlar/{id}/asilar, MCP: asi_takvimi).
 /// </summary>
 public class AsiKaydi
@@ -27,8 +25,8 @@ public class AsiKaydi
     [StringLength(300)]
     public string? Notlar { get; set; }
 
-    // Kaydı kim girdi? Üye kendi girdiği kaydı düzenleyip silebilir; hekimin/kliniğin girdiği kayıtlar
-    // (ve bu alan eklenmeden önceki eski kayıtlar: null) üye için salt okunurdur. Bkz. AsiServisi.YonetebilirMi.
+    // Kaydı kimin girdiği. Üye kendi girdiği kaydı düzenleyip silebilir. Hekimin ya da kliniğin girdiği
+    // kayıtlar (ve bu alan eklenmeden önceki null kayıtlar) üye için salt okunurdur. Bkz. AsiServisi.YonetebilirMi.
     public string? EkleyenKullaniciId { get; set; }
     public Kullanici? EkleyenKullanici { get; set; }
 }

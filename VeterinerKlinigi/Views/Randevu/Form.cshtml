@@ -1,22 +1,22 @@
 @*
-    ÖDEV 4.1 — Randevu alma, ADIM ADIM: 1) hayvan → 2) hizmet → 3) gün → 4) hekim ve saat.
-    (Numaralar gerçek bir sıra olduğu için var; her adım bir öncekine bağlı.)
+    Randevu alma adım adım yapılır: 1) hayvan, 2) hizmet, 3) gün, 4) hekim ve saat.
+    (Her adım bir öncekine bağlı olduğu için numaralı.)
 
-    25.11 YENİ GÖRÜNÜM:
-      - Hayvan ve hizmet açılır liste yerine kartla seçilir (radio düğmeleri; form alan adları AYNI:
-        EvcilHayvanId, HizmetId → POST tarafı değişmedi).
-      - Gün: önümüzdeki 14 günün şeridi; klinik kapalı günler pasif (çalışma saatleri veritabanından).
-        Daha ileri bir tarih için altta takvim alanı da var.
-      - Saat: her hekim için boş saat ızgarası, sabah ve öğleden sonra ayrı.
-      - Sağda canlı özet: seçilen her şey, süre, ücret ve "Randevu talebi gönder".
+    Görünüm:
+      - Hayvan ve hizmet açılır liste yerine kartla seçilir (radio düğmeleri, form alan adları aynı kaldı:
+        EvcilHayvanId ve HizmetId, bu yüzden POST tarafı değişmedi).
+      - Gün: önümüzdeki 14 gün gösterilir, klinik kapalı günler seçilemez (çalışma saatleri veritabanından).
+        Daha ileri bir tarih için altta takvim alanı var.
+      - Saat: her hekim için boş saat düğmeleri, sabah ve öğleden sonra ayrı.
+      - Sağda özet: seçilen bilgiler, süre, ücret ve "Randevu talebi gönder" düğmesi.
 
-    REST API NEREDE TÜKETİLİYOR? (sunum sorusu) — TAM BURADA:
-      Hizmet veya gün değişince jQuery, GET /api/veterinerler/uygun?hizmetId=..&tarih=..
+    REST API burada kullanılıyor:
+      Hizmet ya da gün değişince jQuery GET /api/veterinerler/uygun?hizmetId=..&tarih=..
       ucunu çağırır. Gelen JSON'daki her hekim için boş saat düğmeleri çizilir.
-      Kullanıcı bir saate tıklayınca VeterinerId ve Saat GİZLİ alanlara yazılır, form normal POST ile gider.
+      Kullanıcı bir saate tıklayınca VeterinerId ve Saat gizli alanlara yazılır, form normal POST ile gönderilir.
 
-    ÖDEV 4.2 — Liste zaten sadece uygun saatleri gösterir; yine de sunucu kaydetmeden önce
-    tüm kuralları tekrar kontrol eder ve sorun varsa formun üstünde nedenini yazar.
+    Liste zaten sadece uygun saatleri gösterir. Yine de sunucu kaydetmeden önce
+    bütün kuralları tekrar kontrol eder, sorun varsa nedenini formun üstünde yazar.
 *@
 @model RandevuFormVM
 @inject IKlinikServisi KlinikServisi
@@ -40,15 +40,15 @@
 </div>
 
 <form asp-action="@(ekleme ? "Olustur" : "Duzenle")" asp-route-id="@(ekleme ? null : Model.Id)" method="post" id="randevuFormu">
-    @* ModelOnly: alan hataları kendi adımının altında görünür; burada yalnızca sunucunun iş kuralı
-       uyarıları (ör. "Elif Kaya 10:00–10:30 arası başka bir randevuda") çıkar. *@
+    @* ModelOnly: alan hataları kendi adımının altında görünür, burada sadece sunucunun iş kuralı
+       uyarıları ("Elif Kaya 10:00-10:30 arası başka bir randevuda" gibi) çıkar. *@
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
     <input type="hidden" asp-for="Id" />
 
     <div class="randevu-duzeni">
         <div class="adim-listesi">
 
-            @* ---------- 1) HAYVAN ---------- *@
+            @* 1) Hayvan *@
             <fieldset class="adim-kutusu" id="adim1">
                 <legend><span class="adim-no">1</span>Hangi hayvanınız için?</legend>
                 <div class="secim-izgarasi hayvanlar">
@@ -66,7 +66,7 @@
                 <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
             </fieldset>
 
-            @* ---------- 2) HİZMET ---------- *@
+            @* 2) Hizmet *@
             <fieldset class="adim-kutusu" id="adim2">
                 <legend><span class="adim-no">2</span>Hangi hizmet?</legend>
                 <div class="secim-izgarasi hizmetler">
@@ -82,7 +82,7 @@
                 <span asp-validation-for="HizmetId" class="text-danger small"></span>
             </fieldset>
 
-            @* ---------- 3) GÜN ---------- *@
+            @* 3) Gün *@
             <fieldset class="adim-kutusu" id="adim3">
                 <legend><span class="adim-no">3</span>Hangi gün?</legend>
                 <div class="gun-seridi" role="group" aria-label="Önümüzdeki 14 gün">
@@ -104,7 +104,7 @@
                 </div>
             </fieldset>
 
-            @* ---------- 4) HEKİM VE SAAT (REST API) ---------- *@
+            @* 4) Hekim ve saat (REST API) *@
             <fieldset class="adim-kutusu" id="adim4">
                 <legend><span class="adim-no">4</span>Hekim ve saat</legend>
                 <div id="uygunHekimler" aria-live="polite"><p class="text-body-secondary mb-0">Hizmet ve gün seçin.</p></div>
@@ -121,7 +121,7 @@
             </div>
         </div>
 
-        @* ---------- Canlı özet ---------- *@
+        @* Özet *@
         <aside class="randevu-ozeti" aria-labelledby="ozetBaslik">
             <h2 id="ozetBaslik" class="kart-etiket">Randevu özeti</h2>
             <dl>
@@ -147,11 +147,11 @@
         function guvenli(m) { return $('<div>').text(m ?? '').html(); }
         var tarihBicimi = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 
-        // Düzenleme ekranında / hızlı randevu kartından gelindiğinde mevcut seçim (sunucudan gelen değerler)
+        // Düzenleme ekranından ya da hızlı randevu kartından gelindiyse sunucudan gelen seçim
         var seciliHekim = '@Model.VeterinerId';
         var seciliSaat = '@(Model.Saat?.ToString("HH:mm") ?? "")';
         var seciliHekimAd = '';
-        var sonIstek = null;   // hızlı gün/hizmet değişiminde eski cevap yenisinin üstüne yazmasın
+        var sonIstek = null;   // gün ya da hizmet hızlı değişirse eski cevap yenisinin üstüne yazılmasın
 
         // ------------------------------------------------------------------
         // Özet kartı ve adımların "tamam" işareti
@@ -171,7 +171,7 @@
         }
 
         // ------------------------------------------------------------------
-        // ADIM 4 — REST API ÇAĞRISI: uygun hekimler ve boş saatleri
+        // 4. adım: REST API ile uygun hekimler ve boş saatleri
         // ------------------------------------------------------------------
         function uygunlariGetir() {
             var hizmetId = $('input[name=HizmetId]:checked').val();
@@ -185,7 +185,7 @@
             kutu.addClass('yukleniyor');
 
             sonIstek = $.getJSON('/api/veterinerler/uygun', { hizmetId: hizmetId, tarih: tarih })
-                .done(function (hekimler) {          // 200 → UygunHekimDto[]
+                .done(function (hekimler) {          // 200, UygunHekimDto[]
                     kutu.empty();
                     var dolu = hekimler.filter(function (h) { return h.bosSaatler.length > 0; });
                     if (dolu.length === 0) {
@@ -194,7 +194,7 @@
                     }
                     var sira = 0;
                     $.each(dolu, function (_, h) {
-                        // Sabah (13:00'ten önce) ve öğleden sonra ayrı satırlar
+                        // Sabah (13:00'ten önce) ve öğleden sonra ayrı satırlarda
                         function dugmeler(liste) {
                             return $.map(liste, function (s) {
                                 var secili = String(h.veterinerId) === seciliHekim && s === seciliSaat;
@@ -213,7 +213,7 @@
                     });
                     ozetiGuncelle();
                 })
-                .fail(function (xhr, durum) {         // 400 / 404 → HataDto { hata }
+                .fail(function (xhr, durum) {         // 400 ya da 404, HataDto { hata }
                     if (durum === 'abort') return;    // yerine yeni istek gönderildi
                     var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || 'Uygun saatler alınamadı.';
                     kutu.html('<div class="alert alert-danger mb-0">' + guvenli(mesaj) + '</div>');
@@ -226,7 +226,7 @@
             $('#VeterinerId').val('0'); $('#Saat').val('');
         }
 
-        // Saat düğmesi → seçimi gizli alanlara yaz
+        // Saat düğmesine tıklanınca seçim gizli alanlara yazılır
         $('#uygunHekimler').on('click', '.saat-dugmesi', function () {
             $('.saat-dugmesi').attr('aria-pressed', 'false');
             $(this).attr('aria-pressed', 'true');
@@ -239,19 +239,19 @@
             ozetiGuncelle();
         });
 
-        // Gün şeridi → tarih alanına yaz
+        // Gün düğmesine tıklanınca tarih alanına yazılır
         $('.gun-seridi').on('click', '.gun-dugmesi', function () {
             $('.gun-dugmesi').attr('aria-pressed', 'false');
             $(this).attr('aria-pressed', 'true');
             $('#Tarih').val($(this).data('tarih')).trigger('change');
         });
-        // Takvimden ileri tarih seçilirse şeritte eşleşen gün varsa onu işaretle
+        // Takvimden ileri bir tarih seçilirse, listede o gün varsa o da işaretlenir
         $('#Tarih').on('change', function () {
             var t = $(this).val();
             $('.gun-dugmesi').each(function () { $(this).attr('aria-pressed', String($(this).data('tarih') === t)); });
         });
 
-        // Hayvan değişince sadece özet; hizmet veya gün değişince eski saat geçersiz → temizle ve yeniden sorgula
+        // Hayvan değişince sadece özet güncellenir. Hizmet ya da gün değişince eski saat geçersiz olur, temizlenip yeniden sorgulanır
         $('input[name=EvcilHayvanId]').on('change', ozetiGuncelle);
         $('input[name=HizmetId], #Tarih').on('change', function () {
             secimiTemizle();
@@ -259,7 +259,7 @@
             ozetiGuncelle();
         });
 
-        // Gizli alanlar da doğrulansın (jquery.validate varsayılan olarak gizli alanları atlar).
+        // Gizli alanlar da doğrulansın (jquery.validate normalde gizli alanları atlar).
         $.validator.setDefaults({ ignore: [] });
 
         // Tek hayvan varsa onu seç

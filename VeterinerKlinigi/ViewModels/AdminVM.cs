@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinigi.ViewModels;
 
-// =====================================================================
+// ---------------------------------------------------------------------
 // Admin paneli formlarının ViewModel'leri.
-// ÖDEV Beklenen-Validation — Attribute'ler hem sunucuda (ModelState) hem
-// istemcide (jquery.validate) çalışır.
-// =====================================================================
+// Buradaki attribute'ler hem sunucuda (ModelState) hem de tarayıcıda
+// (jquery.validate) doğrulama yapar.
+// ---------------------------------------------------------------------
 
-/// <summary>ÖDEV 1.2 — Hizmet ekleme/düzenleme formu.</summary>
+/// <summary>Hizmet ekleme ve düzenleme formu.</summary>
 public class HizmetFormVM
 {
     public int Id { get; set; }
@@ -35,7 +35,7 @@ public class HizmetFormVM
     public bool Aktif { get; set; } = true;
 }
 
-/// <summary>ÖDEV 2.2 — Uzmanlık ekleme/düzenleme formu.</summary>
+/// <summary>Uzmanlık ekleme ve düzenleme formu.</summary>
 public class UzmanlikFormVM
 {
     public int Id { get; set; }
@@ -47,8 +47,8 @@ public class UzmanlikFormVM
 }
 
 /// <summary>
-/// ÖDEV 2.1 / 2.2 — Hekim ekleme/düzenleme formu.
-/// Eposta ve Sifre sadece EKLEMEDE kullanılır (hekimin giriş hesabı oluşturulur).
+/// Hekim ekleme ve düzenleme formu.
+/// Eposta ve Sifre sadece eklemede kullanılır, hekimin giriş hesabı bunlarla oluşturulur.
 /// </summary>
 public class VeterinerFormVM
 {
@@ -70,7 +70,7 @@ public class VeterinerFormVM
     [Display(Name = "Aktif")]
     public bool Aktif { get; set; } = true;
 
-    // Sadece eklemede doldurulur; düzenlemede boş gelir (controller'da kontrol edilir).
+    // Sadece eklemede doldurulur, düzenlemede boş gelir (controller'da kontrol ediliyor).
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta girin.")]
     [Display(Name = "Giriş e-postası")]
     public string? Eposta { get; set; }
@@ -80,19 +80,19 @@ public class VeterinerFormVM
     [Display(Name = "Başlangıç parolası")]
     public string? Sifre { get; set; }
 
-    // Çoklu seçim kutuları (checkbox) → seçilen id'ler.
+    // Çoklu seçim kutularında (checkbox) seçilen id'ler
     [Display(Name = "Uzmanlık alanları")]
     public int[] UzmanlikIdleri { get; set; } = [];
 
     [Display(Name = "Verebildiği hizmetler")]
     public int[] HizmetIdleri { get; set; } = [];
 
-    // Formda gösterilecek seçenekler (controller doldurur; formdan geri GELMEZ).
+    // Formda gösterilecek seçenekler. Controller doldurur, formdan geri gelmez.
     public List<SelectListItem> UzmanlikSecenekleri { get; set; } = [];
     public List<SelectListItem> HizmetSecenekleri { get; set; } = [];
 }
 
-/// <summary>ÖDEV 2.3 — Hekime müsaitlik aralığı ekleme formu.</summary>
+/// <summary>Hekime müsaitlik aralığı ekleme formu.</summary>
 public class MusaitlikEkleVM
 {
     public int VeterinerId { get; set; }
@@ -111,7 +111,7 @@ public class MusaitlikEkleVM
     public TimeOnly BitisSaati { get; set; } = new(17, 0);
 }
 
-/// <summary>ÖDEV 1.1 / 1.2 — Klinik bilgileri ve haftalık çalışma saatleri formu.</summary>
+/// <summary>Klinik bilgileri ve haftalık çalışma saatleri formu.</summary>
 public class KlinikFormVM
 {
     [Required(ErrorMessage = "Klinik adı zorunludur.")]
@@ -144,7 +144,7 @@ public class CalismaSaatiSatirVM
     public bool Kapali { get; set; }
 }
 
-/// <summary>ÖDEV 4.4 — Randevu reddederken neden yazma formu.</summary>
+/// <summary>Randevuyu reddederken neden yazılan form.</summary>
 public class RandevuRedVM
 {
     public int Id { get; set; }

@@ -3,15 +3,14 @@ namespace VeterinerKlinigi.Models;
 /// <summary>
 /// Randevunun hangi aşamada olduğu.
 ///
-/// ÖDEV 4.4 — Randevu "Bekliyor" durumunda oluşur; Admin veya ilgili veteriner
-/// onaylar ya da reddeder.
+/// Randevu "Bekliyor" durumunda oluşur, admin ya da ilgili veteriner onaylar veya reddeder.
 ///
-/// İzin verilen geçişler (durum makinesi, Services/RandevuServisi.cs):
-///   Bekliyor   → Onaylandi | Reddedildi | IptalEdildi (sahip iptal edebilir)
-///   Onaylandi  → Tamamlandi | IptalEdildi
-///   Reddedildi, Tamamlandi, IptalEdildi → son durum, değişmez
+/// İzin verilen geçişler (Services/RandevuServisi.cs):
+///   Bekliyor: Onaylandi, Reddedildi ya da IptalEdildi olabilir (sahip iptal edebilir)
+///   Onaylandi: Tamamlandi ya da IptalEdildi olabilir
+///   Reddedildi, Tamamlandi ve IptalEdildi son durumdur, değişmez
 ///
-/// Veritabanında sayı olarak saklanır (Bekliyor = 0 ...). Sıra değiştirilmemeli.
+/// Veritabanında sayı olarak saklanır (Bekliyor = 0 ...). Bu yüzden sıra değiştirilmemeli.
 /// </summary>
 public enum RandevuDurumu
 {

@@ -4,31 +4,31 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Data;
 
 /// <summary>
-/// ÖRNEK RANDEVU, AŞI VE MUAYENE NOTLARINI BUGÜNE GÖRE YAZAR.
+/// Örnek randevuları, aşıları ve muayene notlarını bugünün tarihine göre yazar.
 ///
 /// İki yerden çağrılır:
-///   1) VeriTohumlayici — veritabanı ilk oluşturulurken (OrnekKayitlariYazAsync)
-///   2) Sunum sabahı:  dotnet run -- --demo-yenile   (YenileAsync)
-///      (İki tire "--": öncesi dotnet'in, sonrası uygulamanın argümanı. Bayrak verilmezse bu sınıf hiç çalışmaz.)
+///   1) VeriTohumlayici: veritabanı ilk oluşturulurken (OrnekKayitlariYazAsync)
+///   2) Sunumdan önce elle:  dotnet run -- --demo-yenile   (YenileAsync)
+///      ("--" işaretinden öncesi dotnet'in, sonrası uygulamanın argümanıdır. Bayrak verilmezse bu sınıf çalışmaz.)
 ///
-/// Neden bugüne göre? Sabit tarihli örnek veri haftalar sonra eskir: "bugünün programı", "sıradaki randevu",
-/// "bu ayın cirosu" boş görünür. Burada her şey bugünden geriye/ileriye sayılarak yazılır:
-///   - bugün en az 5 randevu (onaylı ve bekleyen; ana sayfa ve hekim paneli dolu görünür)
-///   - yakın geçmişte tamamlanmış randevular ve muayene notları (admin panelindeki ciro ve rapor dolu görünür)
-///   - birer reddedilmiş ve iptal edilmiş randevu (durum filtrelerinin hepsi dolu)
-///   - ileriki günlerde bekleyen / onaylı randevular
+/// Neden bugüne göre? Sabit tarihli örnek veri birkaç hafta sonra eskir ve "bugünün programı",
+/// "sıradaki randevu", "bu ayın cirosu" gibi alanlar boş görünür. Bu yüzden her şey bugünden geriye ve ileriye sayılarak yazılır:
+///   - bugün en az 5 randevu (onaylı ve bekleyen, ana sayfa ve hekim paneli dolu görünsün)
+///   - yakın geçmişte tamamlanmış randevular ve muayene notları (admin panelindeki ciro ve rapor dolu görünsün)
+///   - birer reddedilmiş ve iptal edilmiş randevu (bütün durum filtrelerinde kayıt olsun)
+///   - ileriki günlerde bekleyen ve onaylı randevular
 ///   - 1 gecikmiş aşı ve yaklaşan aşılar
 ///
-/// DİKKAT (--demo-yenile): TÜM randevular (ve muayene notları) silinir; örnek hayvanların aşı kayıtları silinip
-/// yeniden yazılır. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları kalır.
-/// Kayıtlar servis katmanı yerine doğrudan yazılır: örnek veri "geçmiş tarihli tamamlanmış randevu" içerdiği için
-/// "geçmişe randevu alınamaz" kuralına takılırdı.
+/// --demo-yenile ile bütün randevular ve muayene notları silinir, örnek hayvanların aşı kayıtları silinip
+/// yeniden yazılır. Kullanıcılar, hekimler, hizmetler, hayvanlar ve MCP anahtarları silinmez.
+/// Kayıtlar servis katmanı yerine doğrudan yazılır, çünkü örnek veride geçmiş tarihli tamamlanmış randevu var
+/// ve bu "geçmişe randevu alınamaz" kuralına takılırdı.
 /// </summary>
 public static class DemoVerisi
 {
     public const string Bayrak = "--demo-yenile";
 
-    // Örnek hayvanlar (ad, sahibin e-postası) — VeriTohumlayici bu adlarla ekler.
+    // Örnek hayvanlar (ad, sahibin e-postası). VeriTohumlayici bu adlarla ekliyor.
     private static readonly (string Ad, string Sahip)[] OrnekHayvanlar =
         [("Lokum", "ayse@ornek.com"), ("Kont", "ayse@ornek.com"), ("Kehribar", "mehmet@ornek.com"), ("Mango", "deniz@ornek.com")];
 
@@ -40,7 +40,7 @@ public static class DemoVerisi
         // Bağlantı koparsa baştan denenir (Data/YenidenDeneme.cs).
         var ozet = await db.YenidenDenenebilirAsync(async () =>
         {
-            // Silme + ekleme tek işlemde: yarıda hata olursa hiçbir şey değişmemiş olur.
+            // Silme ve ekleme tek işlemde yapılır, yarıda hata olursa hiçbir şey değişmez.
             await using var islem = await db.Database.BeginTransactionAsync();
 
             var hayvanIdleri = await OrnekHayvanIdleriAsync(db);
@@ -50,7 +50,7 @@ public static class DemoVerisi
 
             var sonuc = await OrnekKayitlariYazAsync(db);
             if (sonuc is null)
-                return null;   // islem commit edilmez → silinenler geri gelir
+                return null;   // işlem commit edilmez, silinen kayıtlar geri gelir
             await islem.CommitAsync();
             return sonuc;
         });
@@ -63,7 +63,7 @@ public static class DemoVerisi
     /// <summary>Örnek randevu, muayene notu ve aşıları ekler. Gerekli kayıtlardan biri yoksa hiçbir şey eklemez, null döner.</summary>
     public static async Task<string?> OrnekKayitlariYazAsync(UygulamaDbContext db)
     {
-        // ---- Gerekli örnek kayıtları bul (tohumlayıcının eklediği adlarla) ----
+        // Gerekli örnek kayıtları bul (tohumlayıcının eklediği adlarla)
         var hizmetler = await db.Hizmetler.ToDictionaryAsync(h => h.Ad);
         var hekimler = await db.Veterinerler.Include(v => v.Kullanici).ToListAsync();
         var hayvanlar = await db.EvcilHayvanlar.Include(h => h.Sahip).ToListAsync();
@@ -100,12 +100,12 @@ public static class DemoVerisi
         var gun = DateOnly.FromDateTime(bugun);
         var randevular = new List<Randevu>();
 
-        // ---- 1) Bugün ----
-        // Pazar klinik kapalı → "bugünün" randevuları Pazartesiye yazılır.
+        // 1) Bugün
+        // Pazar günü klinik kapalı, bu yüzden "bugünün" randevuları Pazartesiye yazılır.
         var programGunu = bugun.DayOfWeek == DayOfWeek.Sunday ? bugun.AddDays(1) : bugun;
         if (programGunu.DayOfWeek == DayOfWeek.Saturday)
         {
-            // Cumartesi: Can Demir ve Selin Aydın 10:00–16:00
+            // Cumartesi: Can Demir ve Selin Aydın 10:00-16:00
             randevular.Add(Yap(lokum, muayene, can, programGunu.AddHours(10).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
             randevular.Add(Yap(mango, egzotik, selin, programGunu.AddHours(11), RandevuDurumu.Onaylandi, simdi));
             randevular.Add(Yap(kehribar, karmaAsi, can, programGunu.AddHours(13), RandevuDurumu.Onaylandi, simdi));
@@ -113,19 +113,19 @@ public static class DemoVerisi
         }
         else
         {
-            // Hafta içi: Elif Kaya 09:00–12:00 ve 13:00–17:00
+            // Hafta içi: Elif Kaya 09:00-12:00 ve 13:00-17:00
             randevular.Add(Yap(lokum, muayene, elif, programGunu.AddHours(9).AddMinutes(30), RandevuDurumu.Onaylandi, simdi));
             randevular.Add(Yap(kehribar, kuduzAsi, elif, programGunu.AddHours(11), RandevuDurumu.Onaylandi, simdi));
             randevular.Add(Yap(kont, karmaAsi, elif, programGunu.AddHours(14), RandevuDurumu.Onaylandi, simdi));
             randevular.Add(Yap(lokum, kuduzAsi, elif, programGunu.AddHours(16), RandevuDurumu.Bekliyor, simdi, "Kontrol için de baksanız iyi olur."));
-            // Mango o gün çalışan ikinci hekimde: Sal/Per Selin Aydın, Pzt/Çar/Cum Zeynep Arslan
+            // Mango o gün çalışan ikinci hekime yazılır: Salı ve Perşembe Selin Aydın, diğer günler Zeynep Arslan
             randevular.Add(programGunu.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday
                 ? Yap(mango, egzotik, selin, programGunu.AddHours(10), RandevuDurumu.Onaylandi, simdi)
                 : Yap(mango, muayene, zeynep, programGunu.AddHours(10), RandevuDurumu.Onaylandi, simdi));
         }
 
-        // ---- 2) Yakın geçmiş: tamamlanan, reddedilen, iptal edilen ----
-        // Onceki(n, günler): dünden geriye, verilen günlerden n'incisi (hekimin çalıştığı günler).
+        // 2) Yakın geçmiş: tamamlanan, reddedilen ve iptal edilen randevular
+        // Onceki(n, günler): dünden geriye doğru, verilen günlerden n'incisi (hekimin çalıştığı günler).
         DayOfWeek[] haftaIci = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
         DayOfWeek[] pztCarCum = [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday];
         DayOfWeek[] saliPer = [DayOfWeek.Tuesday, DayOfWeek.Thursday];
@@ -148,17 +148,17 @@ public static class DemoVerisi
         var iptal = Yap(lokum, derma, selin, Onceki(bugun, 2, saliPer).AddHours(11), RandevuDurumu.IptalEdildi, simdi, "Tüylerinde dökülme var.");
         randevular.AddRange([t1, t2, t3, t4, t5, t6, t7, reddedilen, iptal]);
 
-        // ---- 3) İleriki günler ----
+        // 3) İleriki günler
         randevular.Add(Yap(kont, dis, zeynep, GunBul(bugun.AddDays(1), DayOfWeek.Wednesday).AddHours(11), RandevuDurumu.Bekliyor, simdi, "Ağız kokusu var."));
         randevular.Add(Yap(kont, tiras, mert, GunBul(bugun.AddDays(1), DayOfWeek.Thursday).AddHours(13), RandevuDurumu.Bekliyor, simdi));
         randevular.Add(Yap(kehribar, muayene, elif, GunBul(bugun.AddDays(1), DayOfWeek.Tuesday).AddHours(14), RandevuDurumu.Onaylandi, simdi));
         randevular.Add(Yap(mango, egzotik, selin, GunBul(bugun.AddDays(1), DayOfWeek.Thursday).AddHours(10), RandevuDurumu.Bekliyor, simdi, "Tüy dökümü arttı."));
-        // +2: bugün Pazar ise "bugünün" randevuları yarına (Pazartesi) yazıldığı için bir sonraki Pazartesi seçilir.
+        // +2: bugün Pazarsa bugünün randevuları Pazartesiye yazıldığı için bir sonraki Pazartesi seçilir.
         randevular.Add(Yap(lokum, kisirDisi, burak, GunBul(bugun.AddDays(2), DayOfWeek.Monday).AddHours(9), RandevuDurumu.Onaylandi, simdi,
             "Ameliyattan önce 8 saat aç kalacak."));
         db.Randevular.AddRange(randevular);
 
-        // ---- 4) Aşılar: biri gecikmiş, diğerleri yaklaşan ----
+        // 4) Aşılar: biri gecikmiş, diğerleri yaklaşan
         db.AsiKayitlari.AddRange(
             new AsiKaydi { EvcilHayvanId = lokum.Id, AsiAdi = "Karma Aşı", YapildigiTarih = gun.AddDays(-60), SonrakiDozTarihi = gun.AddDays(305) },
             new AsiKaydi { EvcilHayvanId = lokum.Id, AsiAdi = "Kuduz Aşısı", YapildigiTarih = gun.AddDays(-20), SonrakiDozTarihi = gun.AddDays(345) },
@@ -179,7 +179,7 @@ public static class DemoVerisi
         return hayvanlar.Where(h => OrnekHayvanlar.Contains((h.Ad, h.Sahip?.Email ?? ""))).Select(h => h.Id).ToList();
     }
 
-    // Süre ve ücret hizmetten kopyalanır (ÖDEV 4.3).
+    // Süre ve ücret hizmetten kopyalanır.
     private static Randevu Yap(EvcilHayvan hayvan, Hizmet hizmet, Veteriner hekim, DateTime baslangic,
         RandevuDurumu durum, DateTime simdi, string? not = null) => new()
     {

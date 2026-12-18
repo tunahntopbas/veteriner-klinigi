@@ -4,22 +4,20 @@ using VeterinerKlinigi.Data;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// "İşlemi KİM yapıyor?" sorusunun cevabı. Servislere bu nesne verilir;
-/// servis, kullanıcının rolüne ve Id'sine bakarak yetki kontrolü yapar.
+/// İşlemi kimin yaptığını servislere taşıyan küçük nesne.
+/// Servis, kullanıcının rolüne ve Id'sine bakarak yetki kontrolü yapar.
 ///
-/// NEDEN ClaimsPrincipal yerine bu küçük record?
-///   MVC controller'da User, REST API'de User, MCP aracında HttpContext.User var.
-///   Üçü de aynı ClaimsPrincipal; biz onu servislere sade bir nesne olarak taşıyoruz.
-///   Böylece servis HTTP'den habersiz kalır ve üç yerden de aynı şekilde çağrılır
-///   (ÖDEV 6.3 — iş kuralları tek yerde).
+/// MVC controller'da, REST API'de ve MCP aracında kullanıcı aynı ClaimsPrincipal nesnesinde.
+/// Bunu servislere sade bir nesne olarak veriyoruz. Böylece servis HTTP'yi bilmek zorunda kalmaz
+/// ve üç yerden de aynı şekilde çağrılır.
 /// </summary>
 public record KullaniciBilgisi(string Id, bool AdminMi, bool VeterinerMi);
 
 public static class KullaniciBilgisiUzantilari
 {
     /// <summary>
-    /// Giriş yapmış kullanıcının bilgisini çıkarır. Kullanım: User.Bilgi()
-    /// ClaimTypes.NameIdentifier = AspNetUsers tablosundaki Id.
+    /// Giriş yapmış kullanıcının bilgisini alır. Kullanımı: User.Bilgi()
+    /// ClaimTypes.NameIdentifier, AspNetUsers tablosundaki Id'dir.
     /// </summary>
     public static KullaniciBilgisi Bilgi(this ClaimsPrincipal user) => new(
         user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",

@@ -1,13 +1,13 @@
 ﻿@*
-    LAYOUT — her sayfada değişmeyen kısım: üst bar, mesaj kutusu, alt bilgi.
-    _ViewStart.cshtml tarafından otomatik atanır (Areas içindekiler dahil).
+    Layout: her sayfada aynı kalan kısım (üst bar, mesaj kutusu, alt bilgi).
+    _ViewStart.cshtml tarafından otomatik atanır (Areas içindeki sayfalar dahil).
 
-    Menü kullanıcının ROLÜNE göre değişir (User.IsInRole).
-    DİKKAT: Menüyü gizlemek GÜVENLİK DEĞİLDİR. Asıl koruma controller'lardaki
-    [Authorize(Roles = ...)] ve servislerdeki sahiplik kontrolleridir.
-    Menü sadece kullanıcıya göremeyeceği linkleri göstermemek içindir.
+    Menü kullanıcının rolüne göre değişir (User.IsInRole).
+    Menüyü gizlemek tek başına güvenlik sağlamaz. Asıl koruma controller'lardaki
+    [Authorize(Roles = ...)] ve servislerdeki sahiplik kontrolleri.
+    Menü sadece kullanıcıya giremeyeceği bağlantıları göstermemek için.
 
-    Mobilde menü Bootstrap "offcanvas" ile sağdan açılan bir panel olur
+    Telefonda menü Bootstrap "offcanvas" ile sağdan açılan bir panel olur
     (navbar-expand-lg: 992px ve üstünde yatay menü, altında panel).
 *@
 @inject IKlinikServisi KlinikServisi
@@ -18,7 +18,7 @@
     var aktifController = rota["controller"]?.ToString() ?? "";
     var aktifAction = rota["action"]?.ToString() ?? "";
 
-    // Menü bağlantısı bu sayfaya mı ait? → "aktif" sınıfı ve aria-current.
+    // Menü bağlantısı bu sayfaya mı ait? Öyleyse "aktif" sınıfı ve aria-current eklenir.
     bool AktifMi(string area, string controller, string? action = null) =>
         string.Equals(aktifArea, area, StringComparison.OrdinalIgnoreCase)
         && string.Equals(aktifController, controller, StringComparison.OrdinalIgnoreCase)
@@ -27,7 +27,7 @@
     string? Mevcut(bool aktif) => aktif ? "page" : null;
 
     // Alt bilgideki çalışma saatleri veritabanından (KlinikServisi) gelir.
-    // Aynı saatlere sahip ardışık günler tek satırda birleştirilir: "Pazartesi – Cuma 09:00–18:00".
+    // Aynı saatlere sahip art arda günler tek satırda yazılır: "Pazartesi - Cuma 09:00-18:00".
     var klinik = await KlinikServisi.GetirAsync();
     var saatGruplari = new List<(string Gunler, string Saat)>();
     var gunler = GunAdlari.HaftaSirasi;
@@ -54,10 +54,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — Pati Veteriner Kliniği</title>
-    @* JS çalışıyorsa <html>'e "js" sınıfı eklenir; animasyon başlangıç stilleri SADECE bu sınıf varken uygulanır.
-       Böylece JS kapalıysa hiçbir içerik soluk/gizli kalmaz. *@
+    @* JavaScript çalışıyorsa <html>'e "js" sınıfı eklenir. Animasyonların başlangıç stilleri sadece bu sınıf varken uygulanır.
+       Böylece JavaScript kapalıysa hiçbir içerik gizli kalmaz. *@
     <script>document.documentElement.classList.add('js');</script>
-    @* Yazı tipi (steril tema): Plus Jakarta Sans, başlık ve gövde aynı aile. Dosyalar wwwroot/fonts içinde, internet gerekmez. *@
+    @* Yazı tipi: Plus Jakarta Sans, başlık ve metin aynı aile. Dosyalar wwwroot/fonts içinde, internet gerekmez. *@
     <link rel="preload" href="~/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/yazi-tipleri.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -70,8 +70,8 @@
     <header class="ust-bar">
         <nav class="navbar navbar-expand-lg" aria-label="Ana menü">
             <div class="container">
-                @* Yazı markası: "Pati." — noktası safran. Görsel/emoji logo yok. *@
-                @* Girişsiz ziyaretçide logo giriş sahnesine (/) gider; AnaSayfa giriş ister. *@
+                @* Yazı logosu: "Pati." (noktası sarı). Resim logo yok. *@
+                @* Giriş yapmamış ziyaretçide logo giriş sahnesine (/) gider, AnaSayfa giriş istiyor. *@
                 <a class="marka" asp-area="" asp-controller="Home" asp-action="@(User.Identity?.IsAuthenticated == true ? "AnaSayfa" : "Index")" aria-label="Pati Veteriner Kliniği, ana sayfa">
                     <span class="marka-ad">Pati<span class="nokta">.</span></span>
                     <span class="marka-alt d-none d-sm-inline">Veteriner Kliniği</span>
@@ -122,7 +122,7 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    @* Çıkış POST ile yapılır; form antiforgery token'ı otomatik ekler. *@
+                                    @* Çıkış POST ile yapılır, form antiforgery token'ı kendisi ekler. *@
                                     <form asp-area="" asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
                                         <button type="submit" class="btn btn-link nav-link">Çıkış</button>
                                     </form>
@@ -134,9 +134,9 @@
                                     </li>
                                 }
                             }
-                            @* Giriş yapmamış kullanıcıya üst barda "Giriş yap / Üye ol" GÖSTERİLMEZ (25.11 kararı):
-                               giriş, "/" sahnesindeki "Kliniğe gir" ile ya da korumalı bir sayfaya (ör. Randevu al)
-                               tıklanınca açılan giriş sayfasından yapılır. Üye ol bağlantısı giriş sayfasında. *@
+                            @* Giriş yapmamış kullanıcıya üst barda "Giriş yap / Üye ol" gösterilmiyor.
+                               Giriş, "/" sayfasındaki "Kliniğe gir" ile ya da korumalı bir sayfaya (Randevu al gibi)
+                               tıklayınca açılan giriş sayfasından yapılır. Üye ol bağlantısı giriş sayfasında. *@
                         </ul>
                     </div>
                 </div>
@@ -145,7 +145,7 @@
     </header>
 
     <main id="icerik" role="main" tabindex="-1">
-        @* PRG sonrası tek seferlik mesajlar (TempData bir sonraki isteğe kadar yaşar). *@
+        @* Kaydetme sonrası gösterilen tek seferlik mesajlar (TempData bir sonraki isteğe kadar kalır). *@
         @if (TempData.Peek("Mesaj") is string || TempData.Peek("Hata") is string)
         {
             <div class="container pt-4">
@@ -166,7 +166,7 @@
             </div>
         }
 
-        @* Ana sayfa kendi tam genişlik bölümlerini çizer; diğer sayfalar ortalanmış container içinde. *@
+        @* Ana sayfa kendi tam genişlik bölümlerini çizer, diğer sayfalar ortalanmış container içinde. *@
         @if (ViewData["TamGenislik"] is true)
         {
             @RenderBody()

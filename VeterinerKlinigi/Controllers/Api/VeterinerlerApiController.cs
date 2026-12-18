@@ -6,20 +6,13 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers.Api;
 
 /// <summary>
-/// REST API — hekimler.
-///
-/// ÖDEV 5.1 — REST API ile veritabanı iletişimi.
-/// ÖDEV 5.2 — LINQ ile filtreleme: "tüm hekimleri listeleme" ve
-///            "belirli tarihte seçilen hizmet için uygun hekimler".
-/// ÖDEV 5.3 — DTO döner, doğru durum kodları (200 / 400 / 404).
-///
-/// NEREDE TÜKETİLİYOR? (sunumda sorulan soru)
-///   GET /api/veterinerler/uygun → Views/Randevu/Olustur.cshtml içindeki jQuery
-///   ($.getJSON) hizmet ve tarih seçilince bu ucu çağırıp hekim + boş saat listesini çizer.
-///
-/// [ApiController]: model doğrulamasını otomatik yapar (geçersizse 400),
-/// parametreleri sorgu dizesinden/gövdeden akıllıca bağlar.
-/// MVC controller'dan farkı: View() değil, JSON (Ok(...)) döner → ControllerBase yeterli.
+/// REST API: hekimler.
+/// LINQ ile filtreleme yapılır: tüm hekimleri listeleme ve belirli bir tarihte
+/// seçilen hizmet için uygun hekimleri bulma. Entity yerine DTO döner (200, 400, 404).
+/// Randevu alma sayfası (Views/Randevu/Form.cshtml) hizmet ve tarih seçilince
+/// GET /api/veterinerler/uygun ucunu jQuery ile çağırır ve hekimleri boş saatleriyle gösterir.
+/// [ApiController] model doğrulamasını kendisi yapar, geçersiz girdide 400 döner.
+/// MVC controller'dan farkı sayfa (View) değil JSON döndürmesidir, bu yüzden ControllerBase yeterli.
 /// </summary>
 [ApiController]
 [Route("api/veterinerler")]
@@ -39,7 +32,7 @@ public class VeterinerlerApiController : ControllerBase
 
     // GET /api/veterinerler
     // GET /api/veterinerler?uzmanlik=cerrahi
-    // ÖDEV 5.2 — Tüm hekimleri listeleme (+ isteğe bağlı uzmanlığa göre LINQ filtresi).
+    // Tüm hekimleri listeler, istenirse uzmanlığa göre LINQ ile filtreler.
     /// <summary>Aktif hekimleri listeler. İsteğe bağlı: uzmanlık adına göre filtre.</summary>
     [HttpGet]
     [AllowAnonymous]
@@ -72,7 +65,7 @@ public class VeterinerlerApiController : ControllerBase
     }
 
     // GET /api/veterinerler/uygun?hizmetId=1&tarih=2026-12-01
-    // ÖDEV 5.2 — "Belirli bir tarihte seçilen hizmet için uygun hekimler".
+    // Belirli bir tarihte seçilen hizmet için uygun hekimler.
     /// <summary>Seçilen gün ve hizmet için uygun hekimler ve boş başlangıç saatleri.</summary>
     [HttpGet("uygun")]
     [AllowAnonymous]
@@ -91,6 +84,6 @@ public class VeterinerlerApiController : ControllerBase
             return NotFound(new HataDto("Hizmet bulunamadı."));                               // 404
 
         var uygunlar = await _musaitlik.UygunHekimleriGetirAsync(hizmetId, tarih);
-        return Ok(uygunlar.Select(u => u.ToDto()).ToList());                                 // 200 (boş liste de olabilir)
+        return Ok(uygunlar.Select(u => u.ToDto()).ToList());                                 // 200 (liste boş da olabilir)
     }
 }

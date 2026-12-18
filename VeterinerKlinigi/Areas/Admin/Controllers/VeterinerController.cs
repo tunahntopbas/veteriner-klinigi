@@ -9,10 +9,9 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// ÖDEV 2.1 — Hekim tanımlama (giriş hesabıyla birlikte).
-/// ÖDEV 2.2 — Uzmanlık alanları ve verebildiği hizmetler (çoklu seçim).
-/// ÖDEV 2.3 — Müsaitlik aralıkları (Detay sayfasından ekle/sil).
-/// ÖDEV Beklenen-CRUD — Veteriner: Listele · Detay · Ekle · Duzenle · Sil.
+/// Hekim işlemleri. Hekim giriş hesabıyla birlikte oluşturulur.
+/// Uzmanlık alanları ve verebildiği hizmetler çoklu seçimle belirlenir.
+/// Müsaitlik aralıkları detay sayfasından eklenip silinir.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -36,7 +35,7 @@ public class VeterinerController : Controller
         return View(await _veterinerler.ListeleAsync(sadeceAktifler: false));
     }
 
-    // GET /Admin/Veteriner/Detay/1 → bilgiler + müsaitlik tablosu + müsaitlik ekleme formu
+    // GET /Admin/Veteriner/Detay/1  (bilgiler, müsaitlik tablosu ve müsaitlik ekleme formu)
     public async Task<IActionResult> Detay(int id)
     {
         var hekim = await _veterinerler.GetirAsync(id);
@@ -65,7 +64,7 @@ public class VeterinerController : Controller
     {
         ViewData["Title"] = "Yeni Hekim";
 
-        // Eklemede e-posta ve parola ZORUNLU (düzenlemede yok) → koşullu doğrulama burada.
+        // E-posta ve parola sadece eklemede zorunlu, düzenlemede yok. Bu yüzden kontrol burada yapılıyor.
         if (string.IsNullOrWhiteSpace(girdi.Eposta))
             ModelState.AddModelError(nameof(girdi.Eposta), "Giriş e-postası zorunludur.");
         if (string.IsNullOrWhiteSpace(girdi.Sifre))
@@ -115,7 +114,7 @@ public class VeterinerController : Controller
     public async Task<IActionResult> Duzenle(int id, VeterinerFormVM girdi)
     {
         ViewData["Title"] = "Hekimi Düzenle";
-        // Düzenlemede e-posta/parola formda yok; onların doğrulama hatalarını yok say.
+        // Düzenlemede e-posta ve parola formda yok, onların doğrulama hatalarını dikkate alma.
         ModelState.Remove(nameof(girdi.Eposta));
         ModelState.Remove(nameof(girdi.Sifre));
 
@@ -139,7 +138,7 @@ public class VeterinerController : Controller
         return RedirectToAction(nameof(Detay), new { id });
     }
 
-    // GET /Admin/Veteriner/Sil/1 → onay sayfası
+    // GET /Admin/Veteriner/Sil/1  (onay sayfası)
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
@@ -168,7 +167,7 @@ public class VeterinerController : Controller
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 2.3 — Müsaitlik aralıkları
+    // Müsaitlik aralıkları
     // ---------------------------------------------------------------
 
     // POST /Admin/Veteriner/MusaitlikEkle
@@ -210,7 +209,7 @@ public class VeterinerController : Controller
 
     // ---------------------------------------------------------------
 
-    // Checkbox listeleri için seçenekler (formdan geri gelmez, her seferinde yeniden doldurulur).
+    // Checkbox listelerinin seçenekleri. Formdan geri gelmediği için her seferinde yeniden doldurulur.
     private async Task SecenekleriDoldurAsync(VeterinerFormVM vm)
     {
         vm.UzmanlikSecenekleri = (await _uzmanliklar.ListeleAsync())

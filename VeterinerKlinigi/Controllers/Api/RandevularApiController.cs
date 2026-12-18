@@ -6,15 +6,13 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers.Api;
 
 /// <summary>
-/// REST API — randevular.
-///
-/// ÖDEV 5.1 — REST API üzerinden veritabanına YAZMA (POST).
-/// ÖDEV 5.3 — 201 Created (+ Location başlığı) / 400 (çakışma nedeniyle) / 401 / 404.
-/// ÖDEV 6.3 — MVC sayfası ve MCP aracıyla AYNI RandevuServisi.OlusturAsync çağrılır.
-///
-/// CSRF NOTU: Bu uç çerezle kimlik doğrular. POST /api/randevular [ValidateAntiForgeryToken] ile
-/// korunur: istek, sayfadaki token'ı "RequestVerificationToken" başlığında taşımalıdır;
-/// token yoksa 400 döner. SameSite=Lax çerez ve JSON gövdesinin preflight gerektirmesi ek korumadır.
+/// REST API: randevular.
+/// POST ile veritabanına yeni randevu yazılır. Başarılıysa 201 ve Location başlığı,
+/// çakışma varsa nedeniyle birlikte 400 döner. MVC sayfası ve MCP aracı da aynı
+/// RandevuServisi.OlusturAsync metodunu kullanır.
+/// Bu uç çerezle kimlik doğruladığı için POST isteği [ValidateAntiForgeryToken] ile korunur.
+/// İstek, sayfadaki token'ı "RequestVerificationToken" başlığında göndermelidir,
+/// token yoksa 400 döner.
 /// </summary>
 [ApiController]
 [Route("api/randevular")]
@@ -56,10 +54,10 @@ public class RandevularApiController : ControllerBase
     // POST /api/randevular
     // Gövde: { "evcilHayvanId": 1, "hizmetId": 1, "veterinerId": 1, "baslangic": "2026-12-01T10:30:00" }
     /// <summary>Yeni randevu oluşturur ("Bekliyor"). Uygun değilse 400 ve nedenini döner.</summary>
-    // CSRF koruması: bu uç tarayıcı çerezi (oturum) ile çalıştığı için başka bir site, giriş yapmış
-    // kullanıcının tarayıcısından istek attırmaya çalışabilir. MVC formlarındaki gibi token istenir;
-    // token "RequestVerificationToken" başlığıyla gönderilir (değeri sitedeki herhangi bir formun
-    // gizli __RequestVerificationToken alanından alınır). Token yoksa / yanlışsa 400.
+    // Bu uç tarayıcının oturum çerezini kullandığı için başka bir site, giriş yapmış kullanıcının
+    // tarayıcısından istek göndermeye çalışabilir. Bu yüzden MVC formlarındaki gibi token istenir.
+    // Token "RequestVerificationToken" başlığıyla gönderilir, değeri sayfadaki formun
+    // gizli __RequestVerificationToken alanından alınır. Token yoksa ya da yanlışsa 400 döner.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [ProducesResponseType<RandevuDto>(StatusCodes.Status201Created)]
@@ -68,19 +66,19 @@ public class RandevularApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<RandevuDto>> Olustur([FromBody] RandevuOlusturDto girdi)
     {
-        // [ApiController] sayesinde girdi geçersizse buraya hiç gelinmez (otomatik 400).
+        // [ApiController] sayesinde girdi geçersizse buraya gelinmez, otomatik olarak 400 döner.
         var kb = User.Bilgi();
         var sonuc = await _randevular.OlusturAsync(
             new RandevuTalebi(girdi.EvcilHayvanId, girdi.HizmetId, girdi.VeterinerId, girdi.Baslangic, girdi.SahipNotu), kb);
 
         if (sonuc.Bulunamadi)
-            return NotFound(new HataDto(sonuc.Hata!));       // 404 — başkasının / olmayan hayvan
+            return NotFound(new HataDto(sonuc.Hata!));       // hayvan yoksa ya da başkasınınsa 404
         if (!sonuc.Basarili)
-            return BadRequest(new HataDto(sonuc.Hata!));     // 400 — ör. "Hekim 10:00–10:30 arası başka randevuda"
+            return BadRequest(new HataDto(sonuc.Hata!));     // örneğin "Hekim 10:00-10:30 arası başka randevuda" ise 400
 
         var olusan = await _randevular.GetirAsync(sonuc.Veri!.Id, kb);
 
-        // 201 Created + Location: /api/randevular/{id} başlığı (yeni kaynağın adresi).
+        // 201 Created döner, Location başlığında yeni randevunun adresi (/api/randevular/{id}) olur.
         return CreatedAtAction(nameof(Getir), new { id = olusan!.Id }, olusan.ToDto());
     }
 }

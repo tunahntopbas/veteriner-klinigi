@@ -8,14 +8,12 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
-/// Evcil hayvanlar.
-/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder (tür, ırk, doğum tarihi, kilo).
-/// ÖDEV Beklenen-CRUD — Listele · Detay · Ekle · Duzenle · Sil.
-/// ÖDEV Beklenen-Authorization — /EvcilHayvan/Detay/6 gibi başkasının hayvanının id'si
-///   yazılırsa servis null döner → 404. (Kontrol: Services/YetkiSorgulari.cs)
-///
-/// [Authorize] → giriş yapmamış kullanıcı giriş sayfasına yönlenir.
-/// Ekleme sadece Üye'ye açık; görüntüleme Üye (kendi), Veteriner (hastası), Admin (hepsi).
+/// Evcil hayvan işlemleri: listeleme, detay, ekleme, düzenleme ve silme.
+/// Bir üye birden fazla hayvan kaydedebilir (tür, ırk, doğum tarihi, kilo).
+/// Başkasının hayvanının id'si yazılırsa servis null döner ve 404 gösterilir
+/// (kontrol Services/YetkiSorgulari.cs içinde).
+/// Giriş yapmayan kullanıcı giriş sayfasına gönderilir.
+/// Hayvanı sadece üye ekler. Üye kendi hayvanını, hekim hastasını, admin hepsini görür.
 /// </summary>
 [Authorize]
 public class EvcilHayvanController : Controller
@@ -34,12 +32,12 @@ public class EvcilHayvanController : Controller
         return View(await _hayvanlar.ListeleAsync(User.Bilgi()));
     }
 
-    // GET /EvcilHayvan/Detay/1 — bilgiler, aşılar (API'den jQuery ile), randevu geçmişi
+    // GET /EvcilHayvan/Detay/1  (aşılar sayfada jQuery ile API'den yüklenir)
     public async Task<IActionResult> Detay(int id)
     {
         var hayvan = await _hayvanlar.GetirAsync(id, User.Bilgi());
         if (hayvan is null)
-            return NotFound();          // yok VEYA başkasının → ikisi de 404
+            return NotFound();          // hayvan yoksa da başkasınınsa da 404
         ViewData["Title"] = hayvan.Ad;
         return View(hayvan);
     }
@@ -111,7 +109,7 @@ public class EvcilHayvanController : Controller
         return RedirectToAction(nameof(Detay), new { id });
     }
 
-    // GET /EvcilHayvan/Sil/1 → onay sayfası
+    // GET /EvcilHayvan/Sil/1  (onay sayfası)
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {

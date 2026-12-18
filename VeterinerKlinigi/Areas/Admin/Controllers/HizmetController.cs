@@ -8,13 +8,11 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// ÖDEV 1.2 — Hizmetler (süre ve ücret).
-/// ÖDEV Beklenen-CRUD — Hizmet: Listele (Index) · Detay · Ekle · Duzenle · Sil.
-///
-/// Kalıp (her CRUD controller'da aynı):
-///   GET  → boş/dolu formu göster
-///   POST → ModelState kontrol → servisi çağır → hata varsa formu hatalarla geri göster
-///          → başarılıysa TempData mesajı + RedirectToAction (PRG: F5 tekrar kaydetmesin)
+/// Admin için hizmet işlemleri (süre ve ücretleriyle): listeleme, detay, ekleme, düzenleme, silme.
+/// Bütün CRUD controller'larında aynı yol izleniyor:
+///   GET isteğinde form gösterilir.
+///   POST isteğinde ModelState kontrol edilir, servis çağrılır. Hata varsa form hatalarla tekrar gösterilir,
+///   başarılıysa TempData'ya mesaj yazılıp yönlendirilir (sayfa yenilenince tekrar kaydedilmesin diye).
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -109,7 +107,7 @@ public class HizmetController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Admin/Hizmet/Sil/3 → onay sayfası
+    // GET /Admin/Hizmet/Sil/3  (onay sayfası)
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
@@ -120,9 +118,9 @@ public class HizmetController : Controller
         return View(hizmet);
     }
 
-    // POST /Admin/Hizmet/Sil/3 → gerçekten sil
-    // DİKKAT: Silme GET ile YAPILMAZ. Bir link veya resim etiketi (<img src="/Sil/3">) ile
-    // istemeden silme yaptırılabilir. POST + antiforgery token bunu engeller.
+    // POST /Admin/Hizmet/Sil/3
+    // Silme GET ile yapılmaz, yoksa bir link ya da resim etiketiyle (<img src="/Sil/3">)
+    // istemeden silme yaptırılabilir. POST ve antiforgery token bunu engeller.
     [HttpPost, ActionName("Sil")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SilOnayla(int id)
@@ -138,7 +136,7 @@ public class HizmetController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // ViewModel → Entity. Entity'yi biz oluşturuyoruz (over-posting yok).
+    // ViewModel'den entity oluşturuyoruz, formdan fazladan alan gelemez.
     private static Hizmet VmdenEntity(HizmetFormVM vm) => new()
     {
         Ad = vm.Ad.Trim(), Aciklama = vm.Aciklama, SureDakika = vm.SureDakika, Ucret = vm.Ucret, Aktif = vm.Aktif

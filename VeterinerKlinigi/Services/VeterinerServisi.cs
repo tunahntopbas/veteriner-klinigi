@@ -6,11 +6,8 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Hekim yönetimi.
-/// ÖDEV 2.1 — Hekim tanımlama (giriş hesabıyla birlikte).
-/// ÖDEV 2.2 — Uzmanlık alanları ve verebildiği hizmetler.
-/// ÖDEV 2.3 — Müsaitlik aralıkları ekleme/silme.
-/// ÖDEV Beklenen-CRUD — Veteriner için tam CRUD.
+/// Hekim yönetimi: hekim giriş hesabıyla birlikte oluşturulur, uzmanlık alanları,
+/// verebildiği hizmetler ve müsaitlik aralıkları burada yönetilir.
 /// </summary>
 public interface IVeterinerServisi
 {
@@ -41,7 +38,7 @@ public class VeterinerServisi : IVeterinerServisi
             .Include(v => v.Hizmetler)
             .Include(v => v.Kullanici)
             .OrderBy(v => v.AdSoyad)
-            .AsSplitQuery()          // birden fazla Include → tek dev JOIN yerine ayrı sorgular
+            .AsSplitQuery()          // birden fazla Include olduğu için tek büyük JOIN yerine ayrı sorgular
             .AsNoTracking()
             .ToListAsync();
 
@@ -56,7 +53,7 @@ public class VeterinerServisi : IVeterinerServisi
 
     public Task<IslemSonucu<Veteriner>> EkleAsync(Veteriner veteriner, string eposta, string sifre,
         int[] uzmanlikIdleri, int[] hizmetIdleri) =>
-        // Bağlantı koparsa hepsi baştan denenir (Data/YenidenDeneme.cs).
+        // Bağlantı koparsa işlem baştan denenir (Data/YenidenDeneme.cs).
         _db.YenidenDenenebilirAsync(async () =>
         {
             if (veteriner.Aktif && hizmetIdleri.Length == 0)
@@ -65,8 +62,8 @@ public class VeterinerServisi : IVeterinerServisi
             // Hekim de giriş yapacağı için önce bir kullanıcı hesabı (AspNetUsers) oluşturulur.
             var kullanici = new Kullanici { UserName = eposta, Email = eposta, EmailConfirmed = true, AdSoyad = veteriner.AdSoyad };
 
-            // DİKKAT: Hesap + rol + hekim kaydı ya HEP BİRLİKTE olmalı ya HİÇ (transaction).
-            // Aksi hâlde hesap oluşup hekim kaydı hata verirse sahipsiz bir kullanıcı kalır.
+            // Hesap, rol ve hekim kaydı ya hep birlikte kaydedilmeli ya da hiç (transaction).
+            // Yoksa hesap oluşup hekim kaydı hata verirse sahipsiz bir kullanıcı kalır.
             await using var islem = await _db.Database.BeginTransactionAsync();
 
             var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, sifre);
@@ -86,7 +83,7 @@ public class VeterinerServisi : IVeterinerServisi
             return IslemSonucu<Veteriner>.Tamam(veteriner);
         });
 
-    // Hizmeti olmayan hekim uygun hekim listesine hiç giremez; aktif görünüp randevu alamaz.
+    // Hizmeti olmayan hekim uygun hekim listesine hiç giremez, aktif görünür ama randevu alamaz.
     private const string HizmetsizAktifHekimHatasi =
         "Aktif bir hekim en az bir hizmet verebilmeli; hizmeti olmayan hekim randevu listelerinde görünmez.";
 
@@ -98,8 +95,8 @@ public class VeterinerServisi : IVeterinerServisi
         if (bilgiler.Aktif && hizmetIdleri.Length == 0)
             return IslemSonucu.Basarisiz(HizmetsizAktifHekimHatasi);
 
-        // Pasif hekim yeni randevu alamaz ve uygun hekim listesinde görünmez. İleri tarihli bekleyen/onaylı
-        // randevuları varken pasif yapılırsa o randevular sahipsiz kalır: önce iptal edilmeli ya da reddedilmeli.
+        // Pasif hekim yeni randevu alamaz ve uygun hekim listesinde görünmez. İleri tarihli bekleyen ya da onaylı
+        // randevusu varken pasif yapılırsa o randevular ortada kalır. Önce iptal edilmeli ya da reddedilmeli.
         if (veteriner.Aktif && !bilgiler.Aktif)
         {
             var simdi = DateTime.Now;
@@ -112,8 +109,8 @@ public class VeterinerServisi : IVeterinerServisi
                     "Pasif yapmadan önce bu randevuları iptal edin veya reddedin.");
         }
 
-        // Hekimden çıkarılan bir hizmet için ileri tarihli bekleyen/onaylı randevu varsa o randevular
-        // "bu hekim bu hizmeti vermiyor" durumuna düşer. Önce o randevular iptal edilmeli ya da reddedilmeli.
+        // Hekimden çıkarılan bir hizmet için ileri tarihli bekleyen ya da onaylı randevu varsa, o randevular
+        // "hekim bu hizmeti vermiyor" durumuna düşer. Önce o randevular iptal edilmeli ya da reddedilmeli.
         var cikarilanlar = veteriner.Hizmetler.Where(h => !hizmetIdleri.Contains(h.Id)).ToList();
         if (cikarilanlar.Count > 0)
         {
@@ -136,7 +133,7 @@ public class VeterinerServisi : IVeterinerServisi
         if (veteriner.Kullanici is not null)
             veteriner.Kullanici.AdSoyad = bilgiler.AdSoyad;
 
-        // Çok ↔ çok: listeyi baştan kuruyoruz; EF ara tabloya ekleme/silme SQL'lerini kendisi üretir.
+        // Çoka çok ilişki: listeyi baştan kuruyoruz, ara tabloya ekleme ve silme SQL'lerini EF kendisi üretir.
         veteriner.Uzmanliklar.Clear();
         veteriner.Uzmanliklar.AddRange(await _db.Uzmanliklar.Where(u => uzmanlikIdleri.Contains(u.Id)).ToListAsync());
         veteriner.Hizmetler.Clear();
@@ -156,7 +153,7 @@ public class VeterinerServisi : IVeterinerServisi
             if (await _db.Randevular.AnyAsync(r => r.VeterinerId == id))
                 return IslemSonucu.Basarisiz("Bu hekimin randevu geçmişi var; silmek yerine 'Pasif' yapın.");
 
-            // Hekim kaydı ve giriş hesabı birlikte silinir; biri başarısız olursa ikisi de kalır.
+            // Hekim kaydı ve giriş hesabı birlikte silinir, biri başarısız olursa ikisi de silinmez.
             await using var islem = await _db.Database.BeginTransactionAsync();
             var kullanici = await _kullaniciYoneticisi.FindByIdAsync(veteriner.KullaniciId);
             _db.Veterinerler.Remove(veteriner);
@@ -171,7 +168,7 @@ public class VeterinerServisi : IVeterinerServisi
             return IslemSonucu.Tamam();
         });
 
-    // ÖDEV 2.3 — Müsaitlik aralığı ekleme
+    // Müsaitlik aralığı ekleme
     public async Task<IslemSonucu> MusaitlikEkleAsync(int veterinerId, DayOfWeek gun, TimeOnly baslangic, TimeOnly bitis)
     {
         if (baslangic >= bitis)
@@ -179,8 +176,8 @@ public class VeterinerServisi : IVeterinerServisi
         if (!await _db.Veterinerler.AnyAsync(v => v.Id == veterinerId))
             return IslemSonucu.KayitYok();
 
-        // Klinik o saatlerde hiç açık değilse aralık kaydedilir ama hiçbir zaman randevu alınamaz.
-        // Kısmen taşan aralık sorun değil: boş saatler klinik saatleriyle kesişimden üretiliyor (MusaitlikServisi).
+        // Klinik o saatlerde hiç açık değilse aralık kaydedilir ama o aralıktan hiç randevu alınamaz.
+        // Kısmen taşan aralık sorun değil, çünkü boş saatler klinik saatleriyle kesişimden üretiliyor (MusaitlikServisi).
         var calisma = await _db.CalismaSaatleri.AsNoTracking().FirstOrDefaultAsync(c => c.Gun == gun);
         if (calisma is null || calisma.Kapali)
             return IslemSonucu.Basarisiz($"Klinik {GunAdlari.Ad(gun)} günleri kapalı; bu güne müsaitlik eklenemez.");
@@ -189,7 +186,7 @@ public class VeterinerServisi : IVeterinerServisi
                 $"Klinik {GunAdlari.Ad(gun)} günü {calisma.AcilisSaati:HH\\:mm}–{calisma.KapanisSaati:HH\\:mm} arası açık; " +
                 $"{baslangic:HH\\:mm}–{bitis:HH\\:mm} aralığında randevu alınamaz.");
 
-        // Aynı gün kendi başka aralığıyla çakışmasın (aralık çakışma formülü: aBas < bBit && bBas < aBit).
+        // Aynı gün hekimin başka bir aralığıyla çakışmasın (çakışma formülü: aBas < bBit && bBas < aBit).
         var cakisiyor = await _db.VeterinerMusaitlikleri.AnyAsync(m =>
             m.VeterinerId == veterinerId && m.Gun == gun &&
             baslangic < m.BitisSaati && m.BaslangicSaati < bitis);
@@ -211,8 +208,8 @@ public class VeterinerServisi : IVeterinerServisi
         if (musaitlik is null)
             return IslemSonucu.KayitYok();
 
-        // Aralık silinirse içine düşen ileri tarihli randevular "hekimin çalışmadığı saate" kalır.
-        // Haftanın günü ve saat aralığı kontrolü bellekte yapılır (hekimin ileri randevuları az sayıda).
+        // Aralık silinirse içine düşen ileri tarihli randevular hekimin çalışmadığı saate kalır.
+        // Gün ve saat kontrolü bellekte yapılır, hekimin ileri tarihli randevusu zaten az sayıda.
         var simdi = DateTime.Now;
         var ileriRandevular = await _db.Randevular
             .Where(r => r.VeterinerId == veterinerId && r.BaslangicZamani > simdi

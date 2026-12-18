@@ -1,19 +1,19 @@
 ﻿// ==================================================================
-// Pati Veteriner Kliniği — ortak betikler (her sayfada yüklenir)
-// Hareketlerin görünümü site.css §8 ve §13'te; burada yalnızca sınıf ekleyen ve
-// CSS değişkeni yazan küçük parçalar var. Kütüphane yok (jQuery bile gerekmiyor).
+// Pati Veteriner Kliniği: her sayfada yüklenen ortak betikler.
+// Animasyonların görünümü site.css içinde. Burada sadece sınıf ekleyen ve
+// CSS değişkeni yazan küçük kodlar var. Kütüphane kullanılmadı (jQuery de gerekmiyor).
 //
-// Ortak kural: kullanıcı "hareketi azalt" istiyorsa (prefers-reduced-motion) hiçbir hareket kurulmaz,
-// içerik son haliyle görünür. Fareye bağlı efektler (ışık, eğilme, mıknatıs) dokunmatik ekranda kurulmaz.
+// Kullanıcı "hareketi azalt" ayarını açtıysa (prefers-reduced-motion) hiçbir animasyon kurulmaz,
+// içerik son hâliyle görünür. Fareye bağlı efektler (ışık, eğilme, mıknatıs) dokunmatik ekranda kurulmaz.
 // ==================================================================
 var hareketIstemiyor = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var fareVar = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 // ------------------------------------------------------------------
-// KAYDIRINCA BELİRME (kütüphanesiz)
-// "belir" sınıflı bölümler ekrana girince "gorundu" sınıfı alır.
-// NEDEN IntersectionObserver? Kaydırma olayını her pikselde dinlemek yerine tarayıcı,
-// öğe görünür alana girdiğinde bize SADECE BİR KEZ haber verir → performanslı.
+// Kaydırınca belirme
+// "belir" sınıfı olan bölümler ekrana girince "gorundu" sınıfını alır.
+// IntersectionObserver kullanıyoruz, çünkü kaydırma olayını her pikselde dinlemek yerine tarayıcı
+// öğe görünür olduğunda bize bir kez haber veriyor. Bu daha hızlı.
 // ------------------------------------------------------------------
 (function () {
     var hedefler = document.querySelectorAll('.belir');
@@ -26,15 +26,15 @@ var fareVar = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         girdiler.forEach(function (girdi) {
             if (!girdi.isIntersecting) return;
             girdi.target.classList.add('gorundu');
-            gozlemci.unobserve(girdi.target);      // bir kez yeter
+            gozlemci.unobserve(girdi.target);      // bir kez yeterli
         });
     }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
     hedefler.forEach(function (h) { gozlemci.observe(h); });
 })();
 
 // ------------------------------------------------------------------
-// SIRA NUMARALARI: listelerin çocuklarına --i yazılır; CSS gecikmeyi bundan hesaplar
-// (ör. animation-delay = --i × 45ms). En fazla 12: uzun listede son satır da çabuk gelsin.
+// Sıra numaraları: listelerdeki öğelere --i yazılır, CSS gecikmeyi buna göre hesaplar
+// (örneğin animation-delay = --i x 45ms). En fazla 12, uzun listelerde son satır da çabuk gelsin.
 // ------------------------------------------------------------------
 document.querySelectorAll('.sirali, .randevu-tablosu tbody, .hayvan-izgara, .asi-cizelgesi').forEach(function (liste) {
     Array.prototype.forEach.call(liste.children, function (cocuk, i) {
@@ -43,7 +43,7 @@ document.querySelectorAll('.sirali, .randevu-tablosu tbody, .hayvan-izgara, .asi
 });
 
 // ------------------------------------------------------------------
-// ÜST BAR: sayfa kaydırılınca ince gölge (.golgeli) alır.
+// Üst bar: sayfa kaydırılınca altına ince bir gölge eklenir (.golgeli).
 // ------------------------------------------------------------------
 (function () {
     var bar = document.querySelector('.ust-bar');
@@ -54,9 +54,9 @@ document.querySelectorAll('.sirali, .randevu-tablosu tbody, .hayvan-izgara, .asi
 })();
 
 // ------------------------------------------------------------------
-// KAYAN GÖSTERGE: üst menüde aktif bağlantının arkasındaki beyaz hap.
-// Fare bir bağlantının üzerine gelince oraya kayar, çıkınca aktif olana döner.
-// Konum = bağlantının offsetLeft/offsetWidth değeri; hareketi CSS transition yapar.
+// Kayan gösterge: üst menüde aktif bağlantının arkasındaki beyaz arka plan.
+// Fare bir bağlantının üzerine gelince oraya kayar, çıkınca aktif bağlantıya döner.
+// Konum bağlantının offsetLeft ve offsetWidth değerinden alınır, hareketi CSS transition yapar.
 // ------------------------------------------------------------------
 function gostergeyiTasi(gosterge, hedef) {
     if (!hedef) { gosterge.classList.remove('hazir'); return; }
@@ -71,7 +71,7 @@ function gostergeyiTasi(gosterge, hedef) {
     var g = document.createElement('span'); g.className = 'nav-gosterge'; g.setAttribute('aria-hidden', 'true');
     menu.prepend(g);
     var aktif = function () { return menu.querySelector('.nav-link.aktif'); };
-    // Yazı tipi yüklenince genişlikler değişir; o yüzden fontlar hazır olunca da ölçülür
+    // Yazı tipi yüklenince genişlikler değişiyor, bu yüzden fontlar hazır olunca tekrar ölçülür
     gostergeyiTasi(g, aktif());
     if (document.fonts) document.fonts.ready.then(function () { gostergeyiTasi(g, aktif()); });
     menu.addEventListener('mouseover', function (e) { var a = e.target.closest('.nav-link'); if (a) gostergeyiTasi(g, a); });
@@ -79,8 +79,8 @@ function gostergeyiTasi(gosterge, hedef) {
     window.addEventListener('resize', function () { gostergeyiTasi(g, aktif()); });
 })();
 
-// Durum filtresi (Views/Shared/_DurumFiltresi): seçili çipin arkasındaki koyu hap fareyle kayar.
-// Tıklanınca sayfa değişir; View Transitions destekleyen tarayıcıda geçiş yumuşak olur.
+// Durum filtresi (Views/Shared/_DurumFiltresi): seçili düğmenin arkasındaki koyu arka plan fareyle kayar.
+// Tıklanınca sayfa değişir, View Transitions destekleyen tarayıcıda geçiş yumuşak olur.
 document.querySelectorAll('.filtre-cipleri').forEach(function (kap) {
     var g = document.createElement('span'); g.className = 'filtre-gosterge'; g.setAttribute('aria-hidden', 'true');
     kap.prepend(g); kap.classList.add('kayan');
@@ -96,20 +96,20 @@ document.querySelectorAll('.filtre-cipleri').forEach(function (kap) {
 });
 
 // ------------------------------------------------------------------
-// BAŞLIKLARI PARÇALAMA: ana sayfa selamı harf harf, iç sayfa başlıkları kelime kelime
+// Başlık animasyonu: ana sayfadaki selam harf harf, diğer sayfa başlıkları kelime kelime
 // bulanıktan netleşir. Ekran okuyucu parçaları değil, başlığın tamamını (aria-label) okur.
 // ------------------------------------------------------------------
 function parcala(el, harfHarf) {
     if (el.dataset.parcalandi) return;
     el.dataset.parcalandi = '1';
     el.setAttribute('aria-label', el.textContent.trim());
-    var asil = el.innerHTML;   // animasyon bitince geri konacak (aşağıya bakın)
+    var asil = el.innerHTML;   // animasyon bitince geri konacak (aşağıda)
     var sira = 0;
     (function gez(dugum) {
         Array.prototype.slice.call(dugum.childNodes).forEach(function (n) {
             if (n.nodeType === 3) {
                 var parca = document.createDocumentFragment();
-                // harf harf bölerken birleşik işaretler (ör. "İ" = I + üst nokta) harfinden ayrılmasın
+                // harf harf bölerken birleşik işaretler ("İ" = I ve üst nokta gibi) harften ayrılmasın
                 var birimler = harfHarf ? (n.textContent.match(/\s+|\P{M}\p{M}*/gu) || []) : n.textContent.split(/(\s+)/);
                 birimler.forEach(function (b) {
                     if (b === '' ) return;
@@ -126,7 +126,7 @@ function parcala(el, harfHarf) {
     if (!harfHarf) el.style.setProperty('--adim', '70ms');
     el.classList.add('bolundu');
     // Son parça netleşince başlık eski düz metnine döner. Harfler ayrı kutulardayken yazı tipinin
-    // harf çifti ayarı (kerning) çalışmaz; "r," gibi yerlerde boşluk açılıyordu. Düz metin = doğru aralık.
+    // harf aralığı ayarı (kerning) çalışmıyor, "r," gibi yerlerde boşluk açılıyordu. Düz metinde aralık doğru.
     var parcalar = el.querySelectorAll('.parca');
     var son = parcalar[parcalar.length - 1];
     if (son) son.addEventListener('animationend', function () {
@@ -139,10 +139,10 @@ if (!hareketIstemiyor) {
 }
 
 // ------------------------------------------------------------------
-// SAYAÇ RAKAMLARI: "12.400 TL", "34 dk", "7" gibi metinlerde her rakam 0–9 sütununa dönüşür
+// Sayaç rakamları: "12.400 TL", "34 dk", "7" gibi metinlerde her rakam 0-9 arası bir sütuna dönüşür
 // ve kendi rakamına kayar (eski kilometre sayacı gibi). Rakam olmayan karakterler aynen kalır.
-// Sayfanın kendi betikleri (ör. geri sayım) metni sonra değiştirirse normal metne döner; sorun olmaz.
-// DOMContentLoaded: sayfa betikleri ilk değeri yazdıktan SONRA çalışsın diye.
+// Sayfanın kendi betiği (geri sayım gibi) metni sonra değiştirirse normal metne döner, sorun olmaz.
+// DOMContentLoaded kullanılıyor, sayfa betikleri ilk değeri yazdıktan sonra çalışsın diye.
 // ------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', function () {
     if (hareketIstemiyor) return;
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var sutun = document.createElement('span');
             for (var t = 0; t < 2; t++) for (var r = 0; r < 10; r++) { var s = document.createElement('span'); s.textContent = r; sutun.appendChild(s); }
             sutun.style.transitionDelay = (0.25 + sira * 0.08 + i * 0.06) + 's';
-            // Kutu, hedef rakamın kendi genişliğinde olsun ("1" dar, "8" geniş); yoksa her rakam
+            // Kutu hedef rakamın kendi genişliğinde olsun ("1" dar, "8" geniş). Yoksa her rakam
             // en geniş rakam kadar yer kaplar ve "1 8" gibi aralıklı görünür.
             var olcu = document.createElement('span'); olcu.textContent = ch; el.appendChild(olcu);
             kutu.style.width = olcu.getBoundingClientRect().width + 'px'; el.removeChild(olcu);
@@ -167,8 +167,8 @@ document.addEventListener('DOMContentLoaded', function () {
             // iki kare bekle: tarayıcı önce 0 konumunu çizsin, sonra hedefe kaysın
             requestAnimationFrame(function () { requestAnimationFrame(function () { sutun.style.transform = 'translateY(-' + ((10 + +ch) * 1.15) + 'em)'; }); });
         });
-        // Son rakam yerine oturunca sayaç parçaları kaldırılır, düz metin geri gelir
-        // (kopyala-yapıştır ve ekran okuyucu için de daha temiz).
+        // Son rakam yerine oturunca sayaç parçaları kaldırılır ve düz metin geri gelir
+        // (kopyala-yapıştır ve ekran okuyucu için daha temiz).
         if (sonSutun) sonSutun.addEventListener('transitionend', function () {
             if (!el.classList.contains('sayac-hazir')) return;
             el.textContent = metin; el.classList.remove('sayac-hazir'); el.removeAttribute('aria-label');
@@ -177,11 +177,11 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ------------------------------------------------------------------
-// FAREYE BAĞLI ETKİLER (yalnızca fare varsa ve hareket isteniyorsa)
-//   - .isik: kartın kenarındaki ışık imleci izler (--mx, --my)
+// Fareye bağlı efektler (sadece fare varsa ve animasyon kapalı değilse)
+//   - .isik: kartın kenarındaki ışık imleci takip eder (--mx, --my)
 //   - .egik: hayvan kartı imlece göre 3D eğilir, üstünde parlama gezer
-//   - .miknatis: birincil düğme imlece hafifçe çekilir
-// requestAnimationFrame: karede en fazla bir güncelleme (performans).
+//   - .miknatis: ana düğme imlece doğru hafifçe çekilir
+// requestAnimationFrame ile her karede en fazla bir güncelleme yapılır.
 // ------------------------------------------------------------------
 (function () {
     if (!fareVar || hareketIstemiyor) return;
@@ -223,9 +223,9 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 
 // ------------------------------------------------------------------
-// FORM GÖNDERİLİRKEN: düğme "bekliyor" dönmesi gösterir (çift tıklamayı da engeller).
-// İstemci doğrulaması (jquery.validate) varsa ve form geçersizse düğmeye dokunulmaz;
-// hatalı alanlar CSS'teki "salla" animasyonuyla kendini gösterir.
+// Form gönderilirken düğmede dönen bir işaret gösterilir (çift tıklamayı da engeller).
+// Tarayıcı doğrulaması (jquery.validate) varsa ve form geçersizse düğmeye dokunulmaz,
+// hatalı alanlar CSS'teki "salla" animasyonuyla belli olur.
 // ------------------------------------------------------------------
 document.addEventListener('submit', function (e) {
     var form = e.target;
@@ -233,7 +233,7 @@ document.addEventListener('submit', function (e) {
     if (window.jQuery && jQuery(form).data('validator') && !jQuery(form).valid()) return;
     var dugme = e.submitter || form.querySelector('button[type=submit]');
     if (!dugme || !dugme.classList.contains('btn')) return;
-    // onsubmit="return confirm(...)" iptal ederse bu satıra gelmeden defaultPrevented olur
+    // onsubmit="return confirm(...)" iptal edilirse buraya gelmeden defaultPrevented olur
     setTimeout(function () { if (!e.defaultPrevented) dugme.classList.add('gonderiliyor'); }, 0);
 });
 // Geri tuşuyla dönülen sayfada (bfcache) düğme dönmeye devam etmesin

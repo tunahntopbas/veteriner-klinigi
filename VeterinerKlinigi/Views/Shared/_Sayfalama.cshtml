@@ -1,7 +1,7 @@
 @*
-    PARTIAL VIEW — sayfa geçişi (Önceki · 1 2 3 · Sonraki). Admin ve üye randevu listelerinde.
-    Model: (şu anki sayfa, toplam sayfa, seçili durum). Bağlantılar aynı listeye gider, durum filtresi korunur.
-    Tek sayfa varsa hiçbir şey çizilmez. Çok sayfa varsa ilk, son ve şu ankinin iki yanı gösterilir, araya "…" girer.
+    Partial view: sayfa geçişi (Önceki, 1 2 3, Sonraki). Admin ve üye randevu listelerinde kullanılır.
+    Model: şu anki sayfa, toplam sayfa ve seçili durum. Bağlantılar aynı listeye gider, durum filtresi korunur.
+    Tek sayfa varsa hiçbir şey gösterilmez. Çok sayfa varsa ilk, son ve şu anki sayfanın iki yanı gösterilir, araya "…" konur.
 *@
 @model (int Sayfa, int ToplamSayfa, RandevuDurumu? Durum)
 @if (Model.ToplamSayfa > 1)

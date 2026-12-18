@@ -4,12 +4,10 @@ namespace VeterinerKlinigi.Models;
 
 /// <summary>
 /// Hekimin tamamlanan randevu için yazdığı muayene notu.
-///
-/// ÖDEV 3.4 — Tamamlanan her randevu için hekim muayene notu girebilecek.
-/// Kural (Services/RandevuServisi.cs → MuayeneNotuKaydet):
+/// Kurallar (Services/RandevuServisi.cs, MuayeneNotuKaydet):
 ///   - Randevu "Tamamlandi" durumunda olmalı
-///   - Notu yalnızca o randevunun KENDİ hekimi yazabilir
-/// Her randevunun en fazla bir notu olur (RandevuId benzersiz → 1 ↔ 0..1).
+///   - Notu sadece o randevunun kendi hekimi yazabilir
+/// Her randevunun en fazla bir notu olur (RandevuId benzersiz).
 /// </summary>
 public class MuayeneNotu
 {

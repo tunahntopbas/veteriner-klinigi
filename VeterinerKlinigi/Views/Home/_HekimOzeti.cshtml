@@ -1,9 +1,9 @@
 @*
-    HEKİM ÖZETİ (ana sayfa) — OzetServisi.HekimOzetiAsync
+    Hekim özeti (ana sayfa), veriler OzetServisi.HekimOzetiAsync'ten gelir.
     Sol: bugünün programı, açılıştan kapanışa dikey saat çizelgesi. Her randevu süresi kadar yükseklikte
-         bir blok; "şu an" çizgisi dakikada bir ilerler (betik AnaSayfa.cshtml'de).
-         Konum = (randevu başlangıcı − açılış) / (kapanış − açılış) → CSS top yüzdesi.
-    Sağ: sıradaki hasta, onay bekleyenler, panele kısayol.
+         bir blok. "Şu an" çizgisi dakikada bir ilerler (betik AnaSayfa.cshtml içinde).
+         Konum (randevu başlangıcı - açılış) / (kapanış - açılış) ile hesaplanıp CSS top yüzdesi olarak verilir.
+    Sağ: sıradaki hasta, onay bekleyenler ve panele kısayol.
 *@
 @model AnaSayfaVM
 @{
@@ -11,7 +11,7 @@
     var tr = new System.Globalization.CultureInfo("tr-TR");
     var acilis = Model.BugunAcilis;
     var kapanis = Model.BugunKapanis;
-    // Çizelge sınırları: klinik saatleri; randevu bunların dışına taşıyorsa sınır genişletilir
+    // Çizelgenin sınırları klinik saatleri. Randevu bu saatlerin dışına taşıyorsa sınır genişletilir.
     int acilisDk = acilis is null ? 9 * 60 : acilis.Value.Hour * 60 + acilis.Value.Minute;
     int kapanisDk = kapanis is null ? 18 * 60 : kapanis.Value.Hour * 60 + kapanis.Value.Minute;
     foreach (var r in o.BugunkuRandevular)
@@ -37,7 +37,7 @@
             else
             {
                 <div class="gun-cizelgesi" id="gunCizelgesi" data-acilis="@acilisDk" data-kapanis="@kapanisDk">
-                    @* Saat çizgileri: her tam saat *@
+                    @* Her tam saat için bir çizgi *@
                     @for (var dk = (acilisDk + 59) / 60 * 60; dk <= kapanisDk; dk += 60)
                     {
                         <div class="saat-cizgisi" style="top:@Oran(dk).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"><span class="veri">@((dk / 60).ToString("00")):00</span></div>
@@ -55,7 +55,7 @@
                             <span class="cr-hizmet">@r.Hizmet?.Ad</span>
                         </a>
                     }
-                    @* Başta gizli; betik saat çizelge aralığındaysa gösterir. (hidden özniteliği değil: Bootstrap onu !important ile gizler) *@
+                    @* Başta gizli, saat çizelge aralığındaysa betik gösterir. (hidden kullanılmadı, Bootstrap onu !important ile gizliyor) *@
                     <div class="su-an" id="suAnCizgisi" style="display:none"><time class="veri"></time></div>
                 </div>
                 @if (o.BugunkuRandevular.Count == 0)

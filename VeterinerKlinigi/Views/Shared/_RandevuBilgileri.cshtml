@@ -1,6 +1,6 @@
 @*
-    PARTIAL VIEW — ÖDEV 4.3: randevunun saklanan tüm detayları
-    (hizmet, süre, ücret, hekim, hayvan, tarih/saat) + durum + muayene notu.
+    Partial view: randevunun saklanan bütün bilgileri
+    (hizmet, süre, ücret, hekim, hayvan, tarih/saat), durumu ve muayene notu.
     Üç rolün detay sayfası da bunu kullanır.
 *@
 @model Randevu
@@ -30,7 +30,7 @@
 
 @if (Model.MuayeneNotu is { } not)
 {
-    @* ÖDEV 3.4 — Tamamlanan randevunun muayene notu *@
+    @* Tamamlanan randevunun muayene notu *@
     <div class="card kart-golge mb-3 border-success">
         <div class="card-header">Muayene notu <small class="text-muted">(@not.YazilmaZamani.ToString("dd.MM.yyyy HH:mm"))</small></div>
         <div class="card-body">

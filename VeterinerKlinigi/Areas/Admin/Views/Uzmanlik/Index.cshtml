@@ -1,4 +1,4 @@
-@* Uzmanlık alanları listesi. Dar ekranda .yigin-tablo ile bloklara dönüşür. *@
+@* Uzmanlık alanları listesi. Dar ekranda .yigin-tablo ile alt alta bloklar hâline gelir. *@
 @model List<Uzmanlik>
 
 <div class="sayfa-basi">
@@ -20,7 +20,7 @@
                     <td data-etiket="Hekimler">@(u.Veterinerler.Count == 0 ? "—" : string.Join(", ", u.Veterinerler.Select(v => v.AdSoyad)))</td>
                     <td class="text-end text-nowrap yigin-eylem">
                         <a asp-action="Duzenle" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                        @* Silme POST formuyla; onsubmit ile tarayıcı onay kutusu *@
+                        @* Silme POST formuyla yapılır, onsubmit tarayıcının onay kutusunu açar *@
                         <form asp-action="Sil" asp-route-id="@u.Id" method="post" class="d-inline"
                               onsubmit="return confirm('@JavaScriptEncoder.Default.Encode(u.Ad) silinsin mi? Hekimlerden de kaldırılır.');">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>

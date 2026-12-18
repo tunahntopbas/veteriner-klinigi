@@ -8,15 +8,11 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Hekim.Controllers;
 
 /// <summary>
-/// Hekim paneli — veteriner sadece KENDİ randevularını görür ve yönetir.
-///
-/// ÖDEV Beklenen-Roller — "Veteriner: kendi randevularını onaylar/reddeder, muayene notu girer".
-/// ÖDEV 4.4 — İlgili veteriner onaylar ya da reddeder.
-/// ÖDEV 3.4 — Tamamlanan randevu için muayene notu.
-///
-/// "Kendi randevusu" kontrolü nerede? Services/YetkiSorgulari.ErisilebilirRandevular ve
-/// RandevuServisi.DurumDegistirAsync: sorgu r.Veteriner.KullaniciId == giriş yapan kullanıcı.
-/// Başka hekimin randevu id'si yazılırsa → 404.
+/// Hekim paneli. Veteriner sadece kendi randevularını görür.
+/// Bekleyen randevuyu onaylar ya da reddeder, tamamlanan randevuya muayene notu girer.
+/// "Kendi randevusu" kontrolü Services/YetkiSorgulari.ErisilebilirRandevular ve
+/// RandevuServisi.DurumDegistirAsync içinde yapılır: r.Veteriner.KullaniciId giriş yapan kullanıcı olmalı.
+/// Başka bir hekimin randevu id'si yazılırsa 404 döner.
 /// </summary>
 [Area("Hekim")]
 [Authorize(Roles = Roller.Veteriner)]
@@ -29,16 +25,16 @@ public class RandevuController : Controller
         _randevular = randevular;
     }
 
-    // GET /Hekim/Randevu                     → BUGÜNÜN randevuları (günlük görünüm, saat sırasıyla)
-    // GET /Hekim/Randevu?tarih=2026-12-07      → o günün randevuları
-    // GET /Hekim/Randevu?tumu=true             → bütün tarihler (en yeni üstte)
-    // ?durum=Bekliyor her iki görünümle birlikte çalışır.
-    // Yetki filtresi serviste (yalnızca kendi randevuları); gün filtresi burada.
+    // GET /Hekim/Randevu                     bugünün randevuları, saat sırasıyla
+    // GET /Hekim/Randevu?tarih=2026-12-07      o günün randevuları
+    // GET /Hekim/Randevu?tumu=true             bütün tarihler, en yeni üstte
+    // ?durum=Bekliyor iki görünümde de çalışır.
+    // Kullanıcıya göre filtre serviste, güne göre filtre burada yapılır.
     public async Task<IActionResult> Index(RandevuDurumu? durum, DateOnly? tarih, bool tumu = false)
     {
         ViewData["Title"] = "Hekim Paneli — Randevularım";
         ViewData["Durum"] = durum;
-        // Durum filtresi tek başına seçildiyse (ör. ana sayfadaki "Onayla veya reddet") tüm tarihler gösterilir
+        // Sadece durum filtresi seçildiyse (ana sayfadaki "Onayla veya reddet" gibi) bütün tarihler gösterilir
         tumu = tumu || (durum is not null && tarih is null);
         var gun = tarih ?? DateOnly.FromDateTime(DateTime.Today);
         ViewData["Tarih"] = gun;

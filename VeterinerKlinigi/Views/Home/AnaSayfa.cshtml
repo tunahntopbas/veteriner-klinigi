@@ -1,15 +1,15 @@
 @*
-    ANA SAYFA = KİŞİSEL ÖZET (25.11)
-    - Giriş gerekir ([Authorize]). Rol kime aitse o özet çizilir:
-        Üye   → Views/Home/_UyeOzeti.cshtml
-        Hekim → Views/Home/_HekimOzeti.cshtml
-        Admin → Views/Home/_AdminOzeti.cshtml
-    - Liste sayfalarının (Hizmetler, Hekimlerimiz, Hayvanlarım, Randevularım) tekrarı DEĞİL:
-      "şu an benim için ne önemli?" sorusunun cevabı. Veri: OzetServisi (HomeController.AnaSayfa).
-    - Üst kısım herkes için aynı: saate göre selamlama + kliniğin şu anki durumu (açık/kapalı).
-    - ANİMASYON: açılışta başlık maskeden yükselir, kartlar sırayla gelir (site.css §8 ve §10).
-      "Hareketi azalt" açıksa hiçbiri çalışmaz.
-    - Betikler aşağıdaki Scripts bölümünde (partial view'lar kendi Scripts bölümünü tanımlayamaz).
+    Ana sayfa: giriş yapan kişinin kişisel özeti.
+    - Giriş gerekir. Kişinin rolüne göre özet gösterilir:
+        Üye: Views/Home/_UyeOzeti.cshtml
+        Hekim: Views/Home/_HekimOzeti.cshtml
+        Admin: Views/Home/_AdminOzeti.cshtml
+    - Liste sayfalarını (Hizmetler, Hekimlerimiz, Hayvanlarım, Randevularım) tekrar etmez,
+      kişinin o an bakması gereken bilgileri gösterir. Veriler OzetServisi'nden gelir (HomeController.AnaSayfa).
+    - Üst kısım herkes için aynı: saate göre selamlama ve kliniğin şu an açık mı kapalı mı olduğu.
+    - Sayfa açılırken başlık aşağıdan kayarak gelir, kartlar sırayla görünür (site.css).
+      Tarayıcıda "hareketi azalt" açıksa animasyonlar çalışmaz.
+    - Betikler aşağıdaki Scripts bölümünde, çünkü partial view'lar kendi Scripts bölümünü tanımlayamaz.
 *@
 @model AnaSayfaVM
 
@@ -18,8 +18,8 @@
     <p class="klinik-durumu acilis-sonra">
         <span class="durum-noktasi @(Model.KlinikAcik ? "acik" : "kapali")" aria-hidden="true"></span>@Model.KlinikDurumu
     </p>
-    @* İMZA: hasta monitörü (EKG) çizgisi. Gri iz bir kez çizilir, içinden mavi bir atım akar (site.css §13 i).
-       pathLength="1": çizgi uzunluğu ne olursa olsun CSS'te 0–1 arası kesir olarak çalışırız. *@
+    @* Hasta monitörü (EKG) çizgisi. Gri çizgi bir kez çizilir, üstünden mavi bir atım geçer (site.css).
+       pathLength="1" sayesinde çizginin uzunluğu ne olursa olsun CSS'te 0 ile 1 arası değerlerle çalışılır. *@
     <svg class="ekg" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path class="ekg-iz" pathLength="1" d="M0 44 H430 l14 0 l8 -10 l8 10 h16 l10 -36 l12 56 l10 -38 l8 18 h40 l10 -6 l10 6 H780 l10 -8 l8 8 h20 l10 -30 l12 44 l8 -22 h30 H1200" />
         <path class="ekg-atim" pathLength="1" d="M0 44 H430 l14 0 l8 -10 l8 10 h16 l10 -36 l12 56 l10 -38 l8 18 h40 l10 -6 l10 6 H780 l10 -8 l8 8 h20 l10 -30 l12 44 l8 -22 h30 H1200" />
@@ -40,7 +40,7 @@ else if (Model.Admin is not null)
 }
 else
 {
-    @* Hekim rolü var ama hekim kaydı yoksa (admin henüz eşleştirmediyse) *@
+    @* Kullanıcının hekim rolü var ama hekim kaydı yoksa (admin henüz eşleştirmediyse) *@
     <div class="bos-durum">
         <h2>Hesabınız bir hekim kaydına bağlı değil</h2>
         <p>Yöneticiden hesabınızı hekim kaydıyla eşleştirmesini isteyin.</p>
@@ -50,8 +50,8 @@ else
 @section Scripts {
     <script>
         // ------------------------------------------------------------------
-        // GERİ SAYIM: data-geri-sayim="2026-12-07T10:00" olan öğeye "3 gün 4 saat" yazar, dakikada bir yeniler.
-        // İlk değeri sunucu yazar (JS kapalıysa da doğru görünür); bu betik sayfa açık kaldıkça günceller.
+        // Geri sayım: data-geri-sayim="2026-12-07T10:00" olan öğeye "3 gün 4 saat" gibi kalan süreyi yazar, dakikada bir günceller.
+        // İlk değeri sunucu yazar (JavaScript kapalıysa da doğru görünür), bu betik sayfa açık kaldıkça günceller.
         // ------------------------------------------------------------------
         function kalanYaz(ms) {
             if (ms <= 0) return 'şimdi';
@@ -73,18 +73,18 @@ else
     {
         <script>
             // ------------------------------------------------------------------
-            // ÖDEV 5.1 — HIZLI RANDEVU: REST API tüketimi.
-            // Hizmet (select) ve gün (çip) seçildikçe GET /api/veterinerler/uygun?hizmetId=..&tarih=.. çağrılır;
-            // cevap [{ veterinerId, adSoyad, uzmanliklar, bosSaatler: ["09:00", ...] }] çiplere dönüşür.
-            // Bir saate tıklamak randevu formunu o hizmet, gün, hekim ve saat SEÇİLİ olarak açar.
-            // Kural sunucuda (MusaitlikServisi); burada sadece gösteriyoruz.
+            // Hızlı randevu (REST API kullanımı)
+            // Hizmet ya da gün seçilince GET /api/veterinerler/uygun?hizmetId=..&tarih=.. çağrılır.
+            // Cevap [{ veterinerId, adSoyad, uzmanliklar, bosSaatler: ["09:00", ...] }] saat düğmelerine çevrilir.
+            // Bir saate tıklanınca randevu formu o hizmet, gün, hekim ve saat seçili olarak açılır.
+            // Kurallar sunucuda (MusaitlikServisi), burada sadece gösteriliyor.
             // ------------------------------------------------------------------
             (function () {
                 var kart = $('#hizliRandevu');
                 if (kart.length === 0) return;
                 var govde = $('#hizliGovde');
                 var formAdresi = '@Url.Action("Olustur", "Randevu")';
-                function guvenli(m) { return $('<div>').text(m ?? '').html(); }   // XSS'e karşı metni kaçır
+                function guvenli(m) { return $('<div>').text(m ?? '').html(); }   // metni XSS'e karşı kaçışla
 
                 function yukle() {
                     var hizmetId = $('#hizliHizmet').val();
@@ -100,7 +100,7 @@ else
                                 govde.append('<p class="fis-bos mb-0">Bu gün bu hizmet için boş saat yok. Başka bir gün seçin.</p>');
                                 return;
                             }
-                            var sira = 0;                              // çiplerin belirme sırası (CSS --i)
+                            var sira = 0;                              // düğmelerin görünme sırası (CSS --i)
                             $.each(dolu, function (_, h) {
                                 var ilk = h.bosSaatler.slice(0, 6);
                                 var kalan = h.bosSaatler.length - ilk.length;
@@ -138,9 +138,9 @@ else
     {
         <script>
             // ------------------------------------------------------------------
-            // HEKİM ÇİZELGESİ: "şu an" çizgisi. Çizelge açılıştan kapanışa 0–100% yükseklik;
-            // çizginin yeri = (şimdi − açılış) / (kapanış − açılış). Dakikada bir yenilenir.
-            // Açılış/kapanış dışındaysa çizgi gizlenir. Geçmiş randevular "gecti" sınıfıyla soluklaşır.
+            // Hekim çizelgesi: "şu an" çizgisi. Çizelge açılıştan kapanışa kadar %0-100 yükseklikte.
+            // Çizginin yeri (şimdi - açılış) / (kapanış - açılış) ile bulunur ve dakikada bir güncellenir.
+            // Klinik kapalıysa çizgi gizlenir. Geçmiş randevular "gecti" sınıfıyla soluk görünür.
             // ------------------------------------------------------------------
             (function () {
                 var cizelge = $('#gunCizelgesi');

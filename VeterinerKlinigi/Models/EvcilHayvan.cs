@@ -4,17 +4,15 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace VeterinerKlinigi.Models;
 
 /// <summary>
-/// Sahibin kaydettiği evcil hayvan.
-///
-/// ÖDEV 3.1 — Sahip birden fazla hayvan kaydedebilir (SahipId ile Kullanici'ya bağlı).
-/// ÖDEV 3.2 — Tür, ırk, doğum tarihi ve kilo. (Ödevde isteğe bağlı olan fotoğraf 17.12'de kaldırıldı.)
+/// Sahibin kaydettiği evcil hayvan. Bir sahip birden fazla hayvan kaydedebilir (SahipId ile Kullanici'ya bağlı).
+/// Hayvanın türü, ırkı, doğum tarihi ve kilosu tutulur.
 /// </summary>
 public class EvcilHayvan
 {
     public int Id { get; set; }
 
-    // Hayvanın sahibi (AspNetUsers.Id). Yetki kontrolleri bu alana bakar:
-    // bir üye yalnızca SahipId'si kendisi olan hayvanları görebilir.
+    // Hayvanın sahibi (AspNetUsers.Id). Yetki kontrolleri bu alana bakar,
+    // bir üye sadece SahipId'si kendisi olan hayvanları görebilir.
     [Required]
     public string SahipId { get; set; } = "";
     public Kullanici? Sahip { get; set; }
@@ -22,17 +20,17 @@ public class EvcilHayvan
     [Required, StringLength(50)]
     public string Ad { get; set; } = "";
 
-    // Kedi, Köpek, Kuş, Tavşan...
+    // Kedi, köpek, kuş, tavşan gibi
     [Required, StringLength(40)]
     public string Tur { get; set; } = "";
 
     [StringLength(60)]
     public string? Irk { get; set; }
 
-    // DateOnly: sadece tarih (saat yok). PostgreSQL'de "date" sütunu.
+    // DateOnly sadece tarih tutar. PostgreSQL'de "date" sütunu olur.
     public DateOnly DogumTarihi { get; set; }
 
-    // kg cinsinden, isteğe bağlı. numeric(6,2) → 9999,99 kg'a kadar.
+    // kg cinsinden, isteğe bağlı. numeric(6,2) olduğu için 9999,99 kg'a kadar.
     [Column(TypeName = "numeric(6,2)")]
     public decimal? Kilo { get; set; }
 

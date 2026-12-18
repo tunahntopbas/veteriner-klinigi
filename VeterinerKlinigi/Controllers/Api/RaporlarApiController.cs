@@ -7,17 +7,15 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers.Api;
 
 /// <summary>
-/// REST API — raporlar (sadece Admin).
-///
-/// ÖDEV 5.2 — "Hizmet türüne göre randevu sayısı ve ciro raporu" (LINQ GroupBy → RaporServisi).
-/// ÖDEV 5.3 — DTO, 200 / 400 / 401 / 403.
-///
-/// NEREDE TÜKETİLİYOR? Areas/Admin/Views/Rapor/Index.cshtml → tarih aralığı seçilince
-/// jQuery bu ucu çağırır ve tabloyu + toplamları sayfayı yenilemeden çizer.
+/// REST API: raporlar (sadece admin).
+/// Hizmet türüne göre randevu sayısı ve ciro raporu. Gruplama LINQ ile RaporServisi'nde yapılır.
+/// DTO döner (200, 400, 401, 403).
+/// Areas/Admin/Views/Rapor/Index.cshtml sayfasında tarih aralığı seçilince jQuery bu ucu çağırır
+/// ve tabloyu sayfayı yenilemeden doldurur.
 /// </summary>
 [ApiController]
 [Route("api/raporlar")]
-[Authorize(Roles = Roller.Admin)]   // giriş yok → 401, rol Admin değil → 403
+[Authorize(Roles = Roller.Admin)]   // giriş yoksa 401, admin değilse 403
 [Produces("application/json")]
 public class RaporlarApiController : ControllerBase
 {

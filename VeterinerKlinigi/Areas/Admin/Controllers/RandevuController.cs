@@ -8,11 +8,10 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// Admin için TÜM randevular.
-/// ÖDEV 4.4 — Admin bekleyen randevuları onaylar veya reddeder.
-/// ÖDEV Beklenen-CRUD — Randevu: listele, detay, iptal, kalıcı sil (oluşturma ve düzenleme üye tarafında).
+/// Admin için bütün randevular: listeleme, detay, onaylama, reddetme, iptal ve kalıcı silme.
+/// Randevuyu oluşturma ve düzenleme üye tarafında yapılır.
 ///
-/// İş kuralları (hangi durumdan hangisine geçilir) RandevuServisi'nde; burada sadece çağırıyoruz.
+/// Hangi durumdan hangisine geçilebileceği RandevuServisi'nde, burada sadece servis çağrılıyor.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -79,7 +78,7 @@ public class RandevuController : Controller
         return SonucaGoreYonlendir(sonuc, id, "Randevu iptal edildi.");
     }
 
-    // POST /Admin/Randevu/Sil/5 — kalıcı silme
+    // POST /Admin/Randevu/Sil/5  (kalıcı silme)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)

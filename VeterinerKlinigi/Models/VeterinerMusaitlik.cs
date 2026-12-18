@@ -1,11 +1,10 @@
 namespace VeterinerKlinigi.Models;
 
 /// <summary>
-/// Hekimin haftalık müsaitlik aralığı. Örnek: Salı 10:00–16:00.
-/// Bir hekimin aynı gün için birden fazla aralığı olabilir (09:00–12:00 ve 14:00–18:00).
-///
-/// ÖDEV 2.3 — Müsaitlik saatleri tanımlanır; sahipler YALNIZCA bu aralıklara randevu alabilir.
-/// Kontrolün yapıldığı yer: Services/MusaitlikServisi.cs → RandevuUygunMu().
+/// Hekimin haftalık müsaitlik aralığı. Örnek: Salı 10:00-16:00.
+/// Bir hekimin aynı gün birden fazla aralığı olabilir (09:00-12:00 ve 14:00-18:00 gibi).
+/// Hayvan sahipleri sadece bu aralıklara randevu alabilir.
+/// Kontrol Services/MusaitlikServisi.cs içinde yapılır.
 /// </summary>
 public class VeterinerMusaitlik
 {

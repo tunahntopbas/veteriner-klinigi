@@ -3,11 +3,9 @@ using System.ComponentModel.DataAnnotations;
 namespace VeterinerKlinigi.Models;
 
 /// <summary>
-/// Hekim uzmanlık alanı: küçük hayvan, egzotik hayvan, cerrahi, dermatoloji...
-///
-/// ÖDEV 2.2 — Her hekimin uzmanlık alanları belirtilebilecek.
-/// Ayrı bir tablo yaptık ki Admin yeni uzmanlık alanı ekleyebilsin ve
-/// bir hekime birden fazla uzmanlık atanabilsin (çok ↔ çok).
+/// Hekim uzmanlık alanı: küçük hayvan, egzotik hayvan, cerrahi, dermatoloji gibi.
+/// Ayrı bir tablo yaptık ki admin yeni uzmanlık ekleyebilsin ve
+/// bir hekime birden fazla uzmanlık verilebilsin (çoka çok).
 /// </summary>
 public class Uzmanlik
 {

@@ -1,13 +1,13 @@
 /* ==================================================================
-   Yazı tipi — projenin içinde (wwwroot/fonts), internet gerekmez.
-   Sunumda Wi-Fi olmasa da başlıklar ve gövde yazısı aynı görünür.
+   Yazı tipi projenin içinde (wwwroot/fonts), internet gerekmez.
+   Sunumda internet olmasa da yazılar aynı görünür.
    Plus Jakarta Sans (Google Fonts, SIL Open Font License 1.1).
-   Başlık, rakam ve gövde aynı aileden; fark kalınlık ve harf
+   Başlık, rakam ve gövde aynı aileden, fark kalınlık ve harf
    aralığıyla verilir (site.css).
-   İki parça var: "latin" (İngilizce + ı) ve "latin-ext" (ğ, ş, İ gibi
+   İki parça var: "latin" (İngilizce ve ı) ve "latin-ext" (ğ, ş, İ gibi
    Türkçe harfler). Tarayıcı unicode-range'e bakıp sayfada hangi harf
-   varsa yalnızca o parçayı indirir.
-   Değişken yazı tipi: tek dosyada 200–800 arası bütün kalınlıklar var.
+   varsa sadece o parçayı indirir.
+   Değişken yazı tipi olduğu için tek dosyada 200-800 arası bütün kalınlıklar var.
    ================================================================== */
 
 @font-face {

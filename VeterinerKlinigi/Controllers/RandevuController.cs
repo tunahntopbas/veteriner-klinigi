@@ -9,14 +9,11 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
-/// Üyenin (hayvan sahibinin) randevuları.
-///
-/// ÖDEV 4.1 — Hayvan, hizmet ve uygun hekim seçerek randevu alma (Olustur).
-/// ÖDEV 4.2 — Uygun değilse sistem uyarır: servis hatası ModelState'e eklenip formda gösterilir.
-/// ÖDEV 4.3 — Detay sayfası saklanan tüm bilgileri gösterir.
-/// ÖDEV Beklenen-CRUD — Oluştur · Listele · Detay · Düzenle (Bekliyor iken) · İptal.
-/// ÖDEV Beklenen-Authorization — /Randevu/Detay/5 başkasınınsa 404.
-/// ÖDEV 6.3 — REST API (POST /api/randevular) ve MCP (randevu_olustur) ile AYNI servis metodu.
+/// Üyenin (hayvan sahibinin) randevu işlemleri.
+/// Üye hayvanını, hizmeti ve uygun hekimi seçerek randevu alır. Saat uygun değilse
+/// servisten gelen hata formda gösterilir. Bekleyen randevu düzenlenebilir ya da iptal edilebilir.
+/// Başkasının randevusunun id'si yazılırsa 404 döner.
+/// REST API (POST /api/randevular) ve MCP aracı (randevu_olustur) da aynı servis metodunu kullanır.
 /// </summary>
 [Authorize(Roles = Roller.Uye)]
 public class RandevuController : Controller
@@ -52,7 +49,7 @@ public class RandevuController : Controller
     // GET /Randevu/Olustur?hayvanId=1
     [HttpGet]
     // Ana sayfadaki hızlı randevu kartından gelinirse hizmet, gün, hekim ve saat önceden seçili gelir:
-    // /Randevu/Olustur?hizmetId=1&tarih=2026-12-07&veterinerId=1&saat=10:00 (son karar yine POST'ta servisin)
+    // /Randevu/Olustur?hizmetId=1&tarih=2026-12-07&veterinerId=1&saat=10:00  (son kontrol yine POST'ta serviste yapılır)
     public async Task<IActionResult> Olustur(int? hayvanId, int? hizmetId, DateOnly? tarih, int? veterinerId, TimeOnly? saat)
     {
         ViewData["Title"] = "Randevu Al";
@@ -80,12 +77,12 @@ public class RandevuController : Controller
             return View("Form", girdi);
         }
 
-        // DİKKAT: Sayfadaki boş saat listesi sadece KOLAYLIK. Kullanıcı gizli alanları elle
-        // değiştirebilir; asıl kontrol (müsaitlik + çakışma) servis içinde YENİDEN yapılır.
+        // Sayfadaki boş saat listesi sadece kolaylık için. Gizli alanlar elle değiştirilebilir,
+        // bu yüzden müsaitlik ve çakışma kontrolü serviste tekrar yapılır.
         var sonuc = await _randevular.OlusturAsync(TalepOlustur(girdi), User.Bilgi());
         if (!sonuc.Basarili)
         {
-            // ÖDEV 4.2 — "Sistem uyarmalı": nedeni formun üstünde gösterilir.
+            // Saat uygun değilse nedeni formun üstünde gösterilir.
             ModelState.AddModelError(string.Empty, sonuc.Hata!);
             await SecenekleriDoldurAsync(girdi);
             return View("Form", girdi);
@@ -95,7 +92,7 @@ public class RandevuController : Controller
         return RedirectToAction(nameof(Detay), new { id = sonuc.Veri!.Id });
     }
 
-    // GET /Randevu/Duzenle/5 — sadece Bekliyor durumunda
+    // GET /Randevu/Duzenle/5  (sadece "Bekliyor" durumundaki randevular)
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
@@ -170,7 +167,7 @@ public class RandevuController : Controller
     private static RandevuTalebi TalepOlustur(RandevuFormVM vm) =>
         new(vm.EvcilHayvanId, vm.HizmetId, vm.VeterinerId, vm.Tarih.ToDateTime(vm.Saat!.Value), vm.SahipNotu);
 
-    // Açılır listeler: kullanıcının KENDİ hayvanları ve aktif hizmetler.
+    // Açılır listeler için kullanıcının kendi hayvanları ve aktif hizmetler.
     private async Task SecenekleriDoldurAsync(RandevuFormVM vm)
     {
         vm.Hayvanlar = await _hayvanlar.ListeleAsync(User.Bilgi());

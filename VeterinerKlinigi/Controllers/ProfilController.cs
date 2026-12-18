@@ -10,10 +10,9 @@ namespace VeterinerKlinigi.Controllers;
 
 /// <summary>
 /// Profil sayfası ve MCP erişim anahtarları.
-///
-/// ÖDEV 6.4 — MCP ucu yetkilendirme ile korunur: kullanıcı burada kendine özel bir
-/// anahtar üretir, AI istemcisine (Claude Desktop / VS Code / MCP Inspector) yapıştırır.
-/// Araçlar o anahtarın sahibi adına ve SADECE onun verisiyle çalışır.
+/// Kullanıcı burada kendine özel bir MCP anahtarı üretir ve bunu yapay zekâ istemcisine
+/// (Claude Desktop, VS Code, MCP Inspector) yapıştırır. MCP araçları bu anahtarın
+/// sahibi adına çalışır ve sadece onun verilerini döndürür.
 /// </summary>
 [Authorize]
 public class ProfilController : Controller
@@ -33,7 +32,7 @@ public class ProfilController : Controller
         ViewData["Title"] = "Profil";
         var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
         ViewData["AdSoyad"] = kullanici?.AdSoyad;
-        ViewData["Roller"] = kullanici is null ? "" : string.Join(", ", (await _kullaniciYoneticisi.GetRolesAsync(kullanici)).Select(r => r == Roller.Uye ? "Üye" : r));   // rol adı veritabanında "Uye"
+        ViewData["Roller"] = kullanici is null ? "" : string.Join(", ", (await _kullaniciYoneticisi.GetRolesAsync(kullanici)).Select(r => r == Roller.Uye ? "Üye" : r));   // veritabanında rol adı "Uye" olarak tutuluyor
         ViewData["McpAdresi"] = $"{Request.Scheme}://{Request.Host}/mcp";
         return View(await _anahtarlar.ListeleAsync(User.Bilgi().Id));
     }
@@ -51,8 +50,8 @@ public class ProfilController : Controller
 
         var (_, acikAnahtar) = await _anahtarlar.UretAsync(User.Bilgi().Id, girdi.Ad);
 
-        // DİKKAT: Anahtar yalnızca BU yönlendirmeden sonraki sayfada bir kez görünür (TempData).
-        // Veritabanında sadece hash'i var; kaybedilirse yenisi üretilir.
+        // Anahtar sadece yönlendirmeden sonraki sayfada bir kez gösterilir (TempData).
+        // Veritabanında sadece hash'i saklanır, kaybedilirse yenisi üretilir.
         TempData["YeniAnahtar"] = acikAnahtar;
         return RedirectToAction(nameof(Index));
     }

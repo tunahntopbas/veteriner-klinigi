@@ -12,11 +12,11 @@ using VeterinerKlinigi.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------
-// KÜLTÜR (dil/biçim) AYARI
-// Tarih ve gün adları Türkçe (tr-TR) görünsün. DİKKAT: tr-TR'de ondalık ayırıcı virgüldür,
-// ama tarayıcıdaki <input type="number"> ve jquery.validate NOKTA gönderir ("450.50").
+// Kültür (dil ve biçim) ayarı
+// Tarih ve gün adları Türkçe (tr-TR) görünsün. Ama tr-TR'de ondalık ayırıcı virgül,
+// tarayıcıdaki <input type="number"> ve jquery.validate ise nokta gönderiyor ("450.50").
 // Sunucu "450.50"yi virgül bekleyerek okursa ücret 45050 olur ya da hata verir.
-// Bu yüzden Türkçe kültürü kopyalayıp yalnızca sayı ayırıcılarını değiştiriyoruz.
+// Bu yüzden Türkçe kültürü kopyalayıp sadece sayı ayırıcılarını değiştiriyoruz.
 // ---------------------------------------------------------------
 var kultur = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
 kultur.NumberFormat.NumberDecimalSeparator = ".";
@@ -27,61 +27,59 @@ CultureInfo.DefaultThreadCurrentCulture = kultur;
 CultureInfo.DefaultThreadCurrentUICulture = kultur;
 
 // ---------------------------------------------------------------
-// 1) SERVİS KAYDI — builder.Build()'dan ÖNCE olmak zorunda.
+// 1) Servis kayıtları. builder.Build()'dan önce yapılmalı.
 // ---------------------------------------------------------------
-// MVC (Controller + View) ve REST API controller'ları aynı altyapıyı kullanır.
+// MVC (controller ve view) ile REST API controller'ları aynı altyapıyı kullanır.
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(o =>
-        // API cevaplarında enum'lar sayı değil metin olsun ("Bekliyor" gibi).
+        // API cevaplarında enum'lar sayı yerine metin olarak gitsin ("Bekliyor" gibi).
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// ---- REST API dokümantasyonu (ÖDEV 5.x) ----
-// AddOpenApi: [ApiController] uçlarını tarayıp /openapi/v1.json belgesini üretir.
-// Scalar bu belgeyi okuyup /scalar adresinde deneme yapılabilen bir arayüz sunar.
+// REST API belgesi
+// AddOpenApi, [ApiController] uçlarını tarayıp /openapi/v1.json belgesini üretir.
+// Scalar bu belgeyi okuyup /scalar adresinde deneme yapılabilen bir sayfa gösterir.
 builder.Services.AddOpenApi();
 
-// ---- Veritabanı: PostgreSQL + EF Core ----
-// Bağlantı dizesi appsettings.json'da DEĞİL, "user-secrets" içinde durur
-// (parola depoya girmesin diye). Ayar adı: ConnectionStrings:VarsayilanBaglanti
-// ÖDEV GitHub-Gizlilik — bağlantı dizesi parolaları depoya konmamalı.
+// Veritabanı: PostgreSQL ve EF Core
+// Bağlantı dizesi appsettings.json'da değil, user-secrets içinde duruyor
+// (parola GitHub'a gitmesin diye). Ayar adı: ConnectionStrings:VarsayilanBaglanti
 var baglantiDizesi = builder.Configuration.GetConnectionString("VarsayilanBaglanti")
     ?? throw new InvalidOperationException(
         "Bağlantı dizesi bulunamadı. README'deki 'dotnet user-secrets set' adımını yapın.");
 
-// AddDbContext → DbContext'i SCOPED kaydeder: her HTTP isteği kendi DbContext'ini alır.
-// EnableRetryOnFailure: veritabanı yeniden başlarsa (ör. Docker kapatılıp açıldı) havuzdaki kopuk
-// bağlantı yüzünden ilk istekler 500 vermesin, EF birkaç kez yeniden denesin. Elle açılan
+// AddDbContext, DbContext'i scoped kaydeder, yani her HTTP isteği kendi DbContext'ini alır.
+// EnableRetryOnFailure: veritabanı yeniden başlarsa (örneğin Docker kapatılıp açıldıysa) kopmuş
+// bağlantı yüzünden ilk istekler 500 vermesin diye EF birkaç kez tekrar dener. Elle açılan
 // transaction'lar bu yüzden Data/YenidenDeneme.cs üzerinden çalışır.
 builder.Services.AddDbContext<UygulamaDbContext>(options => options.UseNpgsql(baglantiDizesi,
     npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(2), errorCodesToAdd: null)));
 
-// ---- Kimlik (ASP.NET Core Identity) ----
-// ÖDEV Beklenen-Roller — Kullanici + IdentityRole: tek kullanıcı tablosu, rollerle ayrım.
+// Kimlik (ASP.NET Core Identity)
+// Tek kullanıcı tablosu (Kullanici) var, kişiler rollerle ayrılıyor.
 builder.Services
     .AddIdentity<Kullanici, IdentityRole>(options =>
     {
         options.User.RequireUniqueEmail = true;               // aynı e-postayla iki hesap olmaz
         options.SignIn.RequireConfirmedAccount = false;        // e-posta onayı yok (mail sunucusu yok)
-        options.Lockout.MaxFailedAccessAttempts = 5;           // 5 hatalı denemede kilit
+        options.Lockout.MaxFailedAccessAttempts = 5;           // 5 hatalı denemede hesap kilitlenir
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-        // Parola kuralları Identity'nin varsayılanı: en az 6 karakter, büyük/küçük harf, rakam, sembol.
+        // Parola kuralları Identity'nin varsayılanı: en az 6 karakter, büyük ve küçük harf, rakam, sembol.
     })
-    .AddEntityFrameworkStores<UygulamaDbContext>()   // kullanıcılar bizim DbContext'te (PostgreSQL)
+    .AddEntityFrameworkStores<UygulamaDbContext>()   // kullanıcılar bizim DbContext'te (PostgreSQL) tutulur
     .AddDefaultTokenProviders();
 
-// Giriş çerezi (cookie) ayarları.
+// Giriş çerezi (cookie) ayarları
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Hesap/Giris";                 // giriş yapmamış → buraya
-    options.AccessDeniedPath = "/Hesap/ErisimEngellendi"; // rolü yetmiyor → buraya
+    options.LoginPath = "/Hesap/Giris";                 // giriş yapmamış kullanıcı buraya gider
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi"; // rolü yetmeyen kullanıcı buraya gider
     options.ReturnUrlParameter = "donusAdresi";
     options.Cookie.HttpOnly = true;                      // JavaScript çerezi okuyamaz (XSS'e karşı)
-    options.Cookie.SameSite = SameSiteMode.Lax;          // başka sitelerden gelen POST'larda çerez gitmez (CSRF'e karşı)
+    options.Cookie.SameSite = SameSiteMode.Lax;          // başka sitelerden gelen POST isteklerinde çerez gönderilmez (CSRF'e karşı)
     options.SlidingExpiration = true;
 
-    // DİKKAT: REST API'ye giriş yapmadan istek gelirse HTML giriş sayfasına
-    // YÖNLENDİRME (302) yapma; doğru durum kodunu dön: 401 / 403.
-    // ÖDEV 5.3 — doğru HTTP durum kodları.
+    // REST API'ye giriş yapmadan istek gelirse HTML giriş sayfasına yönlendirmiyoruz (302),
+    // doğru durum kodunu dönüyoruz: 401 ya da 403.
     options.Events.OnRedirectToLogin = context =>
     {
         if (context.Request.Path.StartsWithSegments("/api"))
@@ -100,13 +98,13 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// ---- Servis katmanı (iş kuralları) ----
-// ÖDEV 6.3 — MVC controller'ları, REST API ve MCP araçları AYNI servisleri kullanır.
+// Servis katmanı (iş kuralları)
+// MVC controller'ları, REST API ve MCP araçları aynı servisleri kullanır.
 //
-// Yaşam döngüsü (DI lifetime):
-//   AddScoped    → her HTTP isteği için BİR nesne. DbContext scoped olduğu için onu
-//                  kullanan servisler de scoped olmalı (Singleton bir servis scoped
-//                  DbContext'i tutarsa istekler arası veri karışır → hata).
+// Yaşam süresi (DI lifetime):
+//   AddScoped: her HTTP isteği için bir nesne oluşur. DbContext scoped olduğu için onu
+//              kullanan servisler de scoped olmalı. Singleton bir servis scoped DbContext'i
+//              tutarsa istekler arasında veri karışır.
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
 builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
 builder.Services.AddScoped<IUzmanlikServisi, UzmanlikServisi>();
@@ -116,28 +114,28 @@ builder.Services.AddScoped<IAsiServisi, AsiServisi>();
 builder.Services.AddScoped<IMusaitlikServisi, MusaitlikServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddScoped<IRaporServisi, RaporServisi>();
-builder.Services.AddScoped<IOzetServisi, OzetServisi>();      // ana sayfa özetleri (25.11)
+builder.Services.AddScoped<IOzetServisi, OzetServisi>();      // ana sayfa özetleri
 builder.Services.AddScoped<IMcpAnahtarServisi, McpAnahtarServisi>();
 
 // ---------------------------------------------------------------
-// MCP SUNUCUSU (ÖDEV 6.x)
+// MCP sunucusu
 // ---------------------------------------------------------------
 // 1) Yeni kimlik doğrulama şeması: "Authorization: Bearer vk_..." (Mcp/McpAnahtarKimlikDogrulama.cs).
-//    Varsayılan şema Identity'nin çerezi olarak kalır; bu şema SADECE /mcp ucunda kullanılır.
+//    Varsayılan şema Identity'nin çerezi olarak kalıyor, bu şema sadece /mcp ucunda kullanılıyor.
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, McpAnahtarKimlikDogrulama>(McpAnahtarKimlikDogrulama.SemaAdi, null);
 
-// 2) Yetki politikası: "McpErisimi" = Bearer anahtarla kimliği doğrulanmış herhangi bir kullanıcı.
+// 2) Yetki politikası: "McpErisimi", Bearer anahtarla kimliği doğrulanmış herhangi bir kullanıcı.
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("McpErisimi", policy => policy
         .AddAuthenticationSchemes(McpAnahtarKimlikDogrulama.SemaAdi)
         .RequireAuthenticatedUser());
 
-// 3) MCP araçları HttpContext.User'a (anahtarın sahibi) ulaşabilsin diye.
+// 3) MCP araçları HttpContext.User'a (anahtarın sahibine) ulaşabilsin diye.
 builder.Services.AddHttpContextAccessor();
 
-// 4) MCP sunucusu: Streamable HTTP taşıma + Mcp/KlinikAraclari.cs içindeki araçlar.
-//    Stateless: her istek bağımsız; oturum (session) tutulmaz, kimlik her istekte yeniden doğrulanır.
+// 4) MCP sunucusu: Streamable HTTP ve Mcp/KlinikAraclari.cs içindeki araçlar.
+//    Stateless: her istek bağımsız, oturum tutulmaz, kimlik her istekte yeniden doğrulanır.
 builder.Services.AddMcpServer(o => o.ServerInfo = new() { Name = "pati-veteriner-klinigi", Version = "1.0.0" })
     .WithHttpTransport(o => o.Stateless = true)
     .WithTools<KlinikAraclari>();
@@ -145,17 +143,17 @@ builder.Services.AddMcpServer(o => o.ServerInfo = new() { Name = "pati-veteriner
 var app = builder.Build();
 
 // ---------------------------------------------------------------
-// Uygulama açılırken: migration'ları uygula + rolleri, admin'i, örnek verileri ekle.
+// Uygulama açılırken migration'lar uygulanır, roller, admin ve örnek veriler eklenir.
 // ---------------------------------------------------------------
 await VeriTohumlayici.TohumlaAsync(app.Services);
 
-// Sunum sabahı: "dotnet run -- --demo-yenile" → örnek randevu, aşı ve muayene notları bugüne göre yeniden yazılır
-// (kullanıcılar kalır). Bayrak yoksa hiçbir şey yapılmaz. Ayrıntı: Data/DemoVerisi.cs
+// "dotnet run -- --demo-yenile" ile başlatılırsa örnek randevu, aşı ve muayene notları bugüne göre yeniden yazılır
+// (kullanıcılar silinmez). Bayrak yoksa hiçbir şey yapılmaz. Ayrıntı: Data/DemoVerisi.cs
 if (args.Contains(DemoVerisi.Bayrak))
     await DemoVerisi.YenileAsync(app.Services);
 
 // ---------------------------------------------------------------
-// 2) MIDDLEWARE HATTI — SIRA ÖNEMLİ.
+// 2) Middleware sırası önemli.
 // ---------------------------------------------------------------
 if (!app.Environment.IsDevelopment())
 {
@@ -165,17 +163,17 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Sayfa isteklerinde 404/403 gibi boş cevaplar yerine Türkçe hata sayfası göster.
-// /api ve /mcp HARİÇ: onlar JSON/durum kodu ile cevap vermeye devam etmeli.
+// Sayfa isteklerinde 404 ve 403 gibi boş cevaplar yerine Türkçe hata sayfası gösterilir.
+// /api ve /mcp hariç, onlar JSON ve durum kodu ile cevap vermeye devam etmeli.
 app.UseWhen(
     ctx => !ctx.Request.Path.StartsWithSegments("/api") && !ctx.Request.Path.StartsWithSegments("/mcp"),
     dal => dal.UseStatusCodePagesWithReExecute("/Home/Durum/{0}"));
 
-// DOĞRU SIRA: Routing → Authentication → Authorization
-//   UseRouting        : isteğin hangi endpoint'e gideceğini belirler
-//   UseAuthentication : çerezi (veya MCP anahtarını) okuyup "bu kim?" sorusunu cevaplar → HttpContext.User
-//   UseAuthorization  : "[Authorize] bu kişiye izin veriyor mu?" kararını verir
-// Authentication'ı unutursak herkes "anonim" görünür ve korumalı sayfalar hep giriş ister.
+// Doğru sıra: Routing, Authentication, Authorization
+//   UseRouting: isteğin hangi endpoint'e gideceğini belirler
+//   UseAuthentication: çerezi (ya da MCP anahtarını) okuyup isteği yapanın kim olduğunu bulur (HttpContext.User)
+//   UseAuthorization: [Authorize] bu kişiye izin veriyor mu, ona karar verir
+// UseAuthentication unutulursa herkes anonim görünür ve korumalı sayfalar hep giriş ister.
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -189,15 +187,15 @@ app.MapScalarApiReference(o => o.WithTitle("Pati Veteriner Kliniği — REST API
 // REST API controller'ları attribute routing kullanır ([Route("api/...")]).
 app.MapControllers();
 
-// ÖDEV 6.1 / 6.4 — MCP ucu: POST /mcp. Anahtarsız istek → 401.
+// MCP ucu: POST /mcp. Anahtarsız istek 401 alır.
 app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
 
-// Areas (Admin, Veteriner) için rota. Genel rotadan ÖNCE tanımlanmalı.
+// Area'lar (Admin, Hekim) için rota. Genel rotadan önce tanımlanmalı.
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id:int?}");
 
-// {id:int?} → id varsa sayı olmak zorunda; /Randevu/Detay/abc temiz bir 404 verir.
+// {id:int?}: id varsa sayı olmalı, /Randevu/Detay/abc temiz bir 404 verir.
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id:int?}")

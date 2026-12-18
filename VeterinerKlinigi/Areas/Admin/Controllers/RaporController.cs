@@ -7,10 +7,9 @@ namespace VeterinerKlinigi.Areas.Admin.Controllers;
 /// <summary>
 /// Rapor sayfası.
 ///
-/// DİKKAT: Bu action veritabanına HİÇ gitmez, sadece boş sayfayı döner.
-/// Veri, sayfa açıldıktan sonra tarayıcıdaki jQuery tarafından REST API'den çekilir:
+/// Bu action veritabanına gitmez, sadece boş sayfayı döner.
+/// Veriler sayfa açıldıktan sonra jQuery ile REST API'den alınır:
 ///   GET /api/raporlar/hizmet-ozeti?baslangic=...&bitis=...
-/// ÖDEV 5.1 / 5.2 — REST API'nin site içinden TÜKETİLDİĞİ yerlerden biri.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]

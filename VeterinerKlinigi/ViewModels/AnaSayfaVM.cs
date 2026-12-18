@@ -4,12 +4,12 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.ViewModels;
 
 /// <summary>
-/// ANA SAYFA = giriş yapan kişinin kişisel özeti (25.11).
-/// Rolüne göre üç özetten YALNIZCA biri dolu gelir: Uye, Hekim veya Admin (OzetServisi).
-/// Ortak kısım: selamlama ve kliniğin şu anki durumu ("açık, kapanış saati 18:00").
+/// Ana sayfa: giriş yapan kişinin kişisel özeti.
+/// Rolüne göre üç özetten sadece biri dolu gelir: Uye, Hekim ya da Admin (OzetServisi).
+/// Ortak kısım selamlama ve kliniğin şu anki durumu ("açık, kapanış saati 18:00").
 ///
-/// "Hızlı randevu" kartındaki boş saatler burada DEĞİL: sayfa açıldıktan sonra jQuery ile
-/// REST API'den (GET /api/veterinerler/uygun) çekilir (ÖDEV 5.1). Burada yalnızca kartın
+/// "Hızlı randevu" kartındaki boş saatler burada yok, sayfa açıldıktan sonra jQuery ile
+/// REST API'den (GET /api/veterinerler/uygun) alınır. Burada sadece kartın
 /// seçenekleri var: hizmet listesi ve önümüzdeki açık günler.
 /// </summary>
 public class AnaSayfaVM
@@ -22,11 +22,11 @@ public class AnaSayfaVM
     public HekimOzeti? Hekim { get; init; }
     public AdminOzeti? Admin { get; init; }
 
-    // Hızlı randevu kartı (yalnızca üye)
+    // Hızlı randevu kartı (sadece üye için)
     public List<Hizmet> Hizmetler { get; init; } = [];
-    public List<DateOnly> AcikGunler { get; init; } = [];   // bugünden itibaren ilk 3 açık gün
+    public List<DateOnly> AcikGunler { get; init; } = [];   // bugünden başlayarak ilk 3 açık gün
 
-    // Hekim çizelgesi için bugünün açılış/kapanış saatleri (kapalıysa null)
+    // Hekim çizelgesi için bugünün açılış ve kapanış saatleri (kapalıysa null)
     public TimeOnly? BugunAcilis { get; init; }
     public TimeOnly? BugunKapanis { get; init; }
 }

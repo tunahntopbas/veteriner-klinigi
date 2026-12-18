@@ -8,13 +8,11 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Mcp;
 
 /// <summary>
-/// MCP ucu (/mcp) için kimlik doğrulama: "Authorization: Bearer vk_..." başlığını okur.
+/// MCP ucu (/mcp) için kimlik doğrulama. "Authorization: Bearer vk_..." başlığını okur.
 ///
-/// ÖDEV 6.4 — MCP ucu yetkilendirme ile korunur.
-///
-/// NEDEN çerez değil? AI istemcisi (Claude Desktop, VS Code, MCP Inspector) tarayıcı
-/// değildir; giriş sayfası açıp çerez alamaz. Kullanıcı Profil sayfasından bir anahtar
-/// üretir ve istemcinin ayar dosyasına yazar. İstemci her istekte bu anahtarı gönderir.
+/// Neden çerez değil? Yapay zekâ istemcisi (Claude Desktop, VS Code, MCP Inspector) tarayıcı
+/// değil, giriş sayfası açıp çerez alamaz. Bu yüzden kullanıcı Profil sayfasından bir anahtar
+/// üretir ve istemcinin ayarlarına yazar. İstemci her istekte bu anahtarı gönderir.
 ///
 /// Bu sınıf ASP.NET Core'un kimlik doğrulama hattına yeni bir "şema" (scheme) ekler.
 /// Program.cs: AddAuthentication().AddScheme&lt;..., McpAnahtarKimlikDogrulama&gt;("McpAnahtari", ...)
@@ -37,12 +35,12 @@ public class McpAnahtarKimlikDogrulama : AuthenticationHandler<AuthenticationSch
         _girisYoneticisi = girisYoneticisi;
     }
 
-    // Her /mcp isteğinde çalışır: "Bu istek KİMİN adına?"
+    // Her /mcp isteğinde çalışır ve isteğin kimin adına yapıldığını bulur.
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         string? baslik = Request.Headers.Authorization;
         if (string.IsNullOrEmpty(baslik) || !baslik.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            return AuthenticateResult.NoResult();            // başlık yok → anonim (sonra 401 olur)
+            return AuthenticateResult.NoResult();            // başlık yoksa anonim kalır, sonra 401 döner
 
         var anahtar = baslik["Bearer ".Length..].Trim();
         var kullaniciId = await _anahtarlar.DogrulaAsync(anahtar);
@@ -53,14 +51,14 @@ public class McpAnahtarKimlikDogrulama : AuthenticationHandler<AuthenticationSch
         if (kullanici is null)
             return AuthenticateResult.Fail("Anahtarın kullanıcısı bulunamadı.");
 
-        // Identity'nin giriş çereziyle AYNI kimliği üretir: Id, e-posta ve ROLLER (Admin/Veteriner/Uye).
+        // Identity'nin giriş çereziyle aynı kimliği oluşturur: Id, e-posta ve roller (Admin, Veteriner, Uye).
         // Böylece MCP araçlarında User.Bilgi() web sitesindekiyle aynı sonucu verir.
         var kimlik = await _girisYoneticisi.CreateUserPrincipalAsync(kullanici);
         var bilet = new AuthenticationTicket(kimlik, SemaAdi);
         return AuthenticateResult.Success(bilet);
     }
 
-    // Kimlik doğrulanamazsa giriş sayfasına yönlendirme DEĞİL, 401 + açıklayıcı başlık.
+    // Kimlik doğrulanamazsa giriş sayfasına yönlendirmek yerine 401 ve açıklayıcı bir başlık döner.
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.StatusCode = StatusCodes.Status401Unauthorized;

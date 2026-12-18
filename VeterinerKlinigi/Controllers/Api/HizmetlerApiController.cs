@@ -6,8 +6,7 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers.Api;
 
 /// <summary>
-/// REST API — kliniğin aktif hizmetleri (herkese açık).
-/// ÖDEV 5.1 / 5.3 — DTO + 200.
+/// REST API: kliniğin aktif hizmetleri (herkese açık).
 /// </summary>
 [ApiController]
 [Route("api/hizmetler")]

@@ -5,15 +5,15 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// ANA SAYFA ÖZETLERİ — giriş yapan kişiye "şu an benim için ne önemli?" sorusunun cevabı.
-/// Diğer sayfalar liste gösterir (Hayvanlarım, Randevularım...); ana sayfa ise ÖZET ve SIRADAKİ ADIM gösterir.
+/// Ana sayfa özetleri. Giriş yapan kişiye o an önemli olan bilgileri gösterir.
+/// Diğer sayfalar liste gösterir (Hayvanlarım, Randevularım), ana sayfa ise özet ve sıradaki işi gösterir.
 ///
-///   Üye     → sıradaki randevu, tüm hayvanların yaklaşan aşıları (tek çizelge), hayvan şeridi, son muayene notu
-///   Hekim   → bugünün programı (saat çizelgesi), onay bekleyenler, sıradaki hasta
-///   Admin   → bugünkü sayılar, bu ayın cirosu, önümüzdeki 7 günün doluluğu
+///   Üye: sıradaki randevu, bütün hayvanların yaklaşan aşıları, hayvanlar ve son muayene notu
+///   Hekim: bugünün programı, onay bekleyenler ve sıradaki hasta
+///   Admin: bugünkü sayılar, bu ayın cirosu ve önümüzdeki 7 günün doluluğu
 ///
-/// Yetki: üye ve hekim sorguları YetkiSorgulari filtreleriyle yazıldı (başkasının kaydı hiç dönmez).
-/// Bu servis yalnızca OKUR; hiçbir kaydı değiştirmez.
+/// Üye ve hekim sorguları YetkiSorgulari ile filtrelenir, başkasının kaydı hiç dönmez.
+/// Bu servis sadece okuma yapar, hiçbir kaydı değiştirmez.
 /// </summary>
 public interface IOzetServisi
 {
@@ -29,25 +29,25 @@ public record YaklasanAsi(int HayvanId, string HayvanAdi, string AsiAdi, DateOnl
 public record HayvanOzeti(int Id, string Ad, string Tur, int? SiradakiAsiyaKalanGun);
 
 public record UyeOzeti(
-    Randevu? SiradakiRandevu,          // bugünden sonraki ilk bekleyen/onaylı randevu
+    Randevu? SiradakiRandevu,          // bugünden sonraki ilk bekleyen ya da onaylı randevu
     int YaklasanRandevuSayisi,         // sıradaki dahil
     List<HayvanOzeti> Hayvanlar,
     List<YaklasanAsi> YaklasanAsilar,  // önümüzdeki 60 gün, tarih sırasıyla
-    Randevu? SonMuayene);              // muayene notu yazılmış en son randevu (MuayeneNotu dolu)
+    Randevu? SonMuayene);              // muayene notu yazılmış en son randevu
 
 public record HekimOzeti(
     Veteriner Hekim,
-    List<Randevu> BugunkuRandevular,   // bugün, reddedilen/iptal hariç, saat sırasıyla
+    List<Randevu> BugunkuRandevular,   // bugünün randevuları, reddedilen ve iptal edilenler hariç, saat sırasıyla
     int OnayBekleyenSayisi,            // bugünden sonraki bekleyen randevular
     Randevu? SiradakiHasta);           // bugün, şu andan sonra başlayan ilk onaylı randevu
 
-/// <summary>Admin grafiğindeki bir gün: tarih ve o günün (red/iptal hariç) randevu sayısı.</summary>
+/// <summary>Admin grafiğindeki bir gün: tarih ve o günkü randevu sayısı (red ve iptal hariç).</summary>
 public record GunlukDoluluk(DateOnly Gun, int RandevuSayisi);
 
 public record AdminOzeti(
     int BugunkuRandevuSayisi,
     int OnayBekleyenSayisi,
-    decimal BuAyCiro,                  // bu ay TAMAMLANAN randevuların ücretleri (rapor ile aynı kural)
+    decimal BuAyCiro,                  // bu ay tamamlanan randevuların ücretleri (rapordaki kuralla aynı)
     int BuAyTamamlanan,
     int AktifHekimSayisi,
     int KayitliHayvanSayisi,
@@ -63,20 +63,20 @@ public class OzetServisi : IOzetServisi
         _db = db;
     }
 
-    // Reddedilen ve iptal edilen randevular "gerçekleşmeyecek" sayılır; özetlerde gösterilmez.
+    // Reddedilen ve iptal edilen randevular gerçekleşmeyeceği için özetlerde gösterilmez.
     private static bool Gecerli(RandevuDurumu d) => d != RandevuDurumu.Reddedildi && d != RandevuDurumu.IptalEdildi;
 
     // ---------------------------------------------------------------
-    // ÜYE
+    // Üye
     // ---------------------------------------------------------------
     public async Task<UyeOzeti> UyeOzetiAsync(KullaniciBilgisi kb)
     {
         var simdi = DateTime.Now;
         var bugun = DateOnly.FromDateTime(simdi);
 
-        // Sıradaki randevular: şu andan sonra başlayan, bekleyen veya onaylı
+        // Sıradaki randevular: şu andan sonra başlayan, bekleyen ya da onaylı
         var yaklasanlar = await _db.Randevular
-            .ErisilebilirRandevular(kb)                        // ← yalnızca kendi hayvanlarının randevuları
+            .ErisilebilirRandevular(kb)                        // sadece kendi hayvanlarının randevuları
             .Include(r => r.EvcilHayvan).Include(r => r.Hizmet).Include(r => r.Veteriner)
             .Where(r => r.BaslangicZamani > simdi
                         && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
@@ -84,7 +84,7 @@ public class OzetServisi : IOzetServisi
             .AsNoTracking()
             .ToListAsync();
 
-        // Hayvanlar ve aşı kayıtları (tek sorgu)
+        // Hayvanlar ve aşı kayıtları, tek sorguda
         var hayvanlar = await _db.EvcilHayvanlar
             .ErisilebilirHayvanlar(kb)
             .Include(h => h.AsiKayitlari)
@@ -92,7 +92,7 @@ public class OzetServisi : IOzetServisi
             .AsNoTracking()
             .ToListAsync();
 
-        // Tüm hayvanların önümüzdeki 60 gündeki dozları + gecikmiş dozlar → tek çizelge (gecikmiş en üstte, KalanGun eksi)
+        // Bütün hayvanların önümüzdeki 60 gündeki dozları ve gecikmiş dozlar tek listede (gecikmiş olan en üstte, KalanGun eksi)
         var sinir = bugun.AddDays(60);
         var asilar = hayvanlar
             .SelectMany(h => AsiServisi.BekleyenDozlar(h.AsiKayitlari)
@@ -123,7 +123,7 @@ public class OzetServisi : IOzetServisi
     }
 
     // ---------------------------------------------------------------
-    // HEKİM
+    // Hekim
     // ---------------------------------------------------------------
     public async Task<HekimOzeti?> HekimOzetiAsync(KullaniciBilgisi kb)
     {
@@ -135,7 +135,7 @@ public class OzetServisi : IOzetServisi
         var bugun = simdi.Date;
 
         var bugunku = await _db.Randevular
-            .ErisilebilirRandevular(kb)                        // ← yalnızca kendi randevuları
+            .ErisilebilirRandevular(kb)                        // sadece kendi randevuları
             .Include(r => r.EvcilHayvan).Include(r => r.Hizmet)
             .Where(r => r.BaslangicZamani >= bugun && r.BaslangicZamani < bugun.AddDays(1))
             .OrderBy(r => r.BaslangicZamani)
@@ -153,7 +153,7 @@ public class OzetServisi : IOzetServisi
     }
 
     // ---------------------------------------------------------------
-    // ADMİN
+    // Admin
     // ---------------------------------------------------------------
     public async Task<AdminOzeti> AdminOzetiAsync()
     {
@@ -167,7 +167,7 @@ public class OzetServisi : IOzetServisi
 
         var bekleyen = await _db.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani > simdi);
 
-        // Ciro kuralı hizmet raporuyla aynı: yalnızca TAMAMLANAN randevuların ücreti
+        // Ciro hizmet raporundaki gibi hesaplanır: sadece tamamlanan randevuların ücreti
         var buAy = _db.Randevular.Where(r => r.Durum == RandevuDurumu.Tamamlandi
                                             && r.BaslangicZamani >= ayBasi && r.BaslangicZamani < ayBasi.AddMonths(1));
         var ciro = await buAy.SumAsync(r => (decimal?)r.Ucret) ?? 0;
@@ -175,7 +175,7 @@ public class OzetServisi : IOzetServisi
 
         var hekimSayisi = await _db.Veterinerler.CountAsync(v => v.Aktif);
 
-        // Önümüzdeki 7 gün: veritabanında GROUP BY ile sayılır, boş günler 0 olarak doldurulur
+        // Önümüzdeki 7 gün veritabanında GROUP BY ile sayılır, randevusu olmayan günler 0 olarak eklenir
         var son = bugun.AddDays(7);
         var gunSayilari = await _db.Randevular
             .Where(r => r.BaslangicZamani >= bugun && r.BaslangicZamani < son

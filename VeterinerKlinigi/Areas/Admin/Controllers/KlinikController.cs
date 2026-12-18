@@ -8,8 +8,7 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// ÖDEV 1.1 — Klinik tanımlama ("yetki çerçevesinde" → sadece Admin).
-/// ÖDEV 1.2 — Kliniğin çalışma saatleri.
+/// Klinik bilgileri ve haftalık çalışma saatleri. Sadece admin değiştirebilir.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -28,7 +27,7 @@ public class KlinikController : Controller
         ViewData["Title"] = "Klinik ve Çalışma Saatleri";
         var klinik = await _klinik.GetirAsync();
 
-        // Entity → ViewModel. Haftanın 7 günü Pazartesiden başlayarak, kaydı olmayan gün "kapalı".
+        // Haftanın 7 günü Pazartesiden başlayarak forma aktarılır. Kaydı olmayan gün kapalı sayılır.
         var vm = new KlinikFormVM
         {
             Ad = klinik.Ad,
@@ -71,6 +70,6 @@ public class KlinikController : Controller
         }
 
         TempData["Mesaj"] = "Klinik bilgileri kaydedildi.";
-        return RedirectToAction(nameof(Index));   // PRG
+        return RedirectToAction(nameof(Index));
     }
 }

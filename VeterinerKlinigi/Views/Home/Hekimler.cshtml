@@ -1,7 +1,7 @@
 @*
-    ÖDEV 5.1 / 5.2 — REST API tüketimi: GET /api/veterinerler?uzmanlik=...
-    Sayfa boş gelir, liste jQuery ile API'den çekilip kart olarak çizilir.
-    Uzmanlık kutusuna yazdıkça API'nin LINQ filtresi (Uzmanliklar.Any(...Contains...)) çalışır.
+    REST API kullanımı: GET /api/veterinerler?uzmanlik=...
+    Sayfa boş açılır, hekim listesi jQuery ile API'den alınıp kartlar hâlinde gösterilir.
+    Uzmanlık kutusuna yazdıkça API'deki LINQ filtresi (Uzmanliklar.Any(...Contains...)) çalışır.
 *@
 <h1 class="h3 mb-3">Hekimlerimiz</h1>
 
@@ -15,10 +15,10 @@
 
 @section Scripts {
     <script>
-        function guvenli(m) { return $('<div>').text(m ?? '').html(); }   // XSS'e karşı kaçışlama
+        function guvenli(m) { return $('<div>').text(m ?? '').html(); }   // metni XSS'e karşı kaçışla
 
         function hekimleriGetir() {
-            // REST API çağrısı → 200 + VeterinerDto[] JSON
+            // REST API çağrısı, cevap 200 ve VeterinerDto[] JSON
             $.getJSON('/api/veterinerler', { uzmanlik: $('#uzmanlikFiltresi').val() })
                 .done(function (hekimler) {
                     var liste = $('#hekimListesi').empty();
@@ -43,7 +43,7 @@
 
         var zamanlayici;
         $('#uzmanlikFiltresi').on('input', function () {
-            clearTimeout(zamanlayici);                    // her tuşta değil, yazma bitince istek at
+            clearTimeout(zamanlayici);                    // her tuşta değil, yazma bitince istek gönder
             zamanlayici = setTimeout(hekimleriGetir, 300);
         });
         hekimleriGetir();

@@ -6,12 +6,10 @@ namespace VeterinerKlinigi.Models;
 /// Kullanıcının bir yapay zekâ asistanını (Claude Desktop, VS Code, MCP Inspector)
 /// kendi hesabına bağlamak için ürettiği erişim anahtarı.
 ///
-/// ÖDEV 6.4 — MCP ucu yetkilendirme ile korunur; araçlar yalnızca anahtarın
-/// sahibi olan kullanıcının verisini döndürür.
-///
-/// GÜVENLİK: Anahtarın kendisi veritabanına YAZILMAZ, sadece SHA-256 özeti (hash).
-/// Anahtar üretildiği anda kullanıcıya BİR KEZ gösterilir. Veritabanı sızsa bile
-/// hash'ten anahtar geri elde edilemez (parolalardaki mantığın aynısı).
+/// MCP araçları sadece anahtarın sahibi olan kullanıcının verisini döndürür.
+/// Anahtarın kendisi veritabanına yazılmaz, sadece SHA-256 özeti (hash) saklanır.
+/// Anahtar üretildiği anda kullanıcıya bir kez gösterilir. Veritabanı ele geçirilse bile
+/// hash'ten anahtar bulunamaz (parolalardaki mantığın aynısı).
 /// </summary>
 public class McpErisimAnahtari
 {
@@ -36,6 +34,6 @@ public class McpErisimAnahtari
     public DateTime OlusturmaZamani { get; set; }
     public DateTime? SonKullanimZamani { get; set; }
 
-    // Kullanıcı anahtarı iptal ederse true → artık giriş yapamaz.
+    // Kullanıcı anahtarı iptal ederse true olur ve anahtar artık çalışmaz.
     public bool IptalEdildi { get; set; }
 }

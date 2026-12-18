@@ -10,19 +10,16 @@ namespace VeterinerKlinigi.Controllers;
 /// <summary>
 /// Kayıt, giriş ve çıkış işlemleri.
 ///
-/// NEDEN Identity'nin hazır sayfaları (Razor Pages UI) değil de kendi controller'ımız?
-///   Projemiz MVC; hazır UI Razor Pages ile gelir ve İngilizce/karışık bir yapı getirir.
-///   Kendi controller'ımızda her adım açık: UserManager kullanıcı oluşturur,
-///   SignInManager parolayı kontrol edip giriş çerezini (cookie) yazar.
-///
-/// ÖDEV Beklenen-Kayit — Üye olma sayfası (Kayit action'ları).
+/// Identity'nin hazır sayfaları yerine kendi controller'ımızı yazdık. Hazır sayfalar
+/// Razor Pages ile gelir ve İngilizcedir. Burada her adım açıkça görünüyor: UserManager
+/// kullanıcıyı oluşturur, SignInManager parolayı kontrol edip giriş çerezini yazar.
 /// </summary>
 public class HesapController : Controller
 {
     private readonly UserManager<Kullanici> _kullaniciYoneticisi;
     private readonly SignInManager<Kullanici> _girisYoneticisi;
 
-    // Constructor injection: ikisini de Program.cs'teki AddIdentity kaydeder.
+    // İkisi de Program.cs'teki AddIdentity ile kaydediliyor.
     public HesapController(UserManager<Kullanici> kullaniciYoneticisi, SignInManager<Kullanici> girisYoneticisi)
     {
         _kullaniciYoneticisi = kullaniciYoneticisi;
@@ -33,7 +30,7 @@ public class HesapController : Controller
     // KAYIT
     // ---------------------------------------------------------------
 
-    // GET /Hesap/Kayit → boş kayıt formu
+    // GET /Hesap/Kayit
     [HttpGet]
     public IActionResult Kayit()
     {
@@ -42,19 +39,19 @@ public class HesapController : Controller
     }
 
     // POST /Hesap/Kayit
-    // ÖDEV Beklenen-Kayit — Yeni kullanıcı HER ZAMAN "Uye" rolüyle oluşur.
-    // Rol formdan gelmez; kimse kendini Admin yapamaz.
+    // Yeni kullanıcı her zaman "Uye" rolüyle oluşur.
+    // Rol formdan alınmaz, böylece kimse kendini admin yapamaz.
     [HttpPost]
-    [ValidateAntiForgeryToken] // CSRF koruması: formdaki gizli token doğrulanır
+    [ValidateAntiForgeryToken] // formdaki gizli token kontrol edilir (CSRF)
     public async Task<IActionResult> Kayit(KayitVM girdi)
     {
         ViewData["Title"] = "Üye Ol";
 
-        // ÖDEV Beklenen-Validation — sunucu tarafı doğrulama
+        // Sunucu tarafı doğrulama
         if (!ModelState.IsValid)
             return View(girdi);
 
-        // Entity'yi biz oluşturuyoruz (over-posting yok).
+        // Kullanıcı nesnesini kendimiz oluşturuyoruz, formdan fazladan alan gelemez.
         var kullanici = new Kullanici
         {
             UserName = girdi.Eposta,
@@ -63,11 +60,11 @@ public class HesapController : Controller
             PhoneNumber = girdi.Telefon
         };
 
-        // CreateAsync parolayı kurallara göre kontrol eder ve HASH'leyerek kaydeder.
+        // CreateAsync parolayı kurallara göre kontrol eder ve hash'leyerek kaydeder.
         var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, girdi.Sifre);
         if (!sonuc.Succeeded)
         {
-            // Identity'nin hatalarını (parola zayıf, e-posta kullanılıyor...) forma taşı.
+            // Identity'nin hatalarını (zayıf parola, kayıtlı e-posta gibi) forma ekle.
             foreach (var hata in sonuc.Errors)
                 ModelState.AddModelError(string.Empty, IdentityHatasiniCevir(hata));
             return View(girdi);
@@ -76,7 +73,7 @@ public class HesapController : Controller
         await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Uye);
         await _girisYoneticisi.SignInAsync(kullanici, isPersistent: false);
 
-        // PRG: F5 ile ikinci kayıt denemesi olmasın.
+        // Kayıttan sonra yönlendiriyoruz, sayfa yenilenince form tekrar gönderilmesin.
         TempData["Mesaj"] = $"Hoş geldiniz, {kullanici.AdSoyad}! Şimdi evcil hayvanınızı ekleyebilirsiniz.";
         return RedirectToAction("Index", "EvcilHayvan");
     }
@@ -89,7 +86,7 @@ public class HesapController : Controller
     [HttpGet]
     public IActionResult Giris(string? donusAdresi)
     {
-        // Zaten giriş yapmışsa formu tekrar gösterme
+        // Zaten giriş yapmışsa formu tekrar gösterme.
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("AnaSayfa", "Home");
 
@@ -106,8 +103,8 @@ public class HesapController : Controller
         if (!ModelState.IsValid)
             return View(girdi);
 
-        // Parola hash'ini kontrol eder; doğruysa kimlik çerezini yazar.
-        // lockoutOnFailure: true → art arda yanlış denemede hesap geçici kilitlenir.
+        // Parolayı kontrol eder, doğruysa giriş çerezini yazar.
+        // lockoutOnFailure: art arda yanlış denemede hesap bir süre kilitlenir.
         var sonuc = await _girisYoneticisi.PasswordSignInAsync(
             girdi.Eposta, girdi.Sifre, girdi.BeniHatirla, lockoutOnFailure: true);
 
@@ -118,30 +115,30 @@ public class HesapController : Controller
         }
         if (!sonuc.Succeeded)
         {
-            // DİKKAT: "e-posta yok" ile "parola yanlış" ayrımı yapılmaz; saldırgana bilgi verilmez.
+            // "E-posta yok" ile "parola yanlış" ayrı gösterilmez, saldırgana bilgi verilmesin.
             ModelState.AddModelError(string.Empty, "E-posta veya parola hatalı.");
             return View(girdi);
         }
 
-        // DİKKAT: Sadece kendi sitemizin içindeki adreslere dön (open redirect koruması).
+        // Sadece kendi sitemizdeki adreslere geri dönülür (open redirect koruması).
         if (!string.IsNullOrEmpty(girdi.DonusAdresi) && Url.IsLocalUrl(girdi.DonusAdresi))
             return LocalRedirect(girdi.DonusAdresi);
 
         return await RoleGoreYonlendirAsync(girdi.Eposta);
     }
 
-    // POST /Hesap/Cikis — çıkış POST ile yapılır (bir resim/link ile kullanıcıyı çıkış yaptırmasınlar).
+    // POST /Hesap/Cikis  (çıkış POST ile yapılır, bir link ya da resimle kimse çıkış yaptırılamasın)
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
     public async Task<IActionResult> Cikis()
     {
         await _girisYoneticisi.SignOutAsync();
-        // Üst barda giriş bağlantısı olmadığı için çıkıştan sonra doğrudan giriş sayfası açılır
+        // Üst barda giriş bağlantısı olmadığı için çıkıştan sonra giriş sayfası açılır.
         return RedirectToAction(nameof(Giris));
     }
 
-    // GET /Hesap/ErisimEngellendi — giriş yapmış ama rolü yetmeyen kullanıcı buraya düşer (403).
+    // GET /Hesap/ErisimEngellendi  (giriş yapmış ama rolü yetmeyen kullanıcı buraya gelir, 403)
     public IActionResult ErisimEngellendi()
     {
         ViewData["Title"] = "Erişim Engellendi";
@@ -153,12 +150,11 @@ public class HesapController : Controller
     // Yardımcılar
     // ---------------------------------------------------------------
 
-    // Girişten sonra herkes ana sayfaya: ana sayfa role göre kişisel özet gösterir (üye / hekim / admin).
-    // (25.11'e kadar hekim kendi paneline, admin yönetim paneline gidiyordu; artık oralara özetten bir tıkla gidilir.)
+    // Girişten sonra herkes ana sayfaya gider. Ana sayfa role göre üye, hekim ya da admin özeti gösterir.
     private Task<IActionResult> RoleGoreYonlendirAsync(string eposta) =>
         Task.FromResult<IActionResult>(RedirectToAction("AnaSayfa", "Home"));
 
-    // Identity hata kodlarını Türkçe mesaja çevirir.
+    // Identity'nin hata kodlarını Türkçe mesaja çevirir.
     private static string IdentityHatasiniCevir(IdentityError hata) => hata.Code switch
     {
         "DuplicateUserName" or "DuplicateEmail" => "Bu e-posta adresiyle zaten bir hesap var.",

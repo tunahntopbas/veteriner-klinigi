@@ -9,30 +9,30 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Mcp;
 
 /// <summary>
-/// MCP SUNUCUSUNUN ARAÇLARI — yapay zekâ asistanının çağırabileceği fonksiyonlar.
+/// MCP sunucusunun araçları: yapay zekâ asistanının (Claude Desktop, VS Code, MCP Inspector)
+/// çağırabileceği fonksiyonlar.
 ///
-/// ÖDEV 6.1 — AI asistanının (Claude Desktop, VS Code, MCP Inspector) çağırabileceği MCP sunucusu.
-/// ÖDEV 6.2 — En az üç araç, en az biri veri YAZAN:
-///   uygun_saatler  (okur)  · asi_takvimi (okur) · randevu_olustur (YAZAR)
-///   + hizmetler, hayvanlarim, randevularim (okur, asistanın id'leri öğrenmesi için)
-/// ÖDEV 6.3 — Araçlar MVC ve REST API ile AYNI servisleri çağırır; iş kuralı burada YAZILMAZ.
-///   uygun_saatler  → MusaitlikServisi.UygunHekimleriGetirAsync   (= GET /api/veterinerler/uygun)
-///   asi_takvimi    → AsiServisi.AsiTakvimiAsync                  (= GET /api/evcil-hayvanlar/{id}/asilar)
-///   randevu_olustur→ RandevuServisi.OlusturAsync                 (= POST /api/randevular, = Randevu/Olustur formu)
-/// ÖDEV 6.4 — Her araç HttpContext.User'dan (Bearer anahtarın sahibi) KullaniciBilgisi alır;
-///   servisler sorguyu bu kullanıcıya göre filtreler → başkasının verisi hiç dönmez.
+/// Araçlar:
+///   uygun_saatler (okur), asi_takvimi (okur), randevu_olustur (veri yazar)
+///   hizmetler, hayvanlarim, randevularim (okur, asistan id'leri bunlardan öğrenir)
+/// Araçlar MVC ve REST API ile aynı servisleri çağırır, iş kuralları burada yazılmaz:
+///   uygun_saatler: MusaitlikServisi.UygunHekimleriGetirAsync   (GET /api/veterinerler/uygun ile aynı)
+///   asi_takvimi: AsiServisi.AsiTakvimiAsync                    (GET /api/evcil-hayvanlar/{id}/asilar ile aynı)
+///   randevu_olustur: RandevuServisi.OlusturAsync               (POST /api/randevular ve randevu formu ile aynı)
+/// Her araç kullanıcıyı HttpContext.User'dan (Bearer anahtarın sahibi) alır. Servisler sorguyu
+/// bu kullanıcıya göre filtrelediği için başkasının verisi hiç dönmez.
 ///
-/// NASIL ÇALIŞIR?
-///   [McpServerToolType] → bu sınıfta araç var. [McpServerTool(Name = ...)] → metot bir araç.
-///   [Description] metinleri yapay zekâya gönderilir; asistan aracı NE ZAMAN ve NASIL
-///   çağıracağına bu açıklamalara bakarak karar verir. Parametre tipleri JSON şemasına çevrilir.
-///   Program.cs: AddMcpServer().WithHttpTransport().WithTools&lt;KlinikAraclari&gt;() ve MapMcp("/mcp").
-///   Sınıf her araç çağrısında DI ile oluşturulur → constructor injection çalışır.
+/// Nasıl çalışıyor:
+///   [McpServerToolType] bu sınıfta araç olduğunu, [McpServerTool(Name = ...)] metodun bir araç olduğunu belirtir.
+///   [Description] metinleri yapay zekâya gönderilir. Asistan aracı ne zaman ve nasıl çağıracağına
+///   bu açıklamalara bakarak karar verir. Parametre tipleri JSON şemasına çevrilir.
+///   Program.cs'te: AddMcpServer().WithHttpTransport().WithTools&lt;KlinikAraclari&gt;() ve MapMcp("/mcp").
+///   Sınıf her araç çağrısında DI ile oluşturulur, bu yüzden constructor injection çalışır.
 /// </summary>
 [McpServerToolType]
 public class KlinikAraclari
 {
-    // Türkçe karakterler (ş, ı, ğ) ş gibi kaçış dizisine dönüşmesin, okunur kalsın.
+    // Türkçe karakterler (ş, ı, ğ) kaçış dizisine dönüşmesin, okunabilir kalsın.
     private static readonly JsonSerializerOptions JsonAyar = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -57,7 +57,7 @@ public class KlinikAraclari
         _hizmetler = hizmetler;
     }
 
-    // Aracı çağıran kişi: /mcp isteğindeki Bearer anahtarın sahibi.
+    // Aracı çağıran kişi, /mcp isteğindeki Bearer anahtarın sahibidir.
     private KullaniciBilgisi Kullanici =>
         _http.HttpContext?.User.Bilgi() ?? throw new InvalidOperationException("İstek bağlamı yok.");
 
@@ -95,7 +95,7 @@ public class KlinikAraclari
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 6.2 — Örnek araç 1: uygun_saatler(hizmetId, tarih)
+    // uygun_saatler(hizmetId, tarih)
     // ---------------------------------------------------------------
     [McpServerTool(Name = "uygun_saatler", ReadOnly = true, Title = "Uygun hekim ve saatler")]
     [Description("Verilen gün ve hizmet için boş hekimleri ve boş başlangıç saatlerini döner. " +
@@ -125,8 +125,8 @@ public class KlinikAraclari
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 6.2 — Örnek araç 2: asi_takvimi(hayvanAdi)
-    // "Pamuk'un bir sonraki aşısı ne zaman?" sorusunu cevaplar.
+    // asi_takvimi(hayvanAdi)
+    // "Lokum'un bir sonraki aşısı ne zaman?" gibi soruları cevaplar.
     // ---------------------------------------------------------------
     [McpServerTool(Name = "asi_takvimi", ReadOnly = true, Title = "Aşı takvimi")]
     [Description("Kullanıcının hayvanlarından adı verilenin geçmiş aşılarını ve yaklaşan (sonraki doz) aşılarını, " +
@@ -134,7 +134,7 @@ public class KlinikAraclari
     public async Task<string> AsiTakvimi(
         [Description("Evcil hayvanın adı (örn. Lokum)")] string hayvanAdi)
     {
-        // DİKKAT: İsimle arama da kullanıcıya göre filtrelenir; başka üyenin "Lokum"u bulunmaz.
+        // İsimle arama da kullanıcıya göre filtrelenir, başka üyenin "Lokum" adlı hayvanı bulunmaz.
         var hayvanlar = await _hayvanlar.AdIleBulAsync(hayvanAdi, Kullanici);
         if (hayvanlar.Count == 0)
             return $"'{hayvanAdi}' adında bir hayvanınız bulunamadı. 'hayvanlarim' aracıyla kayıtlı hayvanlarınızı görebilirsiniz.";
@@ -152,8 +152,8 @@ public class KlinikAraclari
         return ozet + "\n\nAyrıntı:\n" + JsonSerializer.Serialize(cevaplar, JsonAyar);
     }
 
-    // "Bir sonraki aşısı ne zaman?" sorusunun tek cümlelik cevabı. Geciken aşı varken de sıradaki aşı söylenir;
-    // yalnızca gecikeni yazmak soruyu cevapsız bırakır.
+    // "Bir sonraki aşısı ne zaman?" sorusunun tek cümlelik cevabı. Geciken aşı varken sıradaki aşı da söylenir,
+    // sadece geciken aşıyı yazmak soruyu cevapsız bırakırdı.
     private static string AsiOzeti(AsiTakvimiDto takvim)
     {
         var cumleler = takvim.Yaklasan.Where(a => a.KalanGun < 0)
@@ -171,8 +171,8 @@ public class KlinikAraclari
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 6.2 — Örnek araç 3 (VERİ YAZAN): randevu_olustur(...)
-    // "Bekliyor" durumunda randevu oluşturur; çakışma varsa NEDENİNİ açıklar.
+    // randevu_olustur(...)  (veri yazan araç)
+    // "Bekliyor" durumunda randevu oluşturur, çakışma varsa nedenini açıklar.
     // ---------------------------------------------------------------
     [McpServerTool(Name = "randevu_olustur", Destructive = false, Idempotent = false, Title = "Randevu oluştur")]
     [Description("Kullanıcının hayvanı için 'Bekliyor' durumunda yeni randevu oluşturur (veritabanına yazar). " +
@@ -193,7 +193,7 @@ public class KlinikAraclari
             return "Saat HH:mm biçiminde olmalı (örn. 10:30).";
 
         var hayvanlar = await _hayvanlar.AdIleBulAsync(hayvanAdi, Kullanici);
-        // Randevu sadece hayvanın SAHİBİ adına alınır (veteriner başkasının hayvanına randevu açamaz).
+        // Randevu sadece hayvanın sahibi adına alınır (veteriner başkasının hayvanına randevu açamaz).
         var kb = Kullanici;
         var adaylar = hayvanlar.Where(h => kb.AdminMi || h.SahipId == kb.Id).ToList();
         if (!string.IsNullOrWhiteSpace(tur))
@@ -201,7 +201,7 @@ public class KlinikAraclari
         if (adaylar.Count == 0)
             return $"'{hayvanAdi}' adında bir hayvanınız bulunamadı" + (string.IsNullOrWhiteSpace(tur) ? "." : $" (tür: {tur}).");
 
-        // Aynı adlı birden fazla hayvan varsa rastgele birini seçmiyoruz; kullanıcıya hangisi olduğunu soruyoruz.
+        // Aynı adlı birden fazla hayvan varsa rastgele birini seçmiyoruz, kullanıcıya hangisi olduğunu soruyoruz.
         if (adaylar.Count > 1)
             return $"'{hayvanAdi}' adında {adaylar.Count} hayvan var. Hangisi için randevu alınacağını sorun ve " +
                    "aracı 'tur' parametresiyle tekrar çağırın:\n" +
@@ -209,12 +209,12 @@ public class KlinikAraclari
                        $"- {h.Ad}: {h.Tur}{(string.IsNullOrWhiteSpace(h.Irk) ? "" : $" ({h.Irk})")}, doğum {h.DogumTarihi:dd.MM.yyyy}"));
         var hayvan = adaylar[0];
 
-        // ÖDEV 6.3 — MVC formu ve REST API ile AYNI metot.
+        // MVC formu ve REST API ile aynı metot.
         var sonuc = await _randevular.OlusturAsync(
             new RandevuTalebi(hayvan.Id, hizmetId, veterinerId, gun.ToDateTime(baslangicSaati), not), kb);
 
         if (!sonuc.Basarili)
-            return "Randevu oluşturulamadı: " + sonuc.Hata;   // ör. "Elif Kaya 10:00–10:30 arası başka randevuda..."
+            return "Randevu oluşturulamadı: " + sonuc.Hata;   // örneğin "Elif Kaya 10:00-10:30 arası başka randevuda..."
 
         var randevu = await _randevular.GetirAsync(sonuc.Veri!.Id, kb);
         var dto = randevu!.ToDto();

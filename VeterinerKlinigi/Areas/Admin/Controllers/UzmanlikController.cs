@@ -7,8 +7,8 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// ÖDEV 2.2 — Uzmanlık alanları (küçük hayvan, egzotik, cerrahi, dermatoloji...).
-/// Listele · Ekle · Duzenle · Sil.
+/// Uzmanlık alanları (küçük hayvan, egzotik, cerrahi, dermatoloji gibi).
+/// Listeleme, ekleme, düzenleme ve silme.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -87,7 +87,7 @@ public class UzmanlikController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST /Admin/Uzmanlik/Sil/2 (listedeki "Sil" düğmesi, tarayıcı onay kutusuyla)
+    // POST /Admin/Uzmanlik/Sil/2  (listedeki "Sil" düğmesi, tarayıcı onay kutusu açar)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)

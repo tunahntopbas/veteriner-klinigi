@@ -7,11 +7,10 @@ using VeterinerKlinigi.ViewModels;
 namespace VeterinerKlinigi.Areas.Admin.Controllers;
 
 /// <summary>
-/// ÖDEV Beklenen-AdminPaneli — Admin panelinin ana sayfası (özet sayılar + kısayollar).
-///
-/// [Area("Admin")] → adresler /Admin/... ile başlar ve görünümler Areas/Admin/Views altında aranır.
-/// [Authorize(Roles = Admin)] → Admin olmayan biri girerse 403 (ErisimEngellendi sayfası).
-/// Bu attribute sınıfın üstünde olduğu için İÇİNDEKİ TÜM action'lar korunur.
+/// Admin panelinin ana sayfası: özet sayılar ve kısayollar.
+/// [Area("Admin")] olduğu için adresler /Admin/... ile başlar, görünümler Areas/Admin/Views altında aranır.
+/// [Authorize(Roles = Admin)] sınıfın üstünde, bu yüzden içindeki bütün action'lar korunur.
+/// Admin olmayan biri girerse 403 sayfası açılır.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
@@ -25,8 +24,8 @@ public class PanelController : Controller
     }
 
     // GET /Admin  veya  /Admin/Panel
-    // 25.11: sayılar ve 7 günlük grafik ana sayfadaki admin özetiyle AYNI (OzetServisi + _AdminOzeti partial'ı);
-    // iki yerde ayrı hesaplanıp birbirini tutmayan sayılar olmasın. Controller veritabanına doğrudan gitmez.
+    // Sayılar ve 7 günlük grafik ana sayfadaki admin özetiyle aynı yerden gelir (OzetServisi ve _AdminOzeti),
+    // böylece iki sayfada farklı sayılar görünmez.
     public async Task<IActionResult> Index()
     {
         ViewData["Title"] = "Yönetim Paneli";

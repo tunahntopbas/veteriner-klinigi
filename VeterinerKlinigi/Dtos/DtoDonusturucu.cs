@@ -4,8 +4,8 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Dtos;
 
 /// <summary>
-/// Entity → DTO dönüşümleri. Tek yerde durduğu için REST API ve MCP araçları
-/// aynı dönüşümü kullanır. (AutoMapper gibi bir kütüphane yerine elle, açık açık.)
+/// Entity'den DTO'ya dönüşümler. Tek yerde durduğu için REST API ve MCP araçları
+/// aynı dönüşümü kullanır. AutoMapper gibi bir kütüphane yerine elle yazdık.
 /// </summary>
 public static class DtoDonusturucu
 {

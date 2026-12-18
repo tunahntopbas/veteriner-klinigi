@@ -1,6 +1,6 @@
 @*
-    Ekle ve Düzenle AYNI formu kullanır (tek dosya). Fark: Id = 0 → Ekle, değilse Duzenle action'ına gider.
-    ÖDEV Beklenen-Validation — [Required], [Range] kuralları tarayıcıda da çalışır (_ValidationScriptsPartial).
+    Ekleme ve düzenleme aynı formu kullanır. Id 0 ise Ekle, değilse Duzenle action'ına gönderilir.
+    [Required] ve [Range] kuralları tarayıcıda da çalışır (_ValidationScriptsPartial).
 *@
 @model HizmetFormVM
 @{ var ekleme = Model.Id == 0; }

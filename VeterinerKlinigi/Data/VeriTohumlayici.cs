@@ -5,37 +5,37 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Data;
 
 /// <summary>
-/// Uygulama ilk açıldığında veritabanını hazırlar (seed / tohumlama):
+/// Uygulama ilk açıldığında veritabanını hazırlar (seed):
 ///   1) Bekleyen migration'ları uygular (tablolar yoksa oluşturur)
 ///   2) Üç rolü oluşturur (Admin, Veteriner, Uye)
 ///   3) Admin hesabını oluşturur
-///   4) Örnek klinik, hizmet, uzmanlık, 6 hekim, 3 üye ve 4 hayvan ekler; aşı ve randevuları DemoVerisi yazar
+///   4) Örnek klinik, hizmet, uzmanlık, 6 hekim, 3 üye ve 4 hayvan ekler. Aşıları ve randevuları DemoVerisi yazar.
 ///
-/// Her adım "zaten var mı?" diye bakar → uygulama her açıldığında güvenle çalışır,
-/// kayıtları ikinci kez eklemez.
+/// Her adımda kayıt zaten var mı diye bakılır, böylece uygulama her açıldığında
+/// aynı kayıtlar ikinci kez eklenmez.
 ///
 /// Program.cs'te app.Run()'dan önce çağrılır.
 /// </summary>
 public static class VeriTohumlayici
 {
-    // ÖDEV Beklenen-Roller — Admin girişi ödevde verildiği gibi: ogrencinumarasi@sakarya.edu.tr / sau
+    // Admin girişi: ogrencinumarasi@sakarya.edu.tr / sau
     public const string AdminEposta = "g221210024@sakarya.edu.tr";
     private const string AdminSifre = "sau";
 
-    // Örnek (deneme) hesapların ortak parolaları. README'de "Deneme hesapları" bölümünde yazılı.
+    // Örnek hesapların ortak parolaları (README'deki "Demo Hesapları" bölümünde yazılı).
     private const string VeterinerSifre = "Veteriner1!";
     private const string UyeSifre = "Uye12345!";
 
     public static async Task TohumlaAsync(IServiceProvider servisler)
     {
         // Scoped servisleri (DbContext, UserManager) uygulama başlarken kullanabilmek için
-        // geçici bir "scope" açıyoruz. Normalde her HTTP isteği kendi scope'unu açar.
+        // geçici bir scope açıyoruz. Normalde her HTTP isteği kendi scope'unu açar.
         using var scope = servisler.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UygulamaDbContext>();
         var kullaniciYoneticisi = scope.ServiceProvider.GetRequiredService<UserManager<Kullanici>>();
         var rolYoneticisi = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-        // 1) dotnet ef database update komutunun kod içindeki karşılığı.
+        // 1) dotnet ef database update komutunun koddaki karşılığı.
         await db.Database.MigrateAsync();
 
         // 2) Roller
@@ -48,7 +48,7 @@ public static class VeriTohumlayici
         // 3) Admin
         await AdminOlusturAsync(kullaniciYoneticisi);
 
-        // 4) Örnek veriler — klinik zaten varsa hiçbirini tekrar ekleme.
+        // 4) Örnek veriler. Klinik zaten varsa hiçbiri tekrar eklenmez.
         if (await db.Klinikler.AnyAsync())
             return;
 
@@ -56,10 +56,10 @@ public static class VeriTohumlayici
     }
 
     /// <summary>
-    /// DİKKAT — "sau" parolası Identity'nin parola kuralına (en az 6 karakter, büyük harf,
-    /// rakam, sembol) TAKILIR. Kuralı herkes için gevşetmek yerine, YALNIZCA bu hesabın
-    /// parolasını PasswordHasher ile hash'leyip doğrudan yazıyoruz. Kayıt sayfasından gelen
-    /// üyeler yine güçlü parola kuralına tabi.
+    /// "sau" parolası Identity'nin parola kuralına (en az 6 karakter, büyük harf, rakam, sembol)
+    /// uymuyor. Kuralı herkes için gevşetmek yerine sadece bu hesabın parolasını
+    /// PasswordHasher ile hash'leyip doğrudan yazıyoruz. Kayıt sayfasından gelen
+    /// üyeler yine güçlü parola kuralına uymak zorunda.
     /// </summary>
     private static async Task AdminOlusturAsync(UserManager<Kullanici> kullaniciYoneticisi)
     {
@@ -74,10 +74,10 @@ public static class VeriTohumlayici
             AdSoyad = "Klinik Yöneticisi"
         };
 
-        // Parolanın kendisi değil, hash'i saklanır (geri çevrilemez).
+        // Parolanın kendisi değil hash'i saklanır, geri çevrilemez.
         admin.PasswordHash = new PasswordHasher<Kullanici>().HashPassword(admin, AdminSifre);
 
-        // Parola vermeden CreateAsync → parola kuralı çalışmaz, hash olduğu gibi kaydedilir.
+        // Parola vermeden CreateAsync çağırınca parola kuralı çalışmaz, hash olduğu gibi kaydedilir.
         await kullaniciYoneticisi.CreateAsync(admin);
         await kullaniciYoneticisi.AddToRoleAsync(admin, Roller.Admin);
     }
@@ -96,7 +96,7 @@ public static class VeriTohumlayici
 
     private static async Task OrnekVerileriEkleAsync(UygulamaDbContext db, UserManager<Kullanici> kullaniciYoneticisi)
     {
-        // ---------------- ÖDEV 1.1 / 1.2 — Klinik ve çalışma saatleri ----------------
+        // ---------------- Klinik ve çalışma saatleri ----------------
         var klinik = new Klinik
         {
             Ad = "Pati Veteriner Kliniği",
@@ -108,7 +108,7 @@ public static class VeriTohumlayici
         klinik.CalismaSaatleri.Add(new CalismaSaati { Gun = DayOfWeek.Saturday, AcilisSaati = new(10, 0), KapanisSaati = new(16, 0) });
         klinik.CalismaSaatleri.Add(new CalismaSaati { Gun = DayOfWeek.Sunday, AcilisSaati = new(0, 0), KapanisSaati = new(0, 0), Kapali = true });
 
-        // ---------------- ÖDEV 1.2 — Hizmetler (süre + ücret) ----------------
+        // ---------------- Hizmetler (süre ve ücret) ----------------
         Hizmet H(string ad, int sure, decimal ucret, string aciklama) =>
             new() { Ad = ad, SureDakika = sure, Ucret = ucret, Aciklama = aciklama, Klinik = klinik };
 
@@ -123,7 +123,7 @@ public static class VeriTohumlayici
         var egzotik = H("Egzotik Hayvan Muayenesi", 40, 800, "Kuş, sürüngen, kemirgen muayenesi");
         db.Hizmetler.AddRange(muayene, karmaAsi, kuduzAsi, kisirDisi, kisirErkek, dis, tiras, derma, egzotik);
 
-        // ---------------- ÖDEV 2.2 — Uzmanlık alanları ----------------
+        // ---------------- Uzmanlık alanları ----------------
         var kucukHayvan = new Uzmanlik { Ad = "Küçük Hayvan" };
         var egzotikU = new Uzmanlik { Ad = "Egzotik Hayvan" };
         var cerrahi = new Uzmanlik { Ad = "Cerrahi" };
@@ -131,7 +131,7 @@ public static class VeriTohumlayici
         var disHekimligi = new Uzmanlik { Ad = "Diş Hekimliği" };
         db.Uzmanliklar.AddRange(kucukHayvan, egzotikU, cerrahi, dermatoloji, disHekimligi);
 
-        // ---------------- ÖDEV 2.1 / 2.2 / 2.3 — Hekimler ----------------
+        // ---------------- Hekimler ----------------
         var elifK = await KullaniciOlusturAsync(kullaniciYoneticisi, "elif.kaya@patiklinik.com", "Elif Kaya", VeterinerSifre, Roller.Veteriner);
         var canK = await KullaniciOlusturAsync(kullaniciYoneticisi, "can.demir@patiklinik.com", "Can Demir", VeterinerSifre, Roller.Veteriner);
         var zeynepK = await KullaniciOlusturAsync(kullaniciYoneticisi, "zeynep.arslan@patiklinik.com", "Zeynep Arslan", VeterinerSifre, Roller.Veteriner);
@@ -142,7 +142,7 @@ public static class VeriTohumlayici
             Uzmanliklar = [kucukHayvan, cerrahi],
             Hizmetler = [muayene, karmaAsi, kuduzAsi, kisirDisi, kisirErkek]
         };
-        // Öğle arası olsun diye aynı gün İKİ aralık: 09-12 ve 13-17
+        // Öğle arası olsun diye aynı gün iki aralık var: 09-12 ve 13-17
         for (var gun = DayOfWeek.Monday; gun <= DayOfWeek.Friday; gun++)
         {
             elif.Musaitlikler.Add(new VeterinerMusaitlik { Gun = gun, BaslangicSaati = new(9, 0), BitisSaati = new(12, 0) });
@@ -168,22 +168,22 @@ public static class VeriTohumlayici
             zeynep.Musaitlikler.Add(new VeterinerMusaitlik { Gun = gun, BaslangicSaati = new(9, 0), BitisSaati = new(18, 0) });
         zeynep.Musaitlikler.Add(new VeterinerMusaitlik { Gun = DayOfWeek.Saturday, BaslangicSaati = new(10, 0), BitisSaati = new(14, 0) });
 
-        // Burak Şahin: cerrahi ağırlıklı, Pzt/Çar/Cum 09-17
+        // Burak Şahin: cerrahi ağırlıklı, Pazartesi, Çarşamba, Cuma 09-17
         var burak = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "burak.sahin@patiklinik.com", "Burak Şahin", "Uzm. Vet. Hek.",
             [cerrahi, kucukHayvan], [muayene, kisirDisi, kisirErkek],
             (DayOfWeek.Monday, 9, 17), (DayOfWeek.Wednesday, 9, 17), (DayOfWeek.Friday, 9, 17));
-        // Selin Aydın: deri ve egzotik hastalar, Sal/Per 09-17, Cmt 10-16
+        // Selin Aydın: deri ve egzotik hastalar, Salı ve Perşembe 09-17, Cumartesi 10-16
         var selin = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "selin.aydin@patiklinik.com", "Selin Aydın", "Vet. Hek.",
             [dermatoloji, egzotikU], [muayene, derma, egzotik],
             (DayOfWeek.Tuesday, 9, 17), (DayOfWeek.Thursday, 9, 17), (DayOfWeek.Saturday, 10, 16));
-        // Mert Yıldız: diş ve bakım, Sal/Çar/Per 10-18
+        // Mert Yıldız: diş ve bakım, Salı, Çarşamba, Perşembe 10-18
         var mert = await HekimOlusturAsync(kullaniciYoneticisi, klinik, "mert.yildiz@patiklinik.com", "Mert Yıldız", "Vet. Hek.",
             [disHekimligi, kucukHayvan], [muayene, dis, tiras, karmaAsi],
             (DayOfWeek.Tuesday, 10, 18), (DayOfWeek.Wednesday, 10, 18), (DayOfWeek.Thursday, 10, 18));
 
         db.Veterinerler.AddRange(elif, can, zeynep, burak, selin, mert);
 
-        // ---------------- ÖDEV 3.1 / 3.2 — Üyeler ve hayvanlar ----------------
+        // ---------------- Üyeler ve hayvanlar ----------------
         var ayse = await KullaniciOlusturAsync(kullaniciYoneticisi, "ayse@ornek.com", "Ayşe Yılmaz", UyeSifre, Roller.Uye);
         var mehmet = await KullaniciOlusturAsync(kullaniciYoneticisi, "mehmet@ornek.com", "Mehmet Öz", UyeSifre, Roller.Uye);
         var deniz = await KullaniciOlusturAsync(kullaniciYoneticisi, "deniz@ornek.com", "Deniz Kara", UyeSifre, Roller.Uye);
@@ -192,7 +192,7 @@ public static class VeriTohumlayici
         EvcilHayvan Hayvan(Kullanici sahip, string ad, string tur, string irk, DateOnly dogum, decimal kilo) =>
             new() { SahipId = sahip.Id, Ad = ad, Tur = tur, Irk = irk, DogumTarihi = dogum, Kilo = kilo, KayitZamani = simdi };
 
-        // Ayşe'nin iki hayvanı (sunumda üye olarak bu hesapla girilir)
+        // Ayşe'nin iki hayvanı (sunumda üye olarak bu hesapla giriliyor)
         db.EvcilHayvanlar.AddRange(
             Hayvan(ayse, "Lokum", "Kedi", "British Shorthair", new DateOnly(2021, 6, 14), 4.8m),
             Hayvan(ayse, "Kont", "Köpek", "Beagle", new DateOnly(2019, 3, 22), 12.4m),
@@ -201,12 +201,12 @@ public static class VeriTohumlayici
 
         await db.SaveChangesAsync();
 
-        // ---------------- ÖDEV 3.3 / 3.4 / 4.x — Aşılar, randevular, muayene notları ----------------
-        // Bugünün tarihine göre yazılır; sunumdan önce "dotnet run -- --demo-yenile" ile yenilenebilir.
+        // ---------------- Aşılar, randevular ve muayene notları ----------------
+        // Bugünün tarihine göre yazılır. Sunumdan önce "dotnet run -- --demo-yenile" ile yenilenebilir.
         await DemoVerisi.OrnekKayitlariYazAsync(db);
     }
 
-    // Hekim + giriş hesabı + haftalık müsaitlik (gün, başlangıç saati, bitiş saati).
+    // Hekim, giriş hesabı ve haftalık müsaitlik (gün, başlangıç saati, bitiş saati).
     private static async Task<Veteriner> HekimOlusturAsync(UserManager<Kullanici> kullaniciYoneticisi, Klinik klinik,
         string eposta, string adSoyad, string unvan, List<Uzmanlik> uzmanliklar, List<Hizmet> hizmetler,
         params (DayOfWeek Gun, int Bas, int Bit)[] araliklar)

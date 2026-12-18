@@ -5,11 +5,10 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Raporlar.
-/// ÖDEV 5.2 — "Hizmet türüne göre randevu sayısı ve ciro raporu" (LINQ GroupBy).
-/// Ek (04.12): aynı rapor hekime göre de kırılır (GROUP BY VeterinerId).
-/// Kullanan: GET /api/raporlar/hizmet-ozeti ve /api/raporlar/hekim-ozeti (Admin)
-///           → Admin panelindeki rapor sayfası jQuery ile ikisini birlikte çağırır.
+/// Raporlar: hizmet türüne göre randevu sayısı ve ciro (LINQ GroupBy).
+/// Aynı rapor hekime göre de çıkarılır (GROUP BY VeterinerId).
+/// GET /api/raporlar/hizmet-ozeti ve /api/raporlar/hekim-ozeti uçları bu servisi kullanır.
+/// Admin panelindeki rapor sayfası ikisini jQuery ile birlikte çağırır.
 /// </summary>
 public interface IRaporServisi
 {
@@ -30,7 +29,7 @@ public class RaporServisi : IRaporServisi
         _db = db;
     }
 
-    // İki raporun ortak filtresi: tarih aralığı (bitiş günü DAHİL), reddedilen ve iptal edilenler hariç.
+    // İki raporun ortak filtresi: tarih aralığı (bitiş günü dahil), reddedilen ve iptal edilenler hariç.
     private IQueryable<Randevu> SayilanRandevular(DateOnly baslangic, DateOnly bitis)
     {
         var bas = baslangic.ToDateTime(TimeOnly.MinValue);
@@ -42,10 +41,10 @@ public class RaporServisi : IRaporServisi
 
     public async Task<List<HizmetOzeti>> HizmetOzetiAsync(DateOnly baslangic, DateOnly bitis)
     {
-        // LINQ → SQL: WHERE + GROUP BY + COUNT + SUM + AVG + COUNT(DISTINCT) tek sorguda, veritabanında çalışır.
+        // Bu LINQ sorgusu tek bir SQL'e çevrilir ve veritabanında çalışır (WHERE, GROUP BY, COUNT, SUM, AVG, COUNT DISTINCT):
         //   SELECT "HizmetId", h."Ad", COUNT(*), COUNT(*) FILTER (...), SUM(...), AVG("Ucret"), COUNT(DISTINCT "EvcilHayvanId") ... GROUP BY ...
         // Reddedilen ve iptal edilen randevular sayılmaz.
-        // Ciro = sadece TAMAMLANAN randevuların (randevu anındaki) ücretleri.
+        // Ciro sadece tamamlanan randevuların, randevu alınırken kaydedilen ücretlerinden hesaplanır.
         var gruplar = await SayilanRandevular(baslangic, bitis)
             .GroupBy(r => new { r.HizmetId, r.Hizmet!.Ad })
             .Select(g => new
@@ -54,17 +53,17 @@ public class RaporServisi : IRaporServisi
                 g.Key.Ad,
                 Toplam = g.Count(),
                 Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
-                // Koşullu toplam: tamamlandıysa ücreti, değilse 0 ekle → SQL'de SUM(CASE WHEN ...)
+                // Tamamlandıysa ücreti, değilse 0 ekle. SQL'de SUM(CASE WHEN ...) olur.
                 Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m),
-                // Ortalama: randevu anında kopyalanan ücretlerin ortalaması. Hizmetin fiyatı aralık içinde
-                // değiştiyse liste fiyatından farklı çıkar (ÖDEV 4.3: ücret randevuya kopyalanır).
+                // Ortalama ücret, randevulara kopyalanan ücretlerin ortalamasıdır. Hizmetin fiyatı bu aralıkta
+                // değiştiyse liste fiyatından farklı çıkabilir.
                 OrtalamaUcret = g.Average(r => r.Ucret),
-                // Distinct: aynı hayvan aynı hizmeti birden çok kez almışsa bir kez sayılır → COUNT(DISTINCT ...)
+                // Aynı hayvan aynı hizmeti birkaç kez almışsa bir kez sayılır. SQL'de COUNT(DISTINCT ...) olur.
                 FarkliHayvan = g.Select(r => r.EvcilHayvanId).Distinct().Count()
             })
             .ToListAsync();
 
-        // Sıralama ve record'a dönüştürme bellekte (veri zaten gruplanmış, birkaç satır).
+        // Sıralama ve dönüştürme bellekte yapılır, veri zaten gruplanmış ve az satır var.
         return gruplar
             .Select(g => new HizmetOzeti(g.HizmetId, g.Ad, g.Toplam, g.Tamamlanan, g.Ciro,
                                          Math.Round(g.OrtalamaUcret, 2), g.FarkliHayvan))
@@ -73,15 +72,15 @@ public class RaporServisi : IRaporServisi
     }
 
     /// <summary>
-    /// Hekime göre kırılım: her hekimin randevu sayısı, tamamlanan sayısı, toplam muayene süresi ve cirosu.
-    /// Kurallar hizmet raporuyla aynı (aynı filtre). Toplam dakika = randevulara ayrılan süre;
-    /// hekimin o aralıkta ne kadar dolu olduğunu gösterir. Hiç randevusu olmayan hekim listede çıkmaz.
+    /// Hekime göre rapor: her hekimin randevu sayısı, tamamlanan sayısı, toplam süresi ve cirosu.
+    /// Filtre hizmet raporuyla aynı. Toplam dakika, randevulara ayrılan süredir ve hekimin
+    /// o aralıkta ne kadar dolu olduğunu gösterir. Hiç randevusu olmayan hekim listede çıkmaz.
     /// </summary>
     public async Task<List<HekimRaporSatiri>> HekimOzetiAsync(DateOnly baslangic, DateOnly bitis)
     {
-        // Bu sorgu bilerek QUERY SYNTAX ile yazıldı (hizmet raporu METHOD SYNTAX). İkisi de aynı SQL'e çevrilir:
-        //   from … group … by … into g select …  ≡  .GroupBy(…).Select(g => …)
-        // "group by … into g" grubu g adıyla devam ettirir; select'te g.Key ve g üzerinde Count/Sum kullanılır.
+        // Bu sorguyu query syntax ile yazdık, hizmet raporu ise method syntax ile. İkisi de aynı SQL'e çevrilir:
+        //   from ... group ... by ... into g select ...   ile   .GroupBy(...).Select(g => ...) aynı şeydir.
+        // "into g" ile grup g adıyla devam eder, select içinde g.Key ve g üzerinde Count/Sum kullanılır.
         var sorgu =
             from r in SayilanRandevular(baslangic, bitis)
             group r by new { r.VeterinerId, r.Veteriner!.AdSoyad } into g

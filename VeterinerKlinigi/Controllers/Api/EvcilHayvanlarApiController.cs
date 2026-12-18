@@ -6,19 +6,15 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers.Api;
 
 /// <summary>
-/// REST API — giriş yapan kullanıcının hayvanları ve aşı takvimi.
-///
-/// ÖDEV 5.2 — "Bir hayvanın aşı geçmişi ve yaklaşan aşıları".
-/// ÖDEV 5.3 — DTO, 200 / 401 / 404.
-/// ÖDEV Beklenen-Authorization — Başkasının hayvanının id'si verilirse 404
-///   (servis sorguyu kullanıcıya göre filtreler; kayıt hiç dönmez).
-///
-/// NEREDE TÜKETİLİYOR? Views/EvcilHayvan/Detay.cshtml → "Aşı takvimi" kutusu bu ucu
-/// jQuery ile çağırıp yaklaşan aşıları ve kalan gün sayısını gösterir.
+/// REST API: giriş yapan kullanıcının hayvanları ve aşı takvimi.
+/// Aşı geçmişini ve yaklaşan aşıları DTO olarak döndürür (200, 401, 404).
+/// Başkasının hayvanının id'si verilirse 404 döner, çünkü servis sorguyu kullanıcıya göre filtreler.
+/// Views/EvcilHayvan/Detay.cshtml sayfasındaki "Aşı takvimi" kutusu bu ucu jQuery ile çağırır
+/// ve yaklaşan aşıları kalan gün sayısıyla gösterir.
 /// </summary>
 [ApiController]
 [Route("api/evcil-hayvanlar")]
-[Authorize]                         // giriş yoksa 401 (Program.cs'teki OnRedirectToLogin ayarı)
+[Authorize]                         // giriş yoksa 401 döner (Program.cs'teki OnRedirectToLogin ayarı)
 [Produces("application/json")]
 public class EvcilHayvanlarApiController : ControllerBase
 {
@@ -52,7 +48,7 @@ public class EvcilHayvanlarApiController : ControllerBase
     {
         var takvim = await _asilar.AsiTakvimiAsync(id, User.Bilgi());
         if (takvim is null)
-            return NotFound(new HataDto("Hayvan bulunamadı."));     // 404 (yok VEYA başkasının)
+            return NotFound(new HataDto("Hayvan bulunamadı."));     // hayvan yoksa ya da başkasınınsa 404
         return Ok(takvim.ToDto());                                   // 200
     }
 }

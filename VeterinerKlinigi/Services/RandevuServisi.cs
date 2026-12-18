@@ -5,16 +5,15 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Randevu iş kuralları — TEK YER.
+/// Randevu iş kurallarının hepsi burada.
 ///
-/// ÖDEV 4.1 — Sahip hayvanını, hizmeti ve hekimi seçerek randevu alır (OlusturAsync).
-/// ÖDEV 4.2 — Uygunluk ve çakışma kontrolü (MusaitlikServisi.RandevuUygunMuAsync).
-/// ÖDEV 4.3 — Süre ve ücret randevuya kopyalanır.
-/// ÖDEV 4.4 — Bekliyor ile oluşur; Admin veya ilgili veteriner onaylar/reddeder.
-/// ÖDEV 3.4 — Tamamlanan randevuya hekim muayene notu girer.
-/// ÖDEV 6.3 — RandevuController (MVC), RandevularApiController (REST) ve
-///            KlinikAraclari.randevu_olustur (MCP) AYNI OlusturAsync metodunu çağırır.
-/// ÖDEV Beklenen-CRUD — Randevu için oluştur, listele/detay, güncelle, iptal/sil.
+/// Hayvan sahibi hayvanını, hizmeti ve hekimi seçerek randevu alır (OlusturAsync).
+/// Uygunluk ve çakışma kontrolü MusaitlikServisi.RandevuUygunMuAsync içinde yapılır.
+/// Hizmetin o anki süresi ve ücreti randevuya kopyalanır.
+/// Randevu "Bekliyor" olarak oluşur, admin ya da ilgili veteriner onaylar veya reddeder.
+/// Tamamlanan randevuya hekim muayene notu girer.
+/// RandevuController (MVC), RandevularApiController (REST) ve MCP aracı randevu_olustur
+/// aynı OlusturAsync metodunu çağırır.
 /// </summary>
 public interface IRandevuServisi
 {
@@ -31,7 +30,7 @@ public interface IRandevuServisi
     Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, string? teshis, string? tedavi, string notlar, KullaniciBilgisi kb);
 }
 
-/// <summary>Randevu oluşturma/güncelleme için gereken bilgiler (MVC, API ve MCP aynı nesneyi doldurur).</summary>
+/// <summary>Randevu oluşturma ve güncelleme için gereken bilgiler. MVC, API ve MCP aynı nesneyi doldurur.</summary>
 public record RandevuTalebi(int EvcilHayvanId, int HizmetId, int VeterinerId, DateTime Baslangic, string? SahipNotu);
 
 public class RandevuServisi : IRandevuServisi
@@ -45,7 +44,7 @@ public class RandevuServisi : IRandevuServisi
         _musaitlik = musaitlik;
     }
 
-    // Listeleme ve detay sorgularının ortak hâli (ilişkili tablolar dahil).
+    // Listeleme ve detay sorgularının ortak kısmı (ilişkili tablolarla birlikte).
     private IQueryable<Randevu> DetayliSorgu() =>
         _db.Randevular
             .Include(r => r.EvcilHayvan).ThenInclude(h => h!.Sahip)
@@ -56,49 +55,49 @@ public class RandevuServisi : IRandevuServisi
     public async Task<List<Randevu>> ListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum = null) =>
         await ListeSorgusu(kb, durum).ToListAsync();
 
-    // Admin ve üye randevu listeleri sayfalı (sayfa başına 10). REST API ve MCP tüm listeyi
-    // ListeleAsync ile almaya devam eder; ikisi de aynı sorguyu (ListeSorgusu) kullanır.
+    // Admin ve üye randevu listeleri sayfalı (sayfa başına 10). REST API ve MCP bütün listeyi
+    // ListeleAsync ile alır. İkisi de aynı ListeSorgusu'nu kullanır.
     public async Task<SayfaliListe<Randevu>> SayfaliListeleAsync(KullaniciBilgisi kb, RandevuDurumu? durum, int sayfa, int sayfaBoyutu = 10) =>
         await SayfaliListe<Randevu>.OlusturAsync(ListeSorgusu(kb, durum), sayfa, sayfaBoyutu);
 
     private IQueryable<Randevu> ListeSorgusu(KullaniciBilgisi kb, RandevuDurumu? durum) =>
         DetayliSorgu()
-            .ErisilebilirRandevular(kb)                       // ← yetki filtresi (IDOR koruması)
+            .ErisilebilirRandevular(kb)                       // kullanıcıya göre filtre (başkasının randevusu gelmez)
             .Where(r => durum == null || r.Durum == durum)
             .OrderByDescending(r => r.BaslangicZamani)
-            .ThenByDescending(r => r.Id)                      // aynı saatte iki randevu varsa sayfalar arası sıra sabit kalsın
+            .ThenByDescending(r => r.Id)                      // aynı saatte iki randevu varsa sayfalardaki sıra değişmesin
             .AsNoTracking();
 
     public async Task<Randevu?> GetirAsync(int id, KullaniciBilgisi kb) =>
         await DetayliSorgu().ErisilebilirRandevular(kb).FirstOrDefaultAsync(r => r.Id == id);
 
     // ---------------------------------------------------------------
-    // ÖDEV 4.1 / 4.2 / 4.3 / 4.4 — RANDEVU OLUŞTURMA
+    // Randevu oluşturma
     // ---------------------------------------------------------------
     public async Task<IslemSonucu<Randevu>> OlusturAsync(RandevuTalebi talep, KullaniciBilgisi kb)
     {
-        // Hayvan bu kullanıcının mı? (Admin herkes adına alabilir.)
+        // Hayvan bu kullanıcının mı? (Admin herkes adına randevu alabilir.)
         var hayvanBenim = await _db.EvcilHayvanlar
             .AnyAsync(h => h.Id == talep.EvcilHayvanId && (kb.AdminMi || h.SahipId == kb.Id));
         if (!hayvanBenim)
-            // Bulunamadi → REST API 404 döner (başkasının hayvanının id'si denenirse "yok" gibi davranılır).
+            // Bulunamadi durumunda REST API 404 döner. Başkasının hayvanının id'si denenirse kayıt yokmuş gibi davranılır.
             return new IslemSonucu<Randevu> { Bulunamadi = true, Hata = "Seçilen hayvan bulunamadı." };
 
-        // Saniye/salise kırp: 10:30:27 değil 10:30.
+        // Saniyeleri at: 10:30:27 değil 10:30.
         var baslangic = SaniyesizYap(talep.Baslangic);
 
-        // DİKKAT — Aynı anda iki kişi aynı boş saate tıklarsa ikisi de "boş" görüp
-        // ikisi de kaydedebilir (race condition). Bunu önlemek için:
-        //   transaction aç → bu hekim için PostgreSQL kilidi al (pg_advisory_xact_lock)
-        //   → kontrol et → kaydet → commit (kilit otomatik bırakılır).
-        // Aynı hekime gelen ikinci istek, birinci bitene kadar kilitte bekler; sonra
-        // kontrol ettiğinde dolu saati görür ve "çakışıyor" cevabı alır.
+        // Aynı anda iki kişi aynı boş saate tıklarsa ikisi de saati boş görüp kaydedebilir.
+        // Bunu önlemek için şöyle yapıyoruz:
+        //   transaction açılır, bu hekim için PostgreSQL kilidi alınır (pg_advisory_xact_lock),
+        //   kontrol yapılır, kaydedilir ve commit edilir. Kilit commit ile kendiliğinden bırakılır.
+        // Aynı hekime gelen ikinci istek birincisi bitene kadar bekler. Sonra kontrol ettiğinde
+        // saatin dolu olduğunu görür ve "çakışıyor" cevabı alır.
         return await _db.YenidenDenenebilirAsync(async () =>
         {
             await using var islem = await _db.Database.BeginTransactionAsync();
             await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
 
-            // ÖDEV 4.2 — Uygun değilse sistem UYARIR (nedenini söyler).
+            // Uygun değilse nedeni kullanıcıya döner.
             var uygunluk = await _musaitlik.RandevuUygunMuAsync(
                 talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId);
             if (!uygunluk.Basarili)
@@ -113,9 +112,9 @@ public class RandevuServisi : IRandevuServisi
                 VeterinerId = talep.VeterinerId,
                 BaslangicZamani = baslangic,
                 BitisZamani = baslangic.AddMinutes(hizmet.SureDakika),
-                SureDakika = hizmet.SureDakika,     // ÖDEV 4.3 — o anki süre KOPYALANIR
-                Ucret = hizmet.Ucret,               // ÖDEV 4.3 — o anki ücret KOPYALANIR
-                Durum = RandevuDurumu.Bekliyor,     // ÖDEV 4.4 — her zaman Bekliyor ile başlar
+                SureDakika = hizmet.SureDakika,     // hizmetin o anki süresi kopyalanır
+                Ucret = hizmet.Ucret,               // hizmetin o anki ücreti kopyalanır
+                Durum = RandevuDurumu.Bekliyor,     // her randevu "Bekliyor" ile başlar
                 SahipNotu = string.IsNullOrWhiteSpace(talep.SahipNotu) ? null : talep.SahipNotu.Trim(),
                 OlusturmaZamani = DateTime.Now
             };
@@ -128,7 +127,7 @@ public class RandevuServisi : IRandevuServisi
         });
     }
 
-    // Sahip, henüz onaylanmamış randevusunun saatini/hekimini/hizmetini değiştirebilir.
+    // Sahip, henüz onaylanmamış randevusunun saatini, hekimini ya da hizmetini değiştirebilir.
     public async Task<IslemSonucu> GuncelleAsync(int id, RandevuTalebi talep, KullaniciBilgisi kb)
     {
         return await _db.YenidenDenenebilirAsync(async () =>
@@ -151,7 +150,7 @@ public class RandevuServisi : IRandevuServisi
             await using var islem = await _db.Database.BeginTransactionAsync();
             await KilitleriAlAsync(talep.VeterinerId, talep.EvcilHayvanId);
 
-            // Kendisiyle çakışmasın diye haricRandevuId = id
+            // Randevu kendisiyle çakışmasın diye haricRandevuId = id
             var uygunluk = await _musaitlik.RandevuUygunMuAsync(
                 talep.VeterinerId, talep.HizmetId, baslangic, talep.EvcilHayvanId, haricRandevuId: id);
             if (!uygunluk.Basarili)
@@ -174,7 +173,7 @@ public class RandevuServisi : IRandevuServisi
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 4.4 — ONAY MEKANİZMASI (durum makinesi)
+    // Onay mekanizması (durum geçişleri)
     // ---------------------------------------------------------------
 
     public Task<IslemSonucu> OnaylaAsync(int id, KullaniciBilgisi kb) =>
@@ -187,8 +186,8 @@ public class RandevuServisi : IRandevuServisi
         DurumDegistirAsync(id, RandevuDurumu.Tamamlandi, kb, null);
 
     /// <summary>
-    /// Onay / red / tamamlama: yalnızca Admin veya randevunun KENDİ hekimi.
-    /// Başka hekimin randevusu sorgudan hiç dönmez → "bulunamadı".
+    /// Onaylama, reddetme ve tamamlama: sadece admin ya da randevunun kendi hekimi yapabilir.
+    /// Başka hekimin randevusu sorgudan hiç dönmez, "bulunamadı" cevabı verilir.
     /// </summary>
     private async Task<IslemSonucu> DurumDegistirAsync(int id, RandevuDurumu yeniDurum, KullaniciBilgisi kb, string? redNedeni)
     {
@@ -205,18 +204,18 @@ public class RandevuServisi : IRandevuServisi
             return IslemSonucu.Basarisiz(
                 $"'{DurumAdi(randevu.Durum)}' durumundaki randevu '{DurumAdi(yeniDurum)}' yapılamaz.");
 
-        // ÖDEV 3.4 — Muayene notu "tamamlanan" randevuya girilir. Henüz saati gelmemiş bir randevu
-        // tamamlanmış sayılamaz; aksi hâlde yarınki randevuya bugünden not yazılır ve ciroya girerdi.
-        // DİKKAT: "Şimdi" = sunucunun yerel saati (klinik saati, Europe/Istanbul kabul edilir).
+        // Muayene notu tamamlanan randevuya girilir. Saati gelmemiş randevu tamamlanamaz,
+        // yoksa yarınki randevuya bugünden not yazılır ve ciroya girerdi.
+        // "Şimdi" sunucunun yerel saatidir (klinik saati, Europe/Istanbul).
         var simdi = DateTime.Now;
         if (yeniDurum == RandevuDurumu.Tamamlandi && randevu.BaslangicZamani > simdi)
             return IslemSonucu.Basarisiz("Henüz saati gelmemiş randevu tamamlanamaz.");
 
-        // ÖDEV 4.4 — Saati geçmiş bir talep artık onaylanamaz (o saat geçti); yalnızca reddedilebilir.
+        // Saati geçmiş bir talep artık onaylanamaz, sadece reddedilebilir.
         if (yeniDurum == RandevuDurumu.Onaylandi && randevu.BaslangicZamani <= simdi)
             return IslemSonucu.Basarisiz("Saati geçmiş randevu onaylanamaz; reddedebilirsiniz.");
 
-        // Red nedeni zorunlu: sahip randevusunun neden reddedildiğini detay sayfasında görür.
+        // Red nedeni zorunlu, sahip randevusunun neden reddedildiğini detay sayfasında görür.
         if (yeniDurum == RandevuDurumu.Reddedildi)
         {
             if (string.IsNullOrWhiteSpace(redNedeni))
@@ -232,7 +231,7 @@ public class RandevuServisi : IRandevuServisi
         return IslemSonucu.Tamam();
     }
 
-    // Sahip kendi randevusunu, Admin herhangi birini iptal edebilir.
+    // Sahip kendi randevusunu, admin herhangi bir randevuyu iptal edebilir.
     public async Task<IslemSonucu> IptalEtAsync(int id, KullaniciBilgisi kb)
     {
         var randevu = await _db.Randevular
@@ -251,7 +250,7 @@ public class RandevuServisi : IRandevuServisi
         return IslemSonucu.Tamam();
     }
 
-    // Kalıcı silme: sadece Admin (CRUD'un D'si). Sahip "iptal" eder, kayıt geçmişte kalır.
+    // Kalıcı silme sadece admin için. Sahip ise iptal eder, kayıt geçmişte kalır.
     public async Task<IslemSonucu> SilAsync(int id, KullaniciBilgisi kb)
     {
         if (!kb.AdminMi)
@@ -259,8 +258,8 @@ public class RandevuServisi : IRandevuServisi
         var randevu = await _db.Randevular.FindAsync(id);
         if (randevu is null)
             return IslemSonucu.KayitYok();
-        // Tamamlanmış randevu hayvanın muayene geçmişidir ve ciroya girer; silinirse muayene notu da
-        // (cascade) gider ve geçmiş raporlar değişir. Hayvan silme kuralıyla aynı mantık.
+        // Tamamlanmış randevu hayvanın muayene geçmişidir ve ciroya girer. Silinirse muayene notu da
+        // birlikte silinir ve geçmiş raporlar değişir. Hayvan silme kuralıyla aynı mantık.
         if (randevu.Durum == RandevuDurumu.Tamamlandi)
             return IslemSonucu.Basarisiz("Tamamlanmış randevu muayene geçmişinin parçasıdır; kalıcı olarak silinemez.");
         _db.Randevular.Remove(randevu);
@@ -269,12 +268,12 @@ public class RandevuServisi : IRandevuServisi
     }
 
     // ---------------------------------------------------------------
-    // ÖDEV 3.4 — MUAYENE NOTU
+    // Muayene notu
     // ---------------------------------------------------------------
     public async Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, string? teshis, string? tedavi,
         string notlar, KullaniciBilgisi kb)
     {
-        // Sadece randevunun KENDİ hekimi (Admin bile hekim adına not yazamaz).
+        // Notu sadece randevunun kendi hekimi yazabilir (admin bile hekim adına yazamaz).
         var randevu = await _db.Randevular
             .Include(r => r.MuayeneNotu)
             .Where(r => r.Veteriner!.KullaniciId == kb.Id)
@@ -300,13 +299,13 @@ public class RandevuServisi : IRandevuServisi
     // ---------------------------------------------------------------
 
     /// <summary>
-    /// Transaction içinde iki PostgreSQL "advisory" kilidi alır (transaction bitince kendiliğinden bırakılır):
-    ///   (0, veterinerId)   → aynı HEKİME eşzamanlı iki randevu sıraya girer (hekim çakışması).
-    ///   (1, evcilHayvanId) → aynı HAYVANA farklı hekimlerden eşzamanlı iki randevu da sıraya girer
-    ///                        (hayvan aynı anda iki yerde olamaz kuralı).
-    /// İki anahtarlı form kullanıyoruz ki "hekim 3" ile "hayvan 3" aynı kilit sayılmasın:
-    /// ilk sayı kilidin TÜRÜ, ikinci sayı kaydın id'si.
-    /// Kilitler her zaman aynı sırayla (önce hekim, sonra hayvan) alındığı için kilitlenme (deadlock) olmaz.
+    /// Transaction içinde iki PostgreSQL "advisory" kilidi alır, transaction bitince kilitler kendiliğinden bırakılır:
+    ///   (0, veterinerId): aynı hekime aynı anda gelen iki randevu sırayla işlenir (hekim çakışması).
+    ///   (1, evcilHayvanId): aynı hayvana farklı hekimlerden aynı anda gelen iki randevu da sırayla işlenir
+    ///                       (hayvan aynı anda iki yerde olamaz).
+    /// İki sayılı kilit kullanıyoruz ki "hekim 3" ile "hayvan 3" aynı kilit sayılmasın.
+    /// İlk sayı kilidin türü, ikinci sayı kaydın id'si.
+    /// Kilitler hep aynı sırayla (önce hekim, sonra hayvan) alındığı için kilitlenme (deadlock) olmaz.
     /// </summary>
     private async Task KilitleriAlAsync(int veterinerId, int evcilHayvanId)
     {
@@ -316,7 +315,7 @@ public class RandevuServisi : IRandevuServisi
 
     // ---------------------------------------------------------------
 
-    /// <summary>Durum makinesi: hangi durumdan hangisine geçilebilir? (Models/RandevuDurumu.cs)</summary>
+    /// <summary>Hangi durumdan hangi duruma geçilebileceği (Models/RandevuDurumu.cs).</summary>
     public static bool GecisGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni) => (mevcut, yeni) switch
     {
         (RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi) => true,

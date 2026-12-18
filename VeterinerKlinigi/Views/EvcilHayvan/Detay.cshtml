@@ -1,17 +1,17 @@
 @*
-    Evcil hayvan detayı.
-    - Üst kısım: baş harf, ad, tür ve ölçüler — controller'dan (Model)
-    - ÖDEV 3.3 / 5.2 — "Aşı takvimi" zaman çizelgesi: jQuery → GET /api/evcil-hayvanlar/{id}/asilar (REST API tüketimi).
-      API iki liste döner: gecmis (yapılan dozlar) ve yaklasan (henüz yapılmamış sonraki dozlar; tarihi geçmişse gecikmiş, kalanGun eksi).
-      İkisi tek bir tarih sırasına dizilir, araya "Bugün" çizgisi konur.
-    - Aşı kayıtları tablosu (düzenle / sil bağlantılarıyla): Model.AsiKayitlari
+    Evcil hayvanın detay sayfası.
+    - Üst kısım: baş harf, ad, tür ve ölçüler (controller'dan gelen Model)
+    - Aşı takvimi: jQuery ile GET /api/evcil-hayvanlar/{id}/asilar çağrılır (REST API kullanımı).
+      API iki liste döner: gecmis (yapılan dozlar) ve yaklasan (henüz yapılmamış dozlar, tarihi geçmişse gecikmiş ve kalanGun eksi).
+      İkisi tarih sırasıyla tek listeye konur, araya "Bugün" çizgisi eklenir.
+    - Aşı kayıtları tablosu (düzenle ve sil bağlantılarıyla): Model.AsiKayitlari
     - Randevu geçmişi: Model.Randevular
 *@
 @model EvcilHayvan
 @{
     var kb = User.Bilgi();
     var sahibiMi = kb.AdminMi || Model.SahipId == kb.Id;
-    var TurkceKultur = new System.Globalization.CultureInfo("tr-TR");   // 4,2 kg (virgüllü)
+    var TurkceKultur = new System.Globalization.CultureInfo("tr-TR");   // 4,2 kg gibi virgüllü yazmak için
     var bugun = DateOnly.FromDateTime(DateTime.Today);
     var yil = bugun.Year - Model.DogumTarihi.Year - (bugun < Model.DogumTarihi.AddYears(bugun.Year - Model.DogumTarihi.Year) ? 1 : 0);
     var ay = (bugun.Year - Model.DogumTarihi.Year) * 12 + bugun.Month - Model.DogumTarihi.Month - (bugun.Day < Model.DogumTarihi.Day ? 1 : 0);
@@ -20,7 +20,7 @@
 
 <a asp-action="Index" class="geri-baglanti">Hayvanlarım</a>
 
-@* ---- Üst kısım: kimlik ---- *@
+@* Üst kısım *@
 <section class="hayvan-ust">
     <div class="hayvan-gorsel buyuk" style="view-transition-name: hayvan-gorsel-@Model.Id">
         <span class="hayvan-harf" aria-hidden="true">@Model.Ad[..1]</span>
@@ -50,7 +50,7 @@
 
 <div class="row g-4 g-lg-5">
     <div class="col-lg-7">
-        @* ---- REST API'den gelen aşı takvimi ---- *@
+        @* REST API'den gelen aşı takvimi *@
         <section class="panel">
             <div class="panel-baslik">
                 <h2>Aşı takvimi</h2>
@@ -59,13 +59,13 @@
             <ol id="asiCizelgesi" class="asi-cizelgesi" aria-live="polite">
                 <li class="cizelge-bilgi">Yükleniyor…</li>
             </ol>
-            @* Çizelge sayfa açılınca GET /api/evcil-hayvanlar/{id}/asilar ile doldurulur (aşağıdaki script). *@
+            @* Liste sayfa açılınca GET /api/evcil-hayvanlar/{id}/asilar ile doldurulur (aşağıdaki script). *@
         </section>
 
-        @* ---- Aşı kayıtları (düzenle / sil) ---- *@
+        @* Aşı kayıtları (düzenle, sil) *@
         <section class="panel">
             <div class="panel-baslik"><h2>Aşı kayıtları</h2></div>
-            @* Dar ekranda tablo satırları alt alta "kart satır"a dönüşür (site.css → .yigin-tablo); yatay kaydırma olmaz *@
+            @* Dar ekranda tablo satırları alt alta gelir (site.css, .yigin-tablo), yatay kaydırma olmaz *@
             <div>
                 <table class="table mb-0 align-middle yigin-tablo">
                     <thead><tr><th>Aşı</th><th>Yapıldığı</th><th>Sonraki doz</th><th>Not</th><th><span class="visually-hidden">İşlemler</span></th></tr></thead>
@@ -88,7 +88,7 @@
                                     }
                                     else
                                     {
-                                        @* Hekimin/kliniğin girdiği kayıt: üye için salt okunur *@
+                                        @* Hekimin ya da kliniğin girdiği kayıt üye için salt okunur *@
                                         <span class="small text-body-secondary" title="Bu kaydı klinik girdi; değiştirmek için kliniğe başvurun.">Klinik kaydı</span>
                                     }
                                 </td>
@@ -105,7 +105,7 @@
     </div>
 
     <div class="col-lg-5">
-        @* ---- Randevu geçmişi ---- *@
+        @* Randevu geçmişi *@
         <section class="panel">
             <div class="panel-baslik"><h2>Randevular</h2></div>
             @if (Model.Randevular.Count == 0)
@@ -134,10 +134,10 @@
         function guvenli(m) { return $('<div>').text(m ?? '').html(); }
         function tarihYaz(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('tr-TR'); }
 
-        // REST API → AsiTakvimiDto { gecmis: [...], yaklasan: [...] }
+        // REST API cevabı: AsiTakvimiDto { gecmis: [...], yaklasan: [...] }
         $.getJSON('/api/evcil-hayvanlar/@Model.Id/asilar')
             .done(function (takvim) {
-                // Tek zaman çizelgesi: yapılan dozlar (yapildigiTarih) + planlı dozlar (sonrakiDozTarihi)
+                // Tek liste: yapılan dozlar (yapildigiTarih) ve planlanan dozlar (sonrakiDozTarihi)
                 var olaylar = [];
                 $.each(takvim.gecmis, function (_, a) {
                     olaylar.push({ tarih: a.yapildigiTarih, ad: a.asiAdi, planli: false });
@@ -156,8 +156,8 @@
 
                 var bugunEklendi = false, planliVar = false;
                 $.each(olaylar, function (_, o) {
-                    // "Bugün" çizgisi: bugünden ileri tarihli ilk olaydan hemen önce
-                    // (gecikmiş doz bugünden önce kalır; çizginin üstünde kırmızı görünür)
+                    // "Bugün" çizgisi bugünden sonraki ilk kaydın hemen önüne konur
+                    // (gecikmiş doz bugünden önce kalır ve çizginin üstünde kırmızı görünür)
                     if (!bugunEklendi && o.planli && o.kalan >= 0) {
                         liste.append('<li class="cizelge-bugun"><span>Bugün</span></li>');
                         bugunEklendi = true;

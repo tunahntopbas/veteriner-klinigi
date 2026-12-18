@@ -7,17 +7,15 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// MCP erişim anahtarlarını üretir, listeler, iptal eder ve doğrular.
+/// MCP erişim anahtarlarını üretir, listeler, iptal eder ve doğrular. MCP ucu bu anahtarlarla korunur.
 ///
-/// ÖDEV 6.4 — MCP ucu yetkilendirme ile korunur.
-///
-/// AKIŞ:
+/// Nasıl çalışıyor:
 ///   1) Kullanıcı Profil sayfasında "Yeni anahtar üret" der.
-///   2) Rastgele bir anahtar üretilir ("vk_" + 43 karakter). Kullanıcıya BİR KEZ gösterilir.
+///   2) Rastgele bir anahtar üretilir ("vk_" ve 43 karakter). Kullanıcıya sadece bir kez gösterilir.
 ///   3) Veritabanına anahtarın kendisi değil SHA-256 özeti yazılır.
-///   4) AI istemcisi her istekte "Authorization: Bearer vk_..." başlığını gönderir.
-///   5) Mcp/McpAnahtarKimlikDogrulama.cs başlıktaki anahtarın özetini alıp veritabanında arar;
-///      bulursa o kullanıcı adına giriş yapılmış sayılır (HttpContext.User dolar).
+///   4) Yapay zekâ istemcisi her istekte "Authorization: Bearer vk_..." başlığını gönderir.
+///   5) Mcp/McpAnahtarKimlikDogrulama.cs başlıktaki anahtarın özetini veritabanında arar.
+///      Bulursa istek o kullanıcı adına yapılmış sayılır (HttpContext.User dolar).
 /// </summary>
 public interface IMcpAnahtarServisi
 {
@@ -39,8 +37,8 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
 
     public async Task<(McpErisimAnahtari Kayit, string AcikAnahtar)> UretAsync(string kullaniciId, string ad)
     {
-        // 32 bayt kriptografik rastgele sayı → URL'de sorun çıkarmayan Base64 metni.
-        // RandomNumberGenerator: tahmin edilemez (Random sınıfı güvenlik için KULLANILMAZ).
+        // 32 baytlık güvenli rastgele sayı üretilip URL'de sorun çıkarmayan Base64 metne çevrilir.
+        // Random sınıfı tahmin edilebilir olduğu için güvenlik işlerinde kullanılmaz.
         var rastgele = RandomNumberGenerator.GetBytes(32);
         var acikAnahtar = OnEkMetni + Convert.ToBase64String(rastgele)
             .Replace('+', '-').Replace('/', '_').TrimEnd('=');
@@ -50,13 +48,13 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
             KullaniciId = kullaniciId,
             Ad = ad.Trim(),
             AnahtarHash = HashHesapla(acikAnahtar),
-            OnEk = acikAnahtar[..8],          // listede tanımak için "vk_AbCdE"
+            OnEk = acikAnahtar[..8],          // listede anahtarı tanımak için, örneğin "vk_AbCdE"
             OlusturmaZamani = DateTime.Now
         };
         _db.McpErisimAnahtarlari.Add(kayit);
         await _db.SaveChangesAsync();
 
-        return (kayit, acikAnahtar);          // açık anahtar SADECE burada, bir kez döner
+        return (kayit, acikAnahtar);          // anahtarın kendisi sadece burada, bir kez döner
     }
 
     public async Task<List<McpErisimAnahtari>> ListeleAsync(string kullaniciId) =>
@@ -68,7 +66,7 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
 
     public async Task<IslemSonucu> IptalEtAsync(int id, string kullaniciId)
     {
-        // Sadece kendi anahtarını iptal edebilir.
+        // Kullanıcı sadece kendi anahtarını iptal edebilir.
         var anahtar = await _db.McpErisimAnahtarlari.FirstOrDefaultAsync(a => a.Id == id && a.KullaniciId == kullaniciId);
         if (anahtar is null)
             return IslemSonucu.KayitYok();
@@ -84,15 +82,15 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
             return null;
 
         var hash = HashHesapla(acikAnahtar);
-        // SingleOrDefault (First değil): AnahtarHash benzersiz indeksli; eşleşen ikinci kayıt olamaz,
-        // olursa bu bir veri hatasıdır ve sessizce ilkini almak yerine istisna fırlatılır. Yoksa null döner.
+        // AnahtarHash benzersiz olduğu için SingleOrDefault kullanıyoruz. Aynı özetten iki kayıt olursa
+        // bu bir veri hatasıdır ve sessizce ilkini almak yerine hata verilir. Kayıt yoksa null döner.
         var anahtar = await _db.McpErisimAnahtarlari
             .SingleOrDefaultAsync(a => a.AnahtarHash == hash && !a.IptalEdildi);
         if (anahtar is null)
             return null;
 
-        // Asistan her araç çağrısında anahtarı gönderir; her istekte veritabanına yazmamak için
-        // "son kullanım" en fazla dakikada bir güncellenir (profilde dakika hassasiyetinde gösteriliyor).
+        // Asistan her araç çağrısında anahtarı gönderir. Her istekte veritabanına yazmamak için
+        // son kullanım zamanı en fazla dakikada bir güncellenir (profilde dakika olarak gösteriliyor).
         var simdi = DateTime.Now;
         if (anahtar.SonKullanimZamani is null || simdi - anahtar.SonKullanimZamani.Value >= TimeSpan.FromMinutes(1))
         {
@@ -102,7 +100,7 @@ public class McpAnahtarServisi : IMcpAnahtarServisi
         return anahtar.KullaniciId;
     }
 
-    // SHA-256 → 64 karakterlik hex. Aynı girdi her zaman aynı özeti verir, özetten girdi bulunamaz.
+    // SHA-256 ile 64 karakterlik hex özet. Aynı girdi hep aynı özeti verir, özetten anahtar bulunamaz.
     private static string HashHesapla(string metin) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(metin))).ToLowerInvariant();
 }

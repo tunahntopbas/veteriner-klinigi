@@ -1,10 +1,10 @@
 @*
-    GİRİŞ SAHNESİ LAYOUT'U — yalnızca "/" (Home/Index) kullanır.
-    Normal _Layout'tan farkı: üst menü ve alt bilgi yok; tam ekran 3D sahne var.
+    Giriş sahnesinin layout'u, sadece "/" (Home/Index) sayfası kullanır.
+    Normal _Layout'tan farkı üst menü ve alt bilginin olmaması, tam ekran 3D sahne olması.
 
-    Three.js bir "ES module" olarak yüklenir. Tarayıcıya "three" adının hangi dosya olduğunu
-    importmap söyler; böylece GLTFLoader.js içindeki `import ... from 'three'` satırı
-    projedeki yerel dosyayı bulur. Hiçbir dosya CDN'den gelmez → sunumda internet gerekmez.
+    Three.js bir "ES module" olarak yükleniyor. Tarayıcıya "three" adının hangi dosya olduğunu
+    importmap söylüyor, böylece GLTFLoader.js içindeki `import ... from 'three'` satırı
+    projedeki dosyayı buluyor. Hiçbir dosya CDN'den gelmiyor, sunumda internet gerekmiyor.
 *@
 <!DOCTYPE html>
 <html lang="tr" data-bs-theme="light">
@@ -13,9 +13,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — Pati Veteriner Kliniği</title>
     <script>
-        // 3D sahne SADECE şu iki koşulda açılır: kullanıcı "hareketi azalt" istemiyor VE tarayıcı WebGL çizebiliyor.
-        // Karar burada, sayfa çizilmeden ÖNCE verilir; böylece önce düz sayfa görünüp sonra zıplamaz.
-        // Koşul tutmazsa <html>'e sınıf eklenmez → CSS sahnenin durağan hâlini (görsel + metinler + kart) gösterir.
+        // 3D sahne sadece kullanıcı "hareketi azalt" istemiyorsa ve tarayıcı WebGL destekliyorsa açılır.
+        // Karar sayfa çizilmeden önce veriliyor, böylece sayfa önce düz görünüp sonra değişmiyor.
+        // Koşul tutmazsa <html>'e sınıf eklenmez ve CSS sahnenin durağan hâlini (resim, metinler, kart) gösterir.
         (function () {
             var hareketIstemiyor = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             var webgl = false;
@@ -23,8 +23,8 @@
             if (!hareketIstemiyor && webgl) document.documentElement.classList.add('sahne-3d');
         })();
     </script>
-    @* DİKKAT: Başındaki "!" ASP.NET'in script Tag Helper'ını bu etiket için kapatır. .NET'in kendi
-       importmap Tag Helper'ı içeriği yazdığımız haritayı tanımayıp type özniteliğini siliyordu. *@
+    @* Başındaki "!" ASP.NET'in script Tag Helper'ını bu etiket için kapatır. .NET'in importmap
+       Tag Helper'ı yazdığımız haritayı tanımayıp type özniteliğini siliyordu. *@
     <!script type="importmap">
         { "imports": { "three": "/lib/three/build/three.module.min.js" } }
     </!script>

@@ -1,6 +1,6 @@
 @*
-    Beklenmeyen hata sayfası (Program.cs → UseExceptionHandler("/Home/Error"); yalnızca Production'da).
-    Ayrıntı kullanıcıya GÖSTERİLMEZ (güvenlik); yalnızca sunucu günlüğünde eşleştirmek için istek numarası.
+    Beklenmeyen hata sayfası (Program.cs'teki UseExceptionHandler("/Home/Error"), sadece Production'da).
+    Hata ayrıntısı güvenlik için kullanıcıya gösterilmez, sunucu kaydıyla eşleştirmek için sadece istek numarası yazılır.
 *@
 @model ErrorViewModel
 @{

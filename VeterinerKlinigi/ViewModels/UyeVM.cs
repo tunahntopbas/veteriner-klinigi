@@ -4,15 +4,15 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinigi.ViewModels;
 
-// =====================================================================
-// Üye (hayvan sahibi) ve Hekim sayfalarının ViewModel'leri.
-// ÖDEV Beklenen-Validation — istemci + sunucu doğrulama attribute'leri.
-// =====================================================================
+// ---------------------------------------------------------------------
+// Üye (hayvan sahibi) ve hekim sayfalarının ViewModel'leri.
+// Doğrulama attribute'leri hem sunucuda hem tarayıcıda çalışır.
+// ---------------------------------------------------------------------
 
 /// <summary>
-/// ÖDEV 3.2 — Evcil hayvan formu (tür, ırk, doğum tarihi, kilo).
-/// DİKKAT: SahipId burada YOK. Sahip, giriş yapan kullanıcıdır; servis kendisi atar.
-/// Kullanıcı isteğe "SahipId=başkası" eklese bile bağlanacak alan olmadığı için düşer (over-posting koruması).
+/// Evcil hayvan formu (tür, ırk, doğum tarihi, kilo).
+/// SahipId burada yok, sahip giriş yapan kullanıcıdır ve servis tarafından atanır.
+/// Kullanıcı isteğe "SahipId=başkası" eklese bile bağlanacak alan olmadığı için işe yaramaz.
 /// </summary>
 public class EvcilHayvanVM
 {
@@ -41,11 +41,11 @@ public class EvcilHayvanVM
     [Display(Name = "Kilo (kg)")]
     public decimal? Kilo { get; set; }
 
-    // Tür seçenekleri (açılır liste)
+    // Tür seçenekleri (açılır liste için)
     public static readonly string[] Turler = ["Kedi", "Köpek", "Kuş", "Tavşan", "Hamster", "Sürüngen", "Diğer"];
 }
 
-/// <summary>ÖDEV 3.3 — Aşı kaydı formu.</summary>
+/// <summary>Aşı kaydı formu.</summary>
 public class AsiKaydiVM
 {
     public int Id { get; set; }
@@ -72,21 +72,21 @@ public class AsiKaydiVM
 }
 
 /// <summary>
-/// ÖDEV 4.1 — Randevu formu: hayvan → hizmet → tarih → hekim + saat.
-/// Hekim ve saat, sayfadaki jQuery'nin REST API'den (GET /api/veterinerler/uygun) getirdiği
+/// Randevu formu: önce hayvan, sonra hizmet, tarih, hekim ve saat seçilir.
+/// Hekim ve saat, sayfadaki jQuery'nin REST API'den (GET /api/veterinerler/uygun) aldığı
 /// listeden seçilir ve gizli alanlara yazılır.
 /// </summary>
 public class RandevuFormVM
 {
     public int Id { get; set; }
 
-    // Required: kartla (radio) seçimde hiçbiri işaretli değilse alan hiç gönderilmez; mesaj Türkçe olsun
+    // Kartla (radio) seçimde hiçbiri işaretli değilse alan gönderilmez. Required ile mesaj Türkçe çıkar.
     [Required(ErrorMessage = "Hayvan seçin.")]
     [Range(1, int.MaxValue, ErrorMessage = "Hayvan seçin.")]
     [Display(Name = "Hayvan")]
     public int EvcilHayvanId { get; set; }
 
-    // Required: kartla (radio) seçimde hiçbiri işaretli değilse alan hiç gönderilmez; mesaj Türkçe olsun
+    // Kartla (radio) seçimde hiçbiri işaretli değilse alan gönderilmez. Required ile mesaj Türkçe çıkar.
     [Required(ErrorMessage = "Hizmet seçin.")]
     [Range(1, int.MaxValue, ErrorMessage = "Hizmet seçin.")]
     [Display(Name = "Hizmet")]
@@ -108,14 +108,14 @@ public class RandevuFormVM
     [Display(Name = "Not (şikâyet, özel durum)")]
     public string? SahipNotu { get; set; }
 
-    // Form seçenekleri (POST'ta gelmez, controller her seferinde yeniden doldurur).
-    // 25.11: açılır liste yerine kartlarla seçim yapıldığı için entity listesi taşınıyor
-    // (hayvanın adı/türü, hizmetin süresi ve ücreti kartta görünsün diye).
+    // Form seçenekleri. POST'ta gelmez, controller her seferinde yeniden doldurur.
+    // Seçim kartlarla yapıldığı için entity listesi taşınıyor
+    // (kartta hayvanın adı ve türü, hizmetin süresi ve ücreti görünsün diye).
     public List<EvcilHayvan> Hayvanlar { get; set; } = [];
     public List<Hizmet> HizmetListesi { get; set; } = [];
 }
 
-/// <summary>ÖDEV 3.4 — Hekimin muayene notu formu.</summary>
+/// <summary>Hekimin muayene notu formu.</summary>
 public class MuayeneNotuVM
 {
     public int RandevuId { get; set; }
@@ -134,7 +134,7 @@ public class MuayeneNotuVM
     public string Notlar { get; set; } = "";
 }
 
-/// <summary>ÖDEV 6.4 — MCP erişim anahtarı üretme formu.</summary>
+/// <summary>MCP erişim anahtarı üretme formu.</summary>
 public class AnahtarUretVM
 {
     [Required(ErrorMessage = "Anahtara bir ad verin.")]

@@ -5,11 +5,10 @@ using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Evcil hayvan CRUD işlemleri.
-/// ÖDEV 3.1 / 3.2 — Sahip birden fazla hayvan kaydeder; tür, ırk, doğum tarihi, kilo.
-/// ÖDEV Beklenen-CRUD — Evcil Hayvan için tam CRUD.
-/// ÖDEV Beklenen-Authorization — Her metot KullaniciBilgisi alır; sorgular
-///   YetkiSorgulari.ErisilebilirHayvanlar ile filtrelenir (başkasının hayvanı → null → 404).
+/// Evcil hayvan ekleme, listeleme, güncelleme ve silme.
+/// Bir üye birden fazla hayvan kaydedebilir (tür, ırk, doğum tarihi, kilo).
+/// Her metot KullaniciBilgisi alır ve sorgular YetkiSorgulari.ErisilebilirHayvanlar ile filtrelenir.
+/// Başkasının hayvanı sorgudan hiç dönmez, controller bu durumda 404 gösterir.
 /// </summary>
 public interface IEvcilHayvanServisi
 {
@@ -32,16 +31,16 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
 
     public async Task<List<EvcilHayvan>> ListeleAsync(KullaniciBilgisi kb) =>
         await _db.EvcilHayvanlar
-            .ErisilebilirHayvanlar(kb)        // ← yetki filtresi
+            .ErisilebilirHayvanlar(kb)        // kullanıcıya göre filtre
             .Include(h => h.Sahip)
-            .Include(h => h.AsiKayitlari)     // kartta "sıradaki aşı" satırı için
+            .Include(h => h.AsiKayitlari)     // kartta sıradaki aşıyı göstermek için
             .OrderBy(h => h.Ad)
             .AsNoTracking()
             .ToListAsync();
 
     public async Task<EvcilHayvan?> GetirAsync(int id, KullaniciBilgisi kb) =>
         await _db.EvcilHayvanlar
-            .ErisilebilirHayvanlar(kb)        // ← başkasının hayvanıysa sorgu boş döner
+            .ErisilebilirHayvanlar(kb)        // başkasının hayvanıysa sorgu boş döner
             .Include(h => h.Sahip)
             .Include(h => h.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
             .Include(h => h.Randevular.OrderByDescending(r => r.BaslangicZamani)).ThenInclude(r => r.Hizmet)
@@ -49,7 +48,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
             .AsSplitQuery()
             .FirstOrDefaultAsync(h => h.Id == id);
 
-    // MCP aracı asi_takvimi("Lokum") için: isimle arama, yine sadece erişilebilir hayvanlar arasında.
+    // MCP aracı asi_takvimi("Lokum") için isimle arama. Yine sadece kullanıcının erişebildiği hayvanlar arasında arar.
     public async Task<List<EvcilHayvan>> AdIleBulAsync(string ad, KullaniciBilgisi kb) =>
         await _db.EvcilHayvanlar
             .ErisilebilirHayvanlar(kb)
@@ -63,7 +62,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (tarihHatasi is not null)
             return IslemSonucu<EvcilHayvan>.Basarisiz(tarihHatasi);
 
-        // DİKKAT: Sahip formdan GELMEZ; giriş yapan kullanıcıdır.
+        // Sahip formdan alınmaz, giriş yapan kullanıcıdır.
         hayvan.SahipId = kb.Id;
         hayvan.KayitZamani = DateTime.Now;
 
@@ -74,7 +73,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
 
     public async Task<IslemSonucu> GuncelleAsync(int id, EvcilHayvan bilgiler, KullaniciBilgisi kb)
     {
-        // Düzenleme: sadece sahibi veya Admin (veteriner görebilir ama düzenleyemez).
+        // Sadece sahibi ya da admin düzenleyebilir. Veteriner görebilir ama düzenleyemez.
         var hayvan = await _db.EvcilHayvanlar
             .Where(h => kb.AdminMi || h.SahipId == kb.Id)
             .FirstOrDefaultAsync(h => h.Id == id);
@@ -85,7 +84,7 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (tarihHatasi is not null)
             return IslemSonucu.Basarisiz(tarihHatasi);
 
-        // Aşı kaydı doğumdan önce olamaz (AsiServisi.TarihKontrol); doğum tarihi de en eski aşının ilerisine alınamaz.
+        // Aşı doğum tarihinden önce yapılmış olamaz (AsiServisi.TarihKontrol). Bu yüzden doğum tarihi en eski aşıdan sonraya alınamaz.
         var ilkAsi = await _db.AsiKayitlari.Where(a => a.EvcilHayvanId == id)
             .MinAsync(a => (DateOnly?)a.YapildigiTarih);
         if (ilkAsi is not null && bilgiler.DogumTarihi > ilkAsi)
@@ -114,13 +113,13 @@ public class EvcilHayvanServisi : IEvcilHayvanServisi
         if (aktifRandevuVar)
             return IslemSonucu.Basarisiz("Bu hayvanın bekleyen veya onaylı randevusu var. Önce randevuyu iptal edin.");
 
-        // Hekim ve hizmet silmede olduğu gibi: gerçekleşmiş muayeneler (muayene notu, ciro raporu)
-        // geçmişten kaybolmasın. Tamamlanmış randevusu olan hayvan silinmez.
+        // Hekim ve hizmet silmede olduğu gibi geçmiş muayeneler (muayene notu, ciro raporu) kaybolmasın.
+        // Tamamlanmış randevusu olan hayvan silinmez.
         var muayeneGecmisiVar = await _db.Randevular.AnyAsync(r => r.EvcilHayvanId == id && r.Durum == RandevuDurumu.Tamamlandi);
         if (muayeneGecmisiVar)
             return IslemSonucu.Basarisiz("Bu hayvanın muayene geçmişi (tamamlanmış randevusu) var. Klinik kayıtları ve raporlar bozulmasın diye silinemez.");
 
-        // Aşı kayıtları ve reddedilmiş/iptal edilmiş randevular cascade ile birlikte silinir (DbContext'teki ayar).
+        // Aşı kayıtları ve reddedilmiş ya da iptal edilmiş randevular da birlikte silinir (DbContext'teki cascade ayarı).
         _db.EvcilHayvanlar.Remove(hayvan);
         await _db.SaveChangesAsync();
         return IslemSonucu.Tamam();

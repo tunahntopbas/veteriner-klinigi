@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace VeterinerKlinigi.Services;
 
 /// <summary>
-/// Sayfalara bölünmüş liste: o sayfadaki kayıtlar + sayfa bilgisi.
-/// Randevu listeleri uzayınca (admin tüm randevuları görür) hepsini tek seferde
-/// çekmek yerine veritabanından yalnızca istenen sayfa alınır (Skip/Take → SQL'de OFFSET/LIMIT).
+/// Sayfalara bölünmüş liste: o sayfadaki kayıtlar ve sayfa bilgisi.
+/// Randevu listeleri uzadıkça hepsini tek seferde çekmek yerine veritabanından
+/// sadece istenen sayfa alınır (Skip/Take, SQL'de OFFSET/LIMIT).
 /// </summary>
 public class SayfaliListe<T>
 {
@@ -26,9 +26,9 @@ public class SayfaliListe<T>
     }
 
     /// <summary>
-    /// Sorgudan istenen sayfayı çeker. Önce toplam sayılır (COUNT), sonra yalnızca o sayfa okunur.
+    /// Sorgudan istenen sayfayı çeker. Önce toplam kayıt sayılır (COUNT), sonra sadece o sayfa okunur.
     /// Adres çubuğuna ?sayfa=999 yazılırsa son sayfa, ?sayfa=-3 yazılırsa ilk sayfa gösterilir.
-    /// Sorgunun SIRALI gelmesi gerekir; yoksa sayfalar arasında kayıt kayabilir.
+    /// Sorgu sıralı gelmeli, yoksa sayfalar arasında kayıtlar karışabilir.
     /// </summary>
     public static async Task<SayfaliListe<T>> OlusturAsync(IQueryable<T> sorgu, int sayfa, int sayfaBoyutu)
     {
